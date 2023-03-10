@@ -1,0 +1,54 @@
+<style>
+	#wrapper {
+    width: 1500px;
+    border: 1px solid black;
+    overflow: hidden; /* will contain if #first is longer than #second */
+}
+#first {
+	padding: 20px 20px 20px 20px;
+    /*width: 500px;*/
+    float:left; /* add this */
+    border: 1px solid red;
+}
+#second {
+    border: 1px solid green;
+    overflow: hidden; /* if you don't want #second to wrap below #first */
+}
+
+img {
+object-fit: cover;
+}
+</style>
+
+<h1>This is a test Spring Boot email</h1><p>It can contain <strong>HTML</strong> content.</p>
+<div id="wrapper">
+    <div id="first">
+        <a href="https://www.antik-spomysl.cz/produkt/stolek-46/">
+            <img src="https://www.antik-spomysl.cz/wp-content/uploads/2023/03/IMG_4108-353x470.jpg" alt="alternatetext"
+                 width="200" height="200">
+            <h2>testProd1</h2>
+        </a>
+        </br>
+        <h3>15000 Kč</h2>
+            </br>
+        </h3>
+    </div>
+
+
+    <div id="first"><a href="https://www.antik-spomysl.cz/produkt/stolek-46/"><img
+            src="https://www.antik-spomysl.cz/wp-content/uploads/2023/03/IMG_4108-353x470.jpg" alt="alternatetext">
+        <h2>testProd2</h2></a></br><h3>3500 Kč</h2> </br>
+
+    </div>
+    <div id="first">
+        <a href="https://www.antik-spomysl.cz/produkt/stolek-46/"><img
+                src="https://www.antik-spomysl.cz/wp-content/uploads/2023/03/IMG_4108-353x470.jpg" alt="alternatetext">
+            <h2>testProd3</h2></a></br><h3>4500 Kč</h2> </br></h3>
+    </div>
+    <div id="first">
+
+        <a href="https://www.antik-spomysl.cz/produkt/stolek-46/"><img
+                src="https://www.antik-spomysl.cz/wp-content/uploads/2023/03/IMG_4108-353x470.jpg" alt="alternatetext">
+            <h2>testProd4</h2></a></br><h3>1000 Kč</h2> </br></h3>
+    </div>
+</div>
