@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.stream.Collectors;
 
-import static cz.antik.newsletter.configuration.Constants.styleProduct;
+import static cz.antik.newsletter.configuration.Constants.*;
 
 /**
  * Created by Olga on 7/15/2016.
@@ -48,17 +48,21 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject("Antik Spomyšl Novinky");
 
-            String htmlContent = Constants.STYLE +
-                    "<h1>Nové produkty na prodejně</h1>" +
+            String htmlContent =
+                     "<div>" +
 
-                    "<p>Testovací text</p>"
-                    + "<div style=\"padding: 20px 20px 20px 20px\">";
+                    "<h1>Novinky na prodejně</h1>" +
+                             tutorial +
+
+//                    "<p>Testovací text</p>"
+                    "<div style=\"padding: 20px 20px 20px 20px\">";
 
             htmlContent = htmlContent + productService.getNewProducts().stream()
                     .map(product -> getHtmlVisualization(product))
                     .collect(Collectors.joining());
 
-            htmlContent = htmlContent + "</div>";
+            htmlContent = htmlContent + "</div></div>" + footer ;
+
             message.setContent(htmlContent, "text/html; charset=utf-8");
 
 //            message.setTo(new String[] {to, to, to});
@@ -86,7 +90,6 @@ public class EmailServiceImpl implements EmailService {
                         "\t<img src=\"" + product.getProductImageUrl() + "\" alt=\"alternatetext\" width = \"200\" height = \"200\" >\n" +
                         "\t<h2>" + product.getTitle() + "</h2>\n" +
                         "</a>\n" +
-                        "<h3>" + product.getPrice().toString() + " Kč</h3>\n" +
                         "</div>";
     }
 
