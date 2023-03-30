@@ -1,5 +1,6 @@
 package cz.antik.newsletter.service;
 
+import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
@@ -8,6 +9,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -67,11 +69,15 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
-        SubscriberDAO subscriberDAO = new SubscriberDAO();
-        subscriberDAO.setEmail(subscriberDTO.getEmail());
-        subscriberDAO = subscriberRepository.save(subscriberDAO);
-        subscriberDTO.setEmail(subscriberDAO.getEmail());
-        return subscriberDTO;
+        if(subscriberRepository.findByEmail(subscriberDTO.getEmail()).isEmpty()) {
+            SubscriberDAO subscriberDAO = new SubscriberDAO();
+            subscriberDAO.setEmail(subscriberDTO.getEmail());
+            subscriberDAO = subscriberRepository.save(subscriberDAO);
+            subscriberDTO.setEmail(subscriberDAO.getEmail());
+            return subscriberDTO;
+        } else {
+            throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
+        }
     }
 
     private String getHtmlVisualization(Product product) {
