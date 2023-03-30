@@ -10,9 +10,8 @@ public class ScheduledJob {
     @Autowired
     EmailService emailService;
 
-    @Scheduled(cron = "* 54 14 * * FRI")
-//    @Scheduled(cron = "14 14 * * * *")
+    @Scheduled(cron = "0 0 8 * * FRI")
     public void scheduleTaskUsingCronExpression() throws MessagingException {
-        emailService.sendSimpleMessage("pkupka27@gmail.com", "subject", "Ahoj" );
+        emailService.sendSimpleMessage();
     }
 }

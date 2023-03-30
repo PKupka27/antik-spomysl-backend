@@ -4,9 +4,7 @@ import cz.antik.newsletter.model.SubscriberDTO;
 import jakarta.mail.MessagingException;
 
 public interface EmailService {
-    void sendSimpleMessage(String to,
-                           String subject,
-                           String text) throws MessagingException;
+    void sendSimpleMessage() throws MessagingException;
 
     SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO);
 }

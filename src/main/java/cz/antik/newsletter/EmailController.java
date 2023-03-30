@@ -1,22 +1,21 @@
 package cz.antik.newsletter;
 
 import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.ProductRepository;
+import cz.antik.newsletter.repository.SubscriberRepository;
 import cz.antik.newsletter.service.EmailService;
 import cz.antik.newsletter.service.ProductService;
 import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
 public class EmailController {
-
 
     @Autowired
     EmailService emailService;
@@ -26,23 +25,41 @@ public class EmailController {
 
     @Autowired
     ProductRepository productRepository;
+
+    @Autowired
+    SubscriberRepository subscriberRepository;
+
     @GetMapping("/email")
     public String sendEmail() throws MessagingException {
-//        productService.getNewProducts();
-        emailService.sendSimpleMessage("pkupka27@gmail.com", "subject", "Ahoj" );
+        emailService.sendSimpleMessage();
 
 //        productRepository.deleteAll();
-        return "Hello";
+        return LocalDateTime.now().toString();
     }
 
-    @PostMapping("/subscriber")
-    public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) throws MessagingException {
+    @PostMapping("/subscribers")
+    public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) {
         return emailService.addNewEmail(subscriberDTO);
     }
 
+    @DeleteMapping("/subscribers")
+    public void deleteAllSubscribers() {
+        subscriberRepository.deleteAll();
+    }
+
+    @GetMapping("/subscribers")
+    public List<SubscriberDAO> getAllSubscribers() {
+        return subscriberRepository.findAll();
+    }
+
     @PostMapping("/products")
-    public List<Product> addNewProducts(@RequestBody List<Product> products) throws MessagingException {
+    public List<Product> addNewProducts(@RequestBody List<Product> products) {
         return productService.addNewProducts(products);
+    }
+
+    @GetMapping
+    public String awsGetDefaultEndpoint() {
+        return "Newsletter";
     }
 
 }
