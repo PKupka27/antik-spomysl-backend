@@ -22,10 +22,6 @@ import static cz.antik.newsletter.configuration.Constants.*;
 @Service("EmailService")
 public class EmailServiceImpl implements EmailService {
 
-    private static final String NOREPLY_ADDRESS = "noreply@baeldung.com";
-
-    private static final String IMG_URL = "https://www.antik-spomysl.cz/wp-content/uploads/2023/03/IMG_4108-353x470.jpg";
-
     @Autowired
     private JavaMailSender emailSender;
 
