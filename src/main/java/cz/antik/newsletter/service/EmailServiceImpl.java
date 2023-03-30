@@ -41,25 +41,25 @@ public class EmailServiceImpl implements EmailService {
 
             MimeMessage message = emailSender.createMimeMessage();
 
-            message.setFrom(new InternetAddress("newsletter@antik-spomzsl.cz"));
+            message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
             message.setRecipients(MimeMessage.RecipientType.BCC, adresses);
 
             message.setSubject("Antik Spomyšl Novinky");
 
             String htmlContent =
-                    "<div>" +
+                            "<div>" +
 
                             "<h1>Novinky na prodejně</h1>" +
                             tutorial +
-
-//                    "<p>Testovací text</p>"
-                            "<div style=\"padding: 20px 20px 20px 20px\">";
+                            "</div>" +
+                                    "<div style=\"display: flex;\">"+
+                            "<div><div style=\"padding: 20px 20px 20px 20px\">";
 
             htmlContent = htmlContent + productService.getNewProducts().stream()
                     .map(product -> getHtmlVisualization(product))
                     .collect(Collectors.joining());
 
-            htmlContent = htmlContent + "</div></div>" + footer;
+            htmlContent = htmlContent + "</div></div></div>" + footer;
 
             message.setContent(htmlContent, "text/html; charset=utf-8");
 
@@ -82,8 +82,8 @@ public class EmailServiceImpl implements EmailService {
         return
                 styleProduct +
                         "\t\t<a href=\"" + product.getLinkToProduct() + "\">\n" +
-                        "\t<img src=\"" + product.getProductImageUrl() + "\" alt=\"alternatetext\" width = \"200\" height = \"200\" >\n" +
-                        "\t<h2>" + product.getTitle() + "</h2>\n" +
+                        "\t<img src=\"" + product.getProductImageUrl() + "\" alt=\"alternatetext\" width = \"150\" height = \"150\" >\n" +
+                        "\t<h3 style=\"max-width: 150px;height: 40px;\">" + product.getTitle() + "</h3>\n" +
                         "</a>\n" +
                         "</div>";
     }
