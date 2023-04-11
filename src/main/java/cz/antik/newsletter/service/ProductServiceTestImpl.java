@@ -16,13 +16,6 @@ public class ProductServiceTestImpl implements ProductService {
     @Autowired
     ProductRepository productRepository;
 
-    private List<Product> newProducts = new ArrayList<Product>() {{
-        add(new Product("testProd1", 15000L, "https://www.antik-spomysl.cz/produkt/stolek-46/", "https://www.antik-spomysl.cz/wp-content/uploads/2023/03/IMG_4108-353x470.jpg"));
-        add(new Product("testProd2", 3500L, "https://www.antik-spomysl.cz/produkt/stolek-46/", "https://www.antik-spomysl.cz/wp-content/uploads/2023/03/IMG_4106-353x470.jpg"));
-        add(new Product("testProd3", 4500L, "https://www.antik-spomysl.cz/produkt/stolek-46/", "https://www.antik-spomysl.cz/wp-content/uploads/2022/11/DSC_0020-1-470x313.jpg"));
-        add(new Product("testProd4", 1000L, "https://www.antik-spomysl.cz/produkt/stolek-46/", "https://www.antik-spomysl.cz/wp-content/uploads/2022/04/20220420_153741-130x165.jpg"));
-    }};
-
 
 
 //    public List<Product> getNewProducts() {
@@ -41,14 +34,15 @@ public class ProductServiceTestImpl implements ProductService {
                                 productDAO.getTitle(),
                                 productDAO.getPrice(),
                                 productDAO.getLinkToProduct(),
-                                productDAO.getProductImageUrl()))
+                                productDAO.getProductImageUrl(),
+                                productDAO.getCategory()))
                 .collect(Collectors.toList());
     }
 
     @Override
     public List<Product> addNewProducts(List<Product> products) {
         List<ProductDAO> productDAOS = products.stream().map(product -> new ProductDAO(product.getTitle(),
-                product.getPrice(), product.getLinkToProduct(), product.getProductImageUrl())).collect(Collectors.toList());
+                product.getPrice(), product.getLinkToProduct(), product.getProductImageUrl(), product.getCategory())).collect(Collectors.toList());
         List<ProductDAO> resultList = productRepository.saveAll(productDAOS);
         return products;
     }

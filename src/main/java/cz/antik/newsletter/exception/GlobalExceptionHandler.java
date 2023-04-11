@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class GlobalControllerExceptionHandler {
 
     @ExceptionHandler(value = {ApiException.class})
-    public ResponseEntity<String> customException(ApiException ex) {
-        return new ResponseEntity<String>(ex.getMessage(), ex.getStatus());
+    public ResponseEntity<ApiException> customException(ApiException ex) {
+        return new ResponseEntity<ApiException>(ex, ex.getStatus());
     }
 
     @ExceptionHandler(value = {Exception.class})
@@ -19,4 +19,3 @@ class GlobalControllerExceptionHandler {
         return new ResponseEntity<String>(ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }
-

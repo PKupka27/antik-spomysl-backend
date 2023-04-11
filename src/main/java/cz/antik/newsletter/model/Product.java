@@ -10,11 +10,14 @@ public class Product {
 
     private String productImageUrl;
 
-    public Product(String title, Long price, String linkToProduct, String productImageUrl) {
+    private String category;
+
+    public Product(String title, Long price, String linkToProduct, String productImageUrl, String category) {
         this.title = title;
         this.price = price;
         this.linkToProduct = linkToProduct;
         this.productImageUrl = productImageUrl;
+        this.category = category;
     }
 
     public String getTitle() {
@@ -47,5 +50,13 @@ public class Product {
 
     public void setProductImageUrl(String productImageUrl) {
         this.productImageUrl = productImageUrl;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 }
