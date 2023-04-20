@@ -42,10 +42,10 @@ public class EmailController {
         return emailService.addNewEmail(subscriberDTO);
     }
 
-    @DeleteMapping("/subscribers")
-    public void deleteAllSubscribers() {
-        subscriberRepository.deleteAll();
-    }
+//    @DeleteMapping("/subscribers")
+//    public void deleteAllSubscribers() {
+//        subscriberRepository.deleteAll();
+//    }
 
     @GetMapping("/subscribers")
     public List<SubscriberDAO> getAllSubscribers() {
@@ -56,6 +56,11 @@ public class EmailController {
     public List<Product> addNewProducts(@RequestBody List<Product> products) {
         return productService.addNewProducts(products);
     }
+
+//    @DeleteMapping("/products")
+//    public void deleteAllProducts() {
+//        productRepository.deleteAll();
+//    }
 
     @GetMapping
     public String awsGetDefaultEndpoint() {

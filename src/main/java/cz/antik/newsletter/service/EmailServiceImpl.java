@@ -48,7 +48,6 @@ public class EmailServiceImpl implements EmailService {
                             "<div>" +
 
                             "<h1>Novinky na prodejně</h1>" +
-                            tutorial +
                             "</div>" +
                                     "<div style=\"display: flex;\">"+
                             "<div><div style=\"padding: 20px 20px 20px 20px\">";
