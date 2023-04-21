@@ -34,7 +34,7 @@ public class ScheduledJob {
     }
 
     @Scheduled(cron = "0 0 5 * * FRI")
-    public void getNewProducts() throws MessagingException {
+    public void getNewProducts() {
         String fooResourceUrl
                 = "https://www.antik-spomysl.cz/kt-send-products.php";
         HttpHeaders headers = new HttpHeaders();
