@@ -68,9 +68,9 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
-        if(subscriberRepository.findByEmail(subscriberDTO.getEmail()).isEmpty()) {
+        if(subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
             SubscriberDAO subscriberDAO = new SubscriberDAO();
-            subscriberDAO.setEmail(subscriberDTO.getEmail());
+            subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
             subscriberDAO = subscriberRepository.save(subscriberDAO);
             subscriberDTO.setEmail(subscriberDAO.getEmail());
             return subscriberDTO;
