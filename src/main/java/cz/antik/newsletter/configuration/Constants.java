@@ -40,20 +40,10 @@ public class Constants {
             "            <span>277 05</span>\n" +
             "            </span><br>\n" +
             "            Tel: <a href=\"tel:00420315691252\" class=\"visible-xs-inline-block\">+420 315 691 252 </a><br>\n" +
-            "            E-mail: <a href=\"mailto:info@antik-dily.cz\" itemprop=\"email\">info@antik-dily.cz</a><br>\n" +
+            "            E-mail: <span style=\"word-break: break-word;\"><a href=\"mailto:info@antik-dily.cz\" itemprop=\"email\">info@antik-dily.cz</a><br>\n" +
             "        </p>\n" +
             "    </div>\n" +
-            "    <div style=\"float:left;margin: 20px 20px 20px 20px;padding: 20px 20px 20px 20px; width:150px\">\n" +
-            "        <p><strong>Půjčovna</strong></p>\n" +
-            "        <p>\n" +
-            "    <span itemprop=\"address\" itemscope=\"\" itemtype=\"http://schema.org/PostalAddress\">\n" +
-            "                    <span itemprop=\"streetAddress\">Spomyšl č.p. 146</span>,\n" +
-            "                            <span itemprop=\"postalCode\">277 05</span>\n" +
-            "                    </span><br>\n" +
-            "            Tel: <a href=\"tel:00420315691252\" class=\"visible-xs-inline-block\">+420 315 691 252 </a><br>\n" +
-            "            E-mail: <a href=\"mailto:pujcovna@antik-spomysl.cz\" itemprop=\"email\">pujcovna@antik-spomysl.cz</a><br>\n" +
-            "        </p>\n" +
-            "    </div>\n" +
+
             "</footer></div>";
 
     public static String tutorial = "<p>Zboží si lze u nás na stránkách rezervovat a osobně prohlédnout na naší prodejně nebo prodejním skladu a poté hned odvézt, případně vám, po předchozí dohodě, dopravu zajistíme my.\n" +
