@@ -47,5 +47,13 @@ public class ProductServiceTestImpl implements ProductService {
         return products;
     }
 
+    @Override
+    public List<Product> findProductByCategory(String category) {
+        return productRepository.findByCategory(category).stream()
+                .map(p -> new Product(p.getTitle(), p.getPrice(), p.getLinkToProduct(),
+                        p.getProductImageUrl(), p.getCategory()))
+                .collect(Collectors.toList());
+    }
+
 
 }

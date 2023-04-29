@@ -33,32 +33,23 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     private SubscriberRepository subscriberRepository;
 
+    public void sendCategorizedEmail(SubscriberDAO subscriberDAO) {
+        String htmlContent = subscriberDAO.getSubscribedCategories().stream()
+                .flatMap(cat -> productService.findProductByCategory(cat).stream())
+                .map(product -> getHtmlVisualization(product))
+                .collect(Collectors.joining());
+    }
+
     public void sendSimpleMessage() throws MessagingException {
         try {
-            String adresses = subscriberRepository.findAll().stream().map(s -> s.getEmail()).collect(Collectors.joining(","));
+            String adresses = subscriberRepository.findAll().stream()
+                    .filter(subscriberDAO -> subscriberDAO.getSubscribedCategories().isEmpty())
+                    .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
-            MimeMessage message = emailSender.createMimeMessage();
-
-            message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
-            message.setRecipients(MimeMessage.RecipientType.BCC, adresses);
-
-            message.setSubject("Antik Spomyšl Novinky");
-
-            String htmlContent =
-                            "<div>" +
-
-                            "<h1>Novinky na prodejně</h1>" +
-                            "</div>" +
-                                    "<div style=\"display: flex;\">"+
-                            "<div><div style=\"padding: 20px 20px 20px 20px\">";
-
-            htmlContent = htmlContent + productService.getNewProducts().stream()
+            MimeMessage message = createMessage(productService.getNewProducts().stream()
                     .map(product -> getHtmlVisualization(product))
                     .collect(Collectors.joining());
-
-            htmlContent = htmlContent + "</div></div></div>" + footer;
-
-            message.setContent(htmlContent, "text/html; charset=utf-8");
+            message.setRecipients(MimeMessage.RecipientType.BCC, adresses);
 
             emailSender.send(message);
         } catch (MailException exception) {
@@ -87,6 +78,28 @@ public class EmailServiceImpl implements EmailService {
                         "\t<h3 style=\"max-width: 150px;height: 40px;\">" + product.getTitle() + "</h3>\n" +
                         "</a>\n" +
                         "</div>";
+    }
+
+    private MimeMessage createMessage(String specificContent) {
+        MimeMessage message = emailSender.createMimeMessage();
+        message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
+
+        message.setSubject("Antik Spomyšl Novinky");
+
+        String htmlContent =
+                "<div>" +
+
+                        "<h1>Novinky na prodejně</h1>" +
+                        "</div>" +
+                        "<div style=\"display: flex;\">"+
+                        "<div><div style=\"padding: 20px 20px 20px 20px\">";
+
+        htmlContent = htmlContent + specificContent;
+
+        htmlContent = htmlContent + "</div></div></div>" + footer;
+
+        message.setContent(htmlContent, "text/html; charset=utf-8");
+
     }
 
 }
