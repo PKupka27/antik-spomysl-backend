@@ -1,4 +1,4 @@
-package cz.antik.newsletter;
+package cz.antik.newsletter.controller;
 
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
@@ -18,6 +18,7 @@ import org.springframework.web.client.RestTemplate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 public class EmailController {
@@ -42,19 +43,11 @@ public class EmailController {
         return LocalDateTime.now().toString();
     }
 
-    @PostMapping("/subscribers")
-    public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) {
-        return emailService.addNewEmail(subscriberDTO);
-    }
-
-//    @DeleteMapping("/subscribers")
-//    public void deleteAllSubscribers() {
-//        subscriberRepository.deleteAll();
-//    }
-
-    @GetMapping("/subscribers")
-    public List<SubscriberDAO> getAllSubscribers() {
-        return subscriberRepository.findAll();
+    @PostMapping ("/subscribers/category")
+    public List<Product> getProcutsOfSubscriber(@RequestBody SubscriberDTO subscriberDTO) {
+        return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories().stream()
+                        .flatMap(c -> productService.findProductByCategory(c).stream())
+                .collect(Collectors.toList());
     }
 
     @PostMapping("/products")
@@ -71,10 +64,5 @@ public class EmailController {
 //    public List<ProductDAO> getAllProducts() {
 //        return productRepository.findAll();
 //    }
-
-    @GetMapping
-    public String awsGetDefaultEndpoint() {
-        return "Newsletter";
-    }
 
 }

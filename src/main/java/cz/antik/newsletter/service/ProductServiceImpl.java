@@ -6,24 +6,14 @@ import cz.antik.newsletter.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-public class ProductServiceTestImpl implements ProductService {
+public class ProductServiceImpl implements ProductService {
 
     @Autowired
     ProductRepository productRepository;
-
-
-
-//    public List<Product> getNewProducts() {
-//        Product p = newProducts.get(0);
-//        ProductDAO productDAO =  new ProductDAO(p.getTitle(), p.getPrice(), p.getLinkToProduct(), p.getProductImageUrl());
-//        productRepository.save(productDAO);
-//        return newProducts;
-//    }
 
     @Override
     public List<Product> getNewProducts() {

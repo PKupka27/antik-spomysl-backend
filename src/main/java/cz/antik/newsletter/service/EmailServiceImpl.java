@@ -17,10 +17,6 @@ import org.springframework.stereotype.Service;
 import java.util.stream.Collectors;
 
 import static cz.antik.newsletter.configuration.Constants.*;
-
-/**
- * Created by Olga on 7/15/2016.
- */
 @Service("EmailService")
 public class EmailServiceImpl implements EmailService {
 
@@ -48,7 +44,7 @@ public class EmailServiceImpl implements EmailService {
 
             MimeMessage message = createMessage(productService.getNewProducts().stream()
                     .map(product -> getHtmlVisualization(product))
-                    .collect(Collectors.joining());
+                    .collect(Collectors.joining()));
             message.setRecipients(MimeMessage.RecipientType.BCC, adresses);
 
             emailSender.send(message);
@@ -62,6 +58,7 @@ public class EmailServiceImpl implements EmailService {
         if(subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
             SubscriberDAO subscriberDAO = new SubscriberDAO();
             subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
+            subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
             subscriberDAO = subscriberRepository.save(subscriberDAO);
             subscriberDTO.setEmail(subscriberDAO.getEmail());
             return subscriberDTO;
@@ -81,25 +78,29 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private MimeMessage createMessage(String specificContent) {
-        MimeMessage message = emailSender.createMimeMessage();
-        message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+            message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
 
-        message.setSubject("Antik Spomyšl Novinky");
+            message.setSubject("Antik Spomyšl Novinky");
 
-        String htmlContent =
-                "<div>" +
+            String htmlContent =
+                    "<div>" +
 
-                        "<h1>Novinky na prodejně</h1>" +
-                        "</div>" +
-                        "<div style=\"display: flex;\">"+
-                        "<div><div style=\"padding: 20px 20px 20px 20px\">";
+                            "<h1>Novinky na prodejně</h1>" +
+                            "</div>" +
+                            "<div style=\"display: flex;\">" +
+                            "<div><div style=\"padding: 20px 20px 20px 20px\">";
 
-        htmlContent = htmlContent + specificContent;
+            htmlContent = htmlContent + specificContent;
 
-        htmlContent = htmlContent + "</div></div></div>" + footer;
+            htmlContent = htmlContent + "</div></div></div>" + footer;
 
-        message.setContent(htmlContent, "text/html; charset=utf-8");
-
+            message.setContent(htmlContent, "text/html; charset=utf-8");
+        } catch (Exception e) {
+            return null;
+        }
+        return null;
     }
 
 }
