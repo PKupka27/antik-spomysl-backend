@@ -2,6 +2,8 @@ package cz.antik.newsletter.configuration;
 
 public class Constants {
 
+    public static String header = "<div><h1>Novinky na prodejně</h1></div><div style=\"display: flex;\"><div><div style=\"padding: 20px 20px 20px 20px\">";
+
     public static String styleProduct = "<div style=\"padding: 20px 20px 20px 20px;\n" +
             "    float:left;\n" +
             "    margin: 20px 20px 20px 20px;" +
@@ -9,7 +11,7 @@ public class Constants {
             "    background-color: #ebebeb;\n" +
             "    color: grey;\n" +
             "    text-align: center;\">";
-    public static String footer = "<div style=\"background-color: #ebebeb;display:flex\">\n" +
+    public static String footer = "</div></div></div><div style=\"background-color: #ebebeb;display:flex\">\n" +
             "<footer style=\"background-color: #ebebeb;\n" +
             "    color: #777;\n" +
             "   \">\n" +

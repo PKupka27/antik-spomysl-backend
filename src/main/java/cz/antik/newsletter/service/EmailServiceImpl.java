@@ -8,6 +8,8 @@ import cz.antik.newsletter.repository.SubscriberRepository;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
@@ -20,6 +22,8 @@ import static cz.antik.newsletter.configuration.Constants.*;
 @Service("EmailService")
 public class EmailServiceImpl implements EmailService {
 
+    Logger logger = LoggerFactory.getLogger(EmailServiceImpl.class);
+
     @Autowired
     private JavaMailSender emailSender;
 
@@ -29,25 +33,46 @@ public class EmailServiceImpl implements EmailService {
     @Autowired
     private SubscriberRepository subscriberRepository;
 
-    public void sendCategorizedEmail(SubscriberDAO subscriberDAO) {
+    public void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
         String htmlContent = subscriberDAO.getSubscribedCategories().stream()
                 .flatMap(cat -> productService.findProductByCategory(cat).stream())
                 .map(product -> getHtmlVisualization(product))
                 .collect(Collectors.joining());
+
+        MimeMessage filteredMessage = createMessage(htmlContent);
+
+        filteredMessage.setRecipients(MimeMessage.RecipientType.TO, subscriberDAO.getEmail());
+
+        emailSender.send(filteredMessage);
     }
 
-    public void sendSimpleMessage() throws MessagingException {
+    public void sendEmailsToReducedCategories() {
+        subscriberRepository.findAll().stream()
+                .filter(subscriberDAO -> !subscriberDAO.getSubscribedCategories().isEmpty())
+                .forEach(subscriberDAO -> {
+                    try {
+                        sendCategorizedEmail(subscriberDAO);
+                    } catch (MessagingException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+    }
+
+    public void sendEmails() throws MessagingException {
         try {
-            String adresses = subscriberRepository.findAll().stream()
+            sendEmailsToReducedCategories();
+            String nonFilteredAdresses = subscriberRepository.findAll().stream()
                     .filter(subscriberDAO -> subscriberDAO.getSubscribedCategories().isEmpty())
                     .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
-            MimeMessage message = createMessage(productService.getNewProducts().stream()
+            MimeMessage nonFilteredMessage = createMessage(productService.getNewProducts().stream()
                     .map(product -> getHtmlVisualization(product))
                     .collect(Collectors.joining()));
-            message.setRecipients(MimeMessage.RecipientType.BCC, adresses);
 
-            emailSender.send(message);
+            if(!nonFilteredAdresses.isEmpty()) {
+                nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
+                emailSender.send(nonFilteredMessage);
+            }
         } catch (MailException exception) {
             exception.printStackTrace();
         }
@@ -68,13 +93,15 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private String getHtmlVisualization(Product product) {
-        return
-                styleProduct +
-                        "\t\t<a href=\"" + product.getLinkToProduct() + "\">\n" +
-                        "\t<img src=\"" + product.getProductImageUrl() + "\" alt=\"alternatetext\" width = \"150\" height = \"150\" >\n" +
-                        "\t<h3 style=\"max-width: 150px;height: 40px;\">" + product.getTitle() + "</h3>\n" +
-                        "</a>\n" +
-                        "</div>";
+        StringBuilder productHtmlVizualization = new StringBuilder(styleProduct);
+        productHtmlVizualization.append("\t\t<a href=\"" );
+        productHtmlVizualization.append(product.getLinkToProduct());
+        productHtmlVizualization.append("\">\n\t<img src=\"");
+        productHtmlVizualization.append(product.getProductImageUrl());
+        productHtmlVizualization.append("\" alt=\"alternatetext\" width = \"150\" height = \"150\" >\n\t<h3 style=\"max-width: 150px;height: 40px;\">");
+        productHtmlVizualization.append(product.getTitle());
+        productHtmlVizualization.append("</h3>\n</a>\n</div>");
+        return productHtmlVizualization.toString();
     }
 
     private MimeMessage createMessage(String specificContent) {
@@ -84,23 +111,16 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject("Antik Spomyšl Novinky");
 
-            String htmlContent =
-                    "<div>" +
+            StringBuilder htmlContent = new StringBuilder(header);
+            htmlContent.append(specificContent);
+            htmlContent.append(footer);
 
-                            "<h1>Novinky na prodejně</h1>" +
-                            "</div>" +
-                            "<div style=\"display: flex;\">" +
-                            "<div><div style=\"padding: 20px 20px 20px 20px\">";
-
-            htmlContent = htmlContent + specificContent;
-
-            htmlContent = htmlContent + "</div></div></div>" + footer;
-
-            message.setContent(htmlContent, "text/html; charset=utf-8");
+            message.setContent(htmlContent.toString(), "text/html; charset=utf-8");
+            return message;
         } catch (Exception e) {
-            return null;
+            logger.error(e.getMessage());
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
         }
-        return null;
     }
 
 }

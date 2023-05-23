@@ -37,7 +37,7 @@ public class EmailController {
 
     @GetMapping("/email")
     public String sendEmail() throws MessagingException {
-//        emailService.sendSimpleMessage();
+        emailService.sendEmails();
 
 //        productRepository.deleteAll();
         return LocalDateTime.now().toString();

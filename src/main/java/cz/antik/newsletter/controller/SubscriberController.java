@@ -5,6 +5,7 @@ import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.SubscriberRepository;
 import cz.antik.newsletter.service.EmailService;
 import cz.antik.newsletter.service.ProductService;
+import cz.antik.newsletter.service.SubscriberService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +21,8 @@ public class SubscriberController {
 
     SubscriberRepository subscriberRepository;
 
+    SubscriberService subscriberService;
+
     public SubscriberController(EmailService emailService, ProductService productService, SubscriberRepository subscriberRepository) {
         this.emailService = emailService;
         this.productService = productService;
@@ -29,6 +32,11 @@ public class SubscriberController {
     @PostMapping
     public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) {
         return emailService.addNewEmail(subscriberDTO);
+    }
+
+    @PutMapping("/{id}")
+    public SubscriberDTO updateSubscriber(@PathVariable String id, @RequestBody SubscriberDTO subscriberDTO) {
+        return subscriberService.updateSubscriber(id, subscriberDTO);
     }
 
     @DeleteMapping

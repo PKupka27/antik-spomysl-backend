@@ -4,16 +4,22 @@ import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.SubscriberRepository;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 public class SubscriberServiceImpl implements SubscriberService {
 
     private SubscriberRepository subscriberRepository;
 
-    public SubscriberServiceImpl(SubscriberRepository subscriberRepository) {
+    private ModelMapper modelMapper;
+
+    public SubscriberServiceImpl(SubscriberRepository subscriberRepository, ModelMapper modelMapper) {
         this.subscriberRepository = subscriberRepository;
+        this.modelMapper = modelMapper;
     }
 
     @Override
@@ -29,4 +35,22 @@ public class SubscriberServiceImpl implements SubscriberService {
             throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
         }
     }
+
+    @Override
+    public SubscriberDTO updateSubscriber(String id, SubscriberDTO subscriberDTO) {
+        Optional<SubscriberDAO> subscriberDAO = subscriberRepository.findById(id);
+        if(subscriberDAO.isPresent()) {
+            subscriberDAO.get().setSubscribedCategories(subscriberDTO.getSubscribedCategories());
+            subscriberRepository.save(subscriberDAO.get());
+        } else {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Subscriber with this id not found");
+        }
+        return convertEntityToDTO(subscriberDAO.get());
+    }
+
+    private SubscriberDTO convertEntityToDTO(SubscriberDAO subscriberDAO) {
+        SubscriberDTO dto = modelMapper.map(subscriberDAO, SubscriberDTO.class);
+        return dto;
+    }
+
 }
