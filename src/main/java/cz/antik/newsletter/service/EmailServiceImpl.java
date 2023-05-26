@@ -112,6 +112,7 @@ public class EmailServiceImpl implements EmailService {
             message.setSubject("Antik Spomyšl Novinky");
 
             StringBuilder htmlContent = new StringBuilder(header);
+            htmlContent.append(getButtons());
             htmlContent.append(specificContent);
             htmlContent.append(footer);
 
@@ -121,6 +122,23 @@ public class EmailServiceImpl implements EmailService {
             logger.error(e.getMessage());
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
         }
+    }
+
+    private String getButtons() {
+        StringBuilder buttons = new StringBuilder(startButtons);
+        buttons.append(buildButton("Odebírat pouze určité kategorie", "test.cz"));
+        buttons.append(buildButton("Zrušit odběr", "test.cz"));
+        buttons.append("</div>");
+        return buttons.toString();
+    }
+
+    private String buildButton(String title, String url) {
+        StringBuilder button = new StringBuilder(buttonStyling);
+        button.append(url);
+        button.append(middleButton);
+        button.append(title);
+        button.append(endOfButton);
+        return button.toString();
     }
 
 }
