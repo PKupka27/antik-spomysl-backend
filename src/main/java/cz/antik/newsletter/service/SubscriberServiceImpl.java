@@ -8,6 +8,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -37,15 +38,25 @@ public class SubscriberServiceImpl implements SubscriberService {
     }
 
     @Override
-    public SubscriberDTO updateSubscriber(String id, SubscriberDTO subscriberDTO) {
+    public SubscriberDTO setCategories(String id, List<String> categories) {
         Optional<SubscriberDAO> subscriberDAO = subscriberRepository.findById(id);
         if(subscriberDAO.isPresent()) {
-            subscriberDAO.get().setSubscribedCategories(subscriberDTO.getSubscribedCategories());
+            subscriberDAO.get().setSubscribedCategories(categories);
             subscriberRepository.save(subscriberDAO.get());
         } else {
             throw new ApiException(HttpStatus.NOT_FOUND, "Subscriber with this id not found");
         }
         return convertEntityToDTO(subscriberDAO.get());
+    }
+
+    @Override
+    public void deleteSubscriberByEmail(String email) {
+        Optional<SubscriberDAO> subscriberDAO = subscriberRepository.findByEmail(email);
+        if(subscriberDAO.isPresent()) {
+            subscriberRepository.delete(subscriberDAO.get());
+        } else {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Subscriber with this email not found");
+        }
     }
 
     private SubscriberDTO convertEntityToDTO(SubscriberDAO subscriberDAO) {

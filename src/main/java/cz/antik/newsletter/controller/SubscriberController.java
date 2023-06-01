@@ -34,13 +34,18 @@ public class SubscriberController {
         return emailService.addNewEmail(subscriberDTO);
     }
 
-    @PutMapping("/{id}")
-    public SubscriberDTO updateSubscriber(@PathVariable String id, @RequestBody SubscriberDTO subscriberDTO) {
-        return subscriberService.updateSubscriber(id, subscriberDTO);
+    @PatchMapping("/{id}")
+    public SubscriberDTO patchSubscriber(@PathVariable String id, @RequestBody List<String> categories) {
+        return subscriberService.setCategories(id, categories);
     }
 
     @DeleteMapping
     public void deleteAllSubscribers() {
+        subscriberRepository.deleteAll();
+    }
+
+    @DeleteMapping("/{email}")
+    public void deleteSubscriptionByEmail() {
         subscriberRepository.deleteAll();
     }
 

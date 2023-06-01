@@ -2,9 +2,14 @@ package cz.antik.newsletter.service;
 
 import cz.antik.newsletter.model.SubscriberDTO;
 
+import java.util.List;
+
 public interface SubscriberService {
 
     SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO);
 
-    SubscriberDTO updateSubscriber(String id, SubscriberDTO subscriberDTO);
+    SubscriberDTO setCategories(String id, List<String> subscriberDTO);
+
+    void deleteSubscriberByEmail(String email);
+
 }
