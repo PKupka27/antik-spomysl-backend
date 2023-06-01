@@ -39,7 +39,7 @@ public class EmailServiceImpl implements EmailService {
                 .map(product -> getHtmlVisualization(product))
                 .collect(Collectors.joining());
 
-        MimeMessage filteredMessage = createMessage(htmlContent);
+        MimeMessage filteredMessage = createMessage(htmlContent, subscriberDAO.getEmail());
 
         filteredMessage.setRecipients(MimeMessage.RecipientType.TO, subscriberDAO.getEmail());
 
@@ -67,7 +67,7 @@ public class EmailServiceImpl implements EmailService {
 
             MimeMessage nonFilteredMessage = createMessage(productService.getNewProducts().stream()
                     .map(product -> getHtmlVisualization(product))
-                    .collect(Collectors.joining()));
+                    .collect(Collectors.joining()), null);
 
             if(!nonFilteredAdresses.isEmpty()) {
                 nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
@@ -104,7 +104,7 @@ public class EmailServiceImpl implements EmailService {
         return productHtmlVizualization.toString();
     }
 
-    private MimeMessage createMessage(String specificContent) {
+    private MimeMessage createMessage(String specificContent, String email) {
         try {
             MimeMessage message = emailSender.createMimeMessage();
             message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
@@ -112,7 +112,7 @@ public class EmailServiceImpl implements EmailService {
             message.setSubject("Antik Spomyšl Novinky");
 
             StringBuilder htmlContent = new StringBuilder(header);
-            htmlContent.append(getButtons());
+            htmlContent.append(getButtons(email));
             htmlContent.append(specificContent);
             htmlContent.append(footer);
 
@@ -124,9 +124,9 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-    private String getButtons() {
+    private String getButtons(String email) {
         StringBuilder buttons = new StringBuilder(startButtons);
-        buttons.append(buildButton("Odebírat pouze určité kategorie", "test.cz"));
+        buttons.append(buildButton("Odebírat pouze určité kategorie", "http://localhost:4200/categories/" + email));
         buttons.append(buildButton("Zrušit odběr", "test.cz"));
         buttons.append("</div>");
         return buttons.toString();

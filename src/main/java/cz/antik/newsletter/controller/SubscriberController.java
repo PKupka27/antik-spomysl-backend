@@ -45,6 +45,7 @@ public class SubscriberController {
     }
 
     @GetMapping
+    @CrossOrigin(origins = "http://localhost:4200")
     public List<SubscriberDAO> getAllSubscribers() {
         return subscriberRepository.findAll();
     }
