@@ -30,15 +30,15 @@ public class EmailController {
     @Autowired
     ProductService productService;
 
-//    @Autowired
-//    ProductRepository productRepository;
+    @Autowired
+    ProductRepository productRepository;
 
     @Autowired
     SubscriberRepository subscriberRepository;
 
     @GetMapping("/email")
     public String sendEmail() throws MessagingException {
-        emailService.sendEmails();
+//        emailService.sendEmails();
 
 //        productRepository.deleteAll();
         return LocalDateTime.now().toString();
@@ -61,9 +61,9 @@ public class EmailController {
 //        productRepository.deleteAll();
 //    }
 
-//    @GetMapping("/products")
-//    public List<ProductDAO> getAllProducts() {
-//        return productRepository.findAll();
-//    }
+    @GetMapping("/products")
+    public List<ProductDAO> getAllProducts() {
+        return productRepository.findAll();
+    }
 
 }
