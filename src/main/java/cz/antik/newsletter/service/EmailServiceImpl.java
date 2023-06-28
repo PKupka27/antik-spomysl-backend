@@ -16,9 +16,11 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import static cz.antik.newsletter.configuration.Constants.*;
+
 @Service("EmailService")
 public class EmailServiceImpl implements EmailService {
 
@@ -48,7 +50,7 @@ public class EmailServiceImpl implements EmailService {
 
     public void sendEmailsToReducedCategories() {
         subscriberRepository.findAll().stream()
-                .filter(subscriberDAO -> !subscriberDAO.getSubscribedCategories().isEmpty())
+                .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
                 .forEach(subscriberDAO -> {
                     try {
                         sendCategorizedEmail(subscriberDAO);
@@ -62,14 +64,14 @@ public class EmailServiceImpl implements EmailService {
         try {
             sendEmailsToReducedCategories();
             String nonFilteredAdresses = subscriberRepository.findAll().stream()
-                    .filter(subscriberDAO -> subscriberDAO.getSubscribedCategories().isEmpty())
+                    .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
                     .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
             MimeMessage nonFilteredMessage = createMessage(productService.getNewProducts().stream()
                     .map(product -> getHtmlVisualization(product))
                     .collect(Collectors.joining()), null);
 
-            if(!nonFilteredAdresses.isEmpty()) {
+            if (!nonFilteredAdresses.isEmpty()) {
                 nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
                 emailSender.send(nonFilteredMessage);
             }
@@ -80,7 +82,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
-        if(subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
+        if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
             SubscriberDAO subscriberDAO = new SubscriberDAO();
             subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
             subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
@@ -94,7 +96,7 @@ public class EmailServiceImpl implements EmailService {
 
     private String getHtmlVisualization(Product product) {
         StringBuilder productHtmlVizualization = new StringBuilder(styleProduct);
-        productHtmlVizualization.append("\t\t<a href=\"" );
+        productHtmlVizualization.append("\t\t<a href=\"");
         productHtmlVizualization.append(product.getLinkToProduct());
         productHtmlVizualization.append("\">\n\t<img src=\"");
         productHtmlVizualization.append(product.getProductImageUrl());
@@ -126,15 +128,19 @@ public class EmailServiceImpl implements EmailService {
 
     private String getButtons(String email) {
         StringBuilder buttons = new StringBuilder(startButtons);
-        buttons.append(buildButton("Odebírat pouze určité kategorie", "http://localhost:4200/categories/" + email));
-        buttons.append(buildButton("Zrušit odběr", "test.cz"));
-        buttons.append("</div>");
+        buttons.append(buildButton("Odebírat pouze určité kategorie", "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/categories", email));
+        buttons.append(buildButton("Zrušit odběr", "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/subscription", email));
+        buttons.append("</div><div style=\"display: flex;\"><div><div style=\"padding: 20px 20px 20px 20px\">");
         return buttons.toString();
     }
 
-    private String buildButton(String title, String url) {
+    private String buildButton(String title, String url, String email) {
         StringBuilder button = new StringBuilder(buttonStyling);
         button.append(url);
+        if(Objects.nonNull(email)){
+            button.append("/");
+            button.append(email);
+        }
         button.append(middleButton);
         button.append(title);
         button.append(endOfButton);

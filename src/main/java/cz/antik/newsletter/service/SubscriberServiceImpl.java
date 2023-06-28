@@ -38,13 +38,13 @@ public class SubscriberServiceImpl implements SubscriberService {
     }
 
     @Override
-    public SubscriberDTO setCategories(String id, List<String> categories) {
-        Optional<SubscriberDAO> subscriberDAO = subscriberRepository.findById(id);
+    public SubscriberDTO setCategories(String email, List<String> categories) {
+        Optional<SubscriberDAO> subscriberDAO = subscriberRepository.findByEmail(email);
         if(subscriberDAO.isPresent()) {
             subscriberDAO.get().setSubscribedCategories(categories);
             subscriberRepository.save(subscriberDAO.get());
         } else {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Subscriber with this id not found");
+            throw new ApiException(HttpStatus.NOT_FOUND, "Odběratel s tímto emailem ještě neexistuje, zaregistrujte se na stánkách antik-spomysl.cz");
         }
         return convertEntityToDTO(subscriberDAO.get());
     }

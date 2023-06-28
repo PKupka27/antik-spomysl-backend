@@ -13,6 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/subscribers")
+@CrossOrigin(origins = "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/")
 public class SubscriberController {
 
     EmailService emailService;
@@ -23,10 +24,11 @@ public class SubscriberController {
 
     SubscriberService subscriberService;
 
-    public SubscriberController(EmailService emailService, ProductService productService, SubscriberRepository subscriberRepository) {
+    public SubscriberController(EmailService emailService, ProductService productService, SubscriberRepository subscriberRepository,SubscriberService subscriberService) {
         this.emailService = emailService;
         this.productService = productService;
         this.subscriberRepository = subscriberRepository;
+        this.subscriberService = subscriberService;
     }
 
     @PostMapping
@@ -34,9 +36,9 @@ public class SubscriberController {
         return emailService.addNewEmail(subscriberDTO);
     }
 
-    @PatchMapping("/{id}")
-    public SubscriberDTO patchSubscriber(@PathVariable String id, @RequestBody List<String> categories) {
-        return subscriberService.setCategories(id, categories);
+    @PatchMapping("/{email}")
+    public SubscriberDTO patchSubscriber(@PathVariable String email, @RequestBody List<String> categories) {
+        return subscriberService.setCategories(email, categories);
     }
 
     @DeleteMapping
@@ -45,8 +47,8 @@ public class SubscriberController {
     }
 
     @DeleteMapping("/{email}")
-    public void deleteSubscriptionByEmail() {
-        subscriberRepository.deleteAll();
+    public void deleteSubscriptionByEmail(@PathVariable String email) {
+        subscriberService.deleteSubscriberByEmail(email);
     }
 
     @GetMapping

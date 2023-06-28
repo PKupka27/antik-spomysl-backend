@@ -4,7 +4,7 @@ public class Constants {
 
     public static String header = "<div><h1>Novinky na prodejně</h1></div>";
 
-    public static String styleProduct = "<div style=\"display: flex;\"><div><div style=\"padding: 20px 20px 20px 20px\"><div style=\"padding: 20px 20px 20px 20px;\n" +
+    public static String styleProduct = "<div style=\"padding: 20px 20px 20px 20px;\n" +
             "    float:left;\n" +
             "    margin: 20px 20px 20px 20px;" +
 //            "    border: 1px solid grey;\n" +

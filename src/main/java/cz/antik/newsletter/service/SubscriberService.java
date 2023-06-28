@@ -8,7 +8,7 @@ public interface SubscriberService {
 
     SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO);
 
-    SubscriberDTO setCategories(String id, List<String> subscriberDTO);
+    SubscriberDTO setCategories(String email, List<String> subscriberDTO);
 
     void deleteSubscriberByEmail(String email);
 

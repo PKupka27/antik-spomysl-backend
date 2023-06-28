@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:4200/")
+@CrossOrigin(origins = "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/")
 public class EmailController {
 
     @Autowired
@@ -38,7 +38,7 @@ public class EmailController {
 
     @GetMapping("/email")
     public String sendEmail() throws MessagingException {
-//        emailService.sendEmails();
+        emailService.sendEmails();
 
 //        productRepository.deleteAll();
         return LocalDateTime.now().toString();
