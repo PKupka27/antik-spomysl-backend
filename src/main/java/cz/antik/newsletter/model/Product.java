@@ -12,12 +12,15 @@ public class Product {
 
     private String category;
 
-    public Product(String title, Long price, String linkToProduct, String productImageUrl, String category) {
+    private String customId;
+
+    public Product(String title, Long price, String linkToProduct, String productImageUrl, String category, String customId) {
         this.title = title;
         this.price = price;
         this.linkToProduct = linkToProduct;
         this.productImageUrl = productImageUrl;
         this.category = category;
+        this.customId = customId;
     }
 
     public String getTitle() {
@@ -60,4 +63,11 @@ public class Product {
         this.category = category;
     }
 
+    public String getCustomId() {
+        return customId;
+    }
+
+    public void setCustomId(String customId) {
+        this.customId = customId;
+    }
 }

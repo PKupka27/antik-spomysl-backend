@@ -2,6 +2,8 @@ package cz.antik.newsletter.model;
 
 import org.springframework.data.annotation.Id;
 
+import java.util.List;
+
 public class ProductDAO {
     @Id
     private String id;
@@ -15,7 +17,25 @@ public class ProductDAO {
 
     private String category;
 
-    public ProductDAO(String title, Long price, String linkToProduct, String productImageUrl, String category) {
+    private String customId;
+
+    private Dimension dimension;
+
+    private String description;
+
+    private ProductStatus status;
+
+    private String countryOfOrigin;
+
+    private List<Category> categories;
+
+    private List<String> subcategories;
+
+    public ProductDAO() {
+    }
+
+    public ProductDAO(String id, String title, Long price, String linkToProduct, String productImageUrl, String category) {
+        this.id = id;
         this.title = title;
         this.price = price;
         this.linkToProduct = linkToProduct;
@@ -69,5 +89,61 @@ public class ProductDAO {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public String getCustomId() {
+        return customId;
+    }
+
+    public void setCustomId(String customId) {
+        this.customId = customId;
+    }
+
+    public Dimension getDimension() {
+        return dimension;
+    }
+
+    public void setDimension(Dimension dimension) {
+        this.dimension = dimension;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public ProductStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ProductStatus status) {
+        this.status = status;
+    }
+
+    public String getCountryOfOrigin() {
+        return countryOfOrigin;
+    }
+
+    public void setCountryOfOrigin(String countryOfOrigin) {
+        this.countryOfOrigin = countryOfOrigin;
+    }
+
+    public List<Category> getCategories() {
+        return categories;
+    }
+
+    public void setCategories(List<Category> categories) {
+        this.categories = categories;
+    }
+
+    public List<String> getSubcategories() {
+        return subcategories;
+    }
+
+    public void setSubcategories(List<String> subcategories) {
+        this.subcategories = subcategories;
     }
 }

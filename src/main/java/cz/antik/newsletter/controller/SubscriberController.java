@@ -1,5 +1,6 @@
 package cz.antik.newsletter.controller;
 
+import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.SubscriberRepository;
@@ -10,10 +11,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/subscribers")
-@CrossOrigin(origins = "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/")
+@CrossOrigin(origins = {"http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/", "http://localhost:4200/"})
 public class SubscriberController {
 
     EmailService emailService;
@@ -55,5 +57,12 @@ public class SubscriberController {
     @CrossOrigin(origins = "http://localhost:4200")
     public List<SubscriberDAO> getAllSubscribers() {
         return subscriberRepository.findAll();
+    }
+
+    @PostMapping ("/category")
+    public List<Product> getProcutsOfSubscriber(@RequestBody SubscriberDTO subscriberDTO) {
+        return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories().stream()
+            .flatMap(c -> productService.findProductByCategory(c).stream())
+            .collect(Collectors.toList());
     }
 }
