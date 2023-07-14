@@ -1,7 +1,12 @@
 package cz.antik.newsletter.model;
 
+import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.Indexed;
 
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ProductDAO {
@@ -15,8 +20,11 @@ public class ProductDAO {
 
     private String productImageUrl;
 
+    private List<String> otherImagesUrl;
+
     private String category;
 
+    @Indexed(unique = true)
     private String customId;
 
     private Dimension dimension;
@@ -25,11 +33,23 @@ public class ProductDAO {
 
     private ProductStatus status;
 
+    private UsageStatus usageStatus;
+
     private String countryOfOrigin;
 
-    private List<Category> categories;
+    private List<String> categories = new ArrayList<>();
 
-    private List<String> subcategories;
+    private List<String> subcategories = new ArrayList<>();
+
+    @CreatedDate
+    private OffsetDateTime dateCreated;
+
+    @LastModifiedDate
+    private OffsetDateTime lastUpdated;
+
+    private String usernameCreation;
+
+    private String usernameUpdate;
 
     public ProductDAO() {
     }
@@ -41,6 +61,31 @@ public class ProductDAO {
         this.linkToProduct = linkToProduct;
         this.productImageUrl = productImageUrl;
         this.category = category;
+    }
+
+    public ProductDAO(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
+                      String customId, Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin,
+                      List<String> categories, List<String> subcategories, OffsetDateTime dateCreated, OffsetDateTime lastUpdated, String usernameCreation,
+                      String usernameUpdate) {
+        this.id = id;
+        this.title = title;
+        this.price = price;
+        this.linkToProduct = linkToProduct;
+        this.productImageUrl = productImageUrl;
+        this.otherImagesUrl = otherImagesUrl;
+        this.category = category;
+        this.customId = customId;
+        this.dimension = dimension;
+        this.description = description;
+        this.status = status;
+        this.usageStatus = usageStatus;
+        this.countryOfOrigin = countryOfOrigin;
+        this.categories = categories;
+        this.subcategories = subcategories;
+        this.dateCreated = dateCreated;
+        this.lastUpdated = lastUpdated;
+        this.usernameCreation = usernameCreation;
+        this.usernameUpdate = usernameUpdate;
     }
 
     public String getId() {
@@ -83,6 +128,14 @@ public class ProductDAO {
         this.productImageUrl = productImageUrl;
     }
 
+    public List<String> getOtherImagesUrl() {
+        return otherImagesUrl;
+    }
+
+    public void setOtherImagesUrl(List<String> otherImagesUrl) {
+        this.otherImagesUrl = otherImagesUrl;
+    }
+
     public String getCategory() {
         return category;
     }
@@ -123,6 +176,14 @@ public class ProductDAO {
         this.status = status;
     }
 
+    public UsageStatus getUsageStatus() {
+        return usageStatus;
+    }
+
+    public void setUsageStatus(UsageStatus usageStatus) {
+        this.usageStatus = usageStatus;
+    }
+
     public String getCountryOfOrigin() {
         return countryOfOrigin;
     }
@@ -131,11 +192,11 @@ public class ProductDAO {
         this.countryOfOrigin = countryOfOrigin;
     }
 
-    public List<Category> getCategories() {
+    public List<String> getCategories() {
         return categories;
     }
 
-    public void setCategories(List<Category> categories) {
+    public void setCategories(List<String> categories) {
         this.categories = categories;
     }
 
@@ -145,5 +206,37 @@ public class ProductDAO {
 
     public void setSubcategories(List<String> subcategories) {
         this.subcategories = subcategories;
+    }
+
+    public OffsetDateTime getDateCreated() {
+        return dateCreated;
+    }
+
+    public void setDateCreated(OffsetDateTime dateCreated) {
+        this.dateCreated = dateCreated;
+    }
+
+    public OffsetDateTime getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(OffsetDateTime lastUpdated) {
+        this.lastUpdated = lastUpdated;
+    }
+
+    public String getUsernameCreation() {
+        return usernameCreation;
+    }
+
+    public void setUsernameCreation(String usernameCreation) {
+        this.usernameCreation = usernameCreation;
+    }
+
+    public String getUsernameUpdate() {
+        return usernameUpdate;
+    }
+
+    public void setUsernameUpdate(String usernameUpdate) {
+        this.usernameUpdate = usernameUpdate;
     }
 }

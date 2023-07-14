@@ -40,16 +40,22 @@ public class ProductController {
 //        return productRepository.findAll();
 //    }
 
-    @GetMapping("/products/{customId}")
+    @GetMapping("/{customId}")
     public Product getByCustomId(@PathVariable String customId) {
         return productService.findByCustomId(customId);
     }
 
-    @GetMapping("/products")
+    @GetMapping
     public ResponseEntity<Map<String, Object>> getByCustomIdOrTitle(
-        @RequestParam(required = false) String customIdOrTitle,
+        @RequestParam (value = "searchedValue", required = false) String searchedValue,
+        @RequestParam (value = "searchType", required = false) String searchType,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "3") int size) {
-        return productService.getByCustomIdOrTitle(customIdOrTitle, page, size);
+        return productService.getFilteredPageableProducts(searchedValue, searchType, page, size);
+    }
+
+    @GetMapping("/sample")
+    public void createSampleData() {
+        productService.createSampleData();
     }
 }

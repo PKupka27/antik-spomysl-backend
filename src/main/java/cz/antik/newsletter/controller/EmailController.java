@@ -29,9 +29,6 @@ public class EmailController {
     @Autowired
     EmailService emailService;
 
-    @Autowired
-    ProductService productService;
-
     @GetMapping("/email")
     public String sendEmail() throws MessagingException {
         emailService.sendEmails();

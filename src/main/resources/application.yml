@@ -17,6 +17,7 @@ spring:
     mongodb:
       uri: mongodb://localhost:27017/antik
       database: antik-newsletter
+      auto-index-creation: true
   session:
     store-type: mongodb
 

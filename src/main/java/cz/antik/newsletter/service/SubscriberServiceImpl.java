@@ -1,8 +1,10 @@
 package cz.antik.newsletter.service;
 
 import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
+import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.SubscriberRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
@@ -10,16 +12,20 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class SubscriberServiceImpl implements SubscriberService {
 
     private SubscriberRepository subscriberRepository;
 
+    private ProductService productService;
+
     private ModelMapper modelMapper;
 
-    public SubscriberServiceImpl(SubscriberRepository subscriberRepository, ModelMapper modelMapper) {
+    public SubscriberServiceImpl(SubscriberRepository subscriberRepository, ProductService productService, ModelMapper modelMapper) {
         this.subscriberRepository = subscriberRepository;
+        this.productService = productService;
         this.modelMapper = modelMapper;
     }
 
@@ -57,6 +63,23 @@ public class SubscriberServiceImpl implements SubscriberService {
         } else {
             throw new ApiException(HttpStatus.NOT_FOUND, "Subscriber with this email not found");
         }
+    }
+
+    @Override
+    public void deleteAll() {
+        subscriberRepository.deleteAll();
+    }
+
+    @Override
+    public List<SubscriberDAO> findAll() {
+        return subscriberRepository.findAll();
+    }
+
+    @Override
+    public List<Product> getProductsOfSubscriber(SubscriberDTO subscriberDTO) {
+        return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories().stream()
+            .flatMap(c -> productService.findProductByCategory(c).stream())
+            .collect(Collectors.toList());
     }
 
     private SubscriberDTO convertEntityToDTO(SubscriberDAO subscriberDAO) {

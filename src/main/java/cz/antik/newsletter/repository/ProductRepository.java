@@ -19,13 +19,26 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
 //    Page<ProductDAO> findAll(String title, Pageable pageable);
 
-    @Query("{'$or': [{'title': ?0 }, {'customId': ?0 }]}")
+    @Query("{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?0 ,'$options': 'i'}}]}")
     Page<ProductDAO> findByNameOrId(String title, Pageable pageable);
 
-    @Query("{'categories': {'$in': ?0} }")
-    Page<ProductDAO> findByCategory(String category, Pageable pageable);
 
-    @Query("{'subcategories': {'$in': ?0} }")
+//    fruits: { $elemMatch: {name: "goodBanana"}}
+    // kdyz nepujde melo by teoreticky jit
+//        c.find( { "fruits.banana.name" : "goodBanana" } )
+//    You would use $in when you have a list rather than a single value like:
+//
+//        c.find( { "fruits.banana.name" : { "$in" : [ "rottenBanana", "badBanada" ]  }  } )
+//    You would use $elemMatch when wanting multiple condition to be true for the same element like:
+//
+//        c.find( { "fruits.banana" : { "$elemMatch" : { "name" : "goodBanana" , "rip
+//    @Query("{'categories': {'$elemMatch': {'_id': {'$in': ?0}}} }")
+    @Query("{'categories': ?0 }")
+
+    Page<ProductDAO> findByCategory(String categoryId, Pageable pageable);
+
+//    @Query("{'subcategories': {'$in': ?0} }")
+    @Query("{'subcategories':  ?0 }")
     Page<ProductDAO> findBySubCategory(String subcategory, Pageable pageable);
 
 //    Page<ProductDAO> findBySubcategoriesIn(String subcategory, Pageable pageable);

@@ -1,7 +1,18 @@
 package cz.antik.newsletter.model;
 
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.index.Indexed;
+
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 public class Product {
 
+    @Id
+    private String id;
     private String title;
 
     private Long price;
@@ -10,9 +21,36 @@ public class Product {
 
     private String productImageUrl;
 
+    private List<String> otherImagesUrl;
+
     private String category;
 
+    @Indexed(unique = true)
     private String customId;
+
+    private Dimension dimension;
+
+    private String description;
+
+    private ProductStatus status;
+
+    private UsageStatus usageStatus;
+
+    private String countryOfOrigin;
+
+    private List<String> categories = new ArrayList<>();
+
+    private List<String> subcategories = new ArrayList<>();
+
+    @CreatedDate
+    private OffsetDateTime dateCreated;
+
+    @LastModifiedDate
+    private OffsetDateTime lastUpdated;
+
+    private String usernameCreation;
+
+    private String usernameUpdate;
 
     public Product(String title, Long price, String linkToProduct, String productImageUrl, String category, String customId) {
         this.title = title;
@@ -21,6 +59,34 @@ public class Product {
         this.productImageUrl = productImageUrl;
         this.category = category;
         this.customId = customId;
+    }
+
+    public Product(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
+                   String customId,
+                   Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin, List<String> categories,
+                   List<String> subcategories, OffsetDateTime dateCreated, OffsetDateTime lastUpdated, String usernameCreation, String usernameUpdate) {
+        this.id = id;
+        this.title = title;
+        this.price = price;
+        this.linkToProduct = linkToProduct;
+        this.productImageUrl = productImageUrl;
+        this.otherImagesUrl = otherImagesUrl;
+        this.category = category;
+        this.customId = customId;
+        this.dimension = dimension;
+        this.description = description;
+        this.status = status;
+        this.usageStatus = usageStatus;
+        this.countryOfOrigin = countryOfOrigin;
+        this.categories = categories;
+        this.subcategories = subcategories;
+        this.dateCreated = dateCreated;
+        this.lastUpdated = lastUpdated;
+        this.usernameCreation = usernameCreation;
+        this.usernameUpdate = usernameUpdate;
+    }
+
+    public Product() {
     }
 
     public String getTitle() {
@@ -69,5 +135,109 @@ public class Product {
 
     public void setCustomId(String customId) {
         this.customId = customId;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public List<String> getOtherImagesUrl() {
+        return otherImagesUrl;
+    }
+
+    public void setOtherImagesUrl(List<String> otherImagesUrl) {
+        this.otherImagesUrl = otherImagesUrl;
+    }
+
+    public Dimension getDimension() {
+        return dimension;
+    }
+
+    public void setDimension(Dimension dimension) {
+        this.dimension = dimension;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public ProductStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ProductStatus status) {
+        this.status = status;
+    }
+
+    public UsageStatus getUsageStatus() {
+        return usageStatus;
+    }
+
+    public void setUsageStatus(UsageStatus usageStatus) {
+        this.usageStatus = usageStatus;
+    }
+
+    public String getCountryOfOrigin() {
+        return countryOfOrigin;
+    }
+
+    public void setCountryOfOrigin(String countryOfOrigin) {
+        this.countryOfOrigin = countryOfOrigin;
+    }
+
+    public List<String> getCategories() {
+        return categories;
+    }
+
+    public void setCategories(List<String> categories) {
+        this.categories = categories;
+    }
+
+    public List<String> getSubcategories() {
+        return subcategories;
+    }
+
+    public void setSubcategories(List<String> subcategories) {
+        this.subcategories = subcategories;
+    }
+
+    public OffsetDateTime getDateCreated() {
+        return dateCreated;
+    }
+
+    public void setDateCreated(OffsetDateTime dateCreated) {
+        this.dateCreated = dateCreated;
+    }
+
+    public OffsetDateTime getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(OffsetDateTime lastUpdated) {
+        this.lastUpdated = lastUpdated;
+    }
+
+    public String getUsernameCreation() {
+        return usernameCreation;
+    }
+
+    public void setUsernameCreation(String usernameCreation) {
+        this.usernameCreation = usernameCreation;
+    }
+
+    public String getUsernameUpdate() {
+        return usernameUpdate;
+    }
+
+    public void setUsernameUpdate(String usernameUpdate) {
+        this.usernameUpdate = usernameUpdate;
     }
 }

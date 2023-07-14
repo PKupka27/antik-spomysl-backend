@@ -26,4 +26,8 @@ public interface ProductService {
     Page<ProductDAO> findByNameOrId(String customIdOrTitle, Pageable paging);
 
     ResponseEntity<Map<String, Object>> getByCustomIdOrTitle(String customIdOrTitle, int page, int size);
+
+    ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size);
+
+    void createSampleData();
 }

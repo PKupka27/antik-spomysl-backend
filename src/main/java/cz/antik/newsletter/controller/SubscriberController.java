@@ -22,14 +22,11 @@ public class SubscriberController {
 
     ProductService productService;
 
-    SubscriberRepository subscriberRepository;
-
     SubscriberService subscriberService;
 
-    public SubscriberController(EmailService emailService, ProductService productService, SubscriberRepository subscriberRepository,SubscriberService subscriberService) {
+    public SubscriberController(EmailService emailService, ProductService productService, SubscriberService subscriberService) {
         this.emailService = emailService;
         this.productService = productService;
-        this.subscriberRepository = subscriberRepository;
         this.subscriberService = subscriberService;
     }
 
@@ -45,7 +42,7 @@ public class SubscriberController {
 
     @DeleteMapping
     public void deleteAllSubscribers() {
-        subscriberRepository.deleteAll();
+        subscriberService.deleteAll();
     }
 
     @DeleteMapping("/{email}")
@@ -56,13 +53,11 @@ public class SubscriberController {
     @GetMapping
     @CrossOrigin(origins = "http://localhost:4200")
     public List<SubscriberDAO> getAllSubscribers() {
-        return subscriberRepository.findAll();
+        return subscriberService.findAll();
     }
 
     @PostMapping ("/category")
-    public List<Product> getProcutsOfSubscriber(@RequestBody SubscriberDTO subscriberDTO) {
-        return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories().stream()
-            .flatMap(c -> productService.findProductByCategory(c).stream())
-            .collect(Collectors.toList());
+    public List<Product> getProductsOfSubscriber(@RequestBody SubscriberDTO subscriberDTO) {
+        return subscriberService.getProductsOfSubscriber(subscriberDTO);
     }
 }
