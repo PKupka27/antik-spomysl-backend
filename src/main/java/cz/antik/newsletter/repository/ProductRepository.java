@@ -2,6 +2,8 @@ package cz.antik.newsletter.repository;
 
 
 import cz.antik.newsletter.model.ProductDAO;
+import cz.antik.newsletter.model.ProductStatus;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
@@ -10,6 +12,10 @@ import org.springframework.data.mongodb.repository.Query;
 import java.util.List;
 
 public interface ProductRepository extends MongoRepository<ProductDAO, String> {
+
+    List<ProductDAO> findFirst6ByOrderByDateCreatedDesc();
+
+    List<ProductDAO> findFirst6ByOrderByDateCreatedDescCategory(String category);
 
     List<ProductDAO> findByCategory(String category);
 
@@ -40,6 +46,8 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 //    @Query("{'subcategories': {'$in': ?0} }")
     @Query("{'subcategories':  ?0 }")
     Page<ProductDAO> findBySubCategory(String subcategory, Pageable pageable);
+
+    Page<ProductDAO> findByStatus(ProductStatus status, Pageable pageable);
 
 //    Page<ProductDAO> findBySubcategoriesIn(String subcategory, Pageable pageable);
 

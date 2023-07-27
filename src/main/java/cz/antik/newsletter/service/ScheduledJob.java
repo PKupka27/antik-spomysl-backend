@@ -23,7 +23,7 @@ public class ScheduledJob {
     @Autowired
     RestTemplate restTemplate;
 
-    @Scheduled(cron = "0 0 8 * * FRI")
+    @Scheduled(cron = "0 0 6 * * FRI")
     public void scheduleTaskUsingCronExpression() throws MessagingException {
         emailService.sendEmails();
     }

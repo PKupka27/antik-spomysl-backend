@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.service.ProductService;
 
 @RestController
@@ -58,4 +59,15 @@ public class ProductController {
     public void createSampleData() {
         productService.createSampleData();
     }
+
+    @GetMapping("/new")
+    public List<Product> getNewestProducts() {
+        return productService.getNewestProducts();
+    }
+
+    @GetMapping("/similar/{category}")
+    public List<Product> getSimilarProduct(@PathVariable String category) {
+        return productService.getSimilarProducts(category);
+    }
+
 }

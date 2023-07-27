@@ -1,29 +1,14 @@
 package cz.antik.newsletter.service;
 
-import cz.antik.newsletter.model.Category;
-import cz.antik.newsletter.model.Dimension;
-import cz.antik.newsletter.model.Product;
-import cz.antik.newsletter.model.ProductDAO;
-import cz.antik.newsletter.model.ProductStatus;
-import cz.antik.newsletter.model.SubscriberDAO;
-import cz.antik.newsletter.model.SubscriberDTO;
-import cz.antik.newsletter.model.UsageStatus;
-import cz.antik.newsletter.repository.CategoryRepository;
-import cz.antik.newsletter.repository.ProductRepository;
-
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,10 +17,20 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.model.Category;
+import cz.antik.newsletter.model.Dimension;
+import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.ProductDAO;
+import cz.antik.newsletter.model.ProductPlacement;
+import cz.antik.newsletter.model.ProductStatus;
+import cz.antik.newsletter.model.UsageStatus;
+import cz.antik.newsletter.repository.CategoryRepository;
+import cz.antik.newsletter.repository.ProductRepository;
+
 @Service
 public class ProductServiceImpl implements ProductService {
 
-    long l = 0L;
+    long l = 900L;
 
     @Autowired
     ProductRepository productRepository;
@@ -78,7 +73,10 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public Product findByCustomId(String customId) {
         ProductDAO productDAO = productRepository.findByCustomId(customId);
-        return convertEntityToDTO(productDAO);
+        Product resultProduct = convertEntityToDTO(productDAO);
+        resultProduct.setSimilarproducts(productRepository.findFirst6ByOrderByDateCreatedDescCategory(resultProduct.getCategories().get(0)).stream()
+                                             .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
+        return resultProduct;
     }
 
     @Override
@@ -151,6 +149,8 @@ public class ProductServiceImpl implements ProductService {
                     return productRepository.findByCategory(searchedValue, paging);
                 case "subcategory":
                     return productRepository.findBySubCategory(searchedValue, paging);
+                case "status":
+                    return productRepository.findByStatus(ProductStatus.valueOf(searchedValue), paging);
             }
             return null;
     }
@@ -193,10 +193,20 @@ public class ProductServiceImpl implements ProductService {
 
 
         });
-        productRepository.deleteAll();
+//        productRepository.deleteAll();
         productRepository.saveAll(newProducts);
 
         long lo = 0L;
+    }
+
+    @Override
+    public List<Product> getNewestProducts() {
+        return productRepository.findFirst6ByOrderByDateCreatedDesc().stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Product> getSimilarProducts(String category) {
+        return productRepository.findFirst6ByOrderByDateCreatedDescCategory(category).stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
     }
 
 
@@ -206,9 +216,10 @@ public class ProductServiceImpl implements ProductService {
 
     private ProductDAO createProduct(String rootCategoryId, String subCategoryId) {
         ProductDAO newProduct = new ProductDAO();
-        newProduct.setTitle("Test product ");
+        newProduct.setProductImageUrl("https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_5445-353x470.jpeg");
+        newProduct.setOtherImagesUrl(List.of("https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_6493-768x1024.jpeg", "https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_6494-scaled-e1689151166333-1024x768.jpeg"));
         newProduct.setPrice(500 * this.l);
-        newProduct.setCustomId("s000" + this.l);
+        newProduct.setCustomId("s00" + this.l);
         newProduct.setDimension(new Dimension(1 * l,1 * l,1 * l));
         newProduct.setDescription("simple description of " + newProduct.getCustomId());
         newProduct.setStatus(getRandomStatus());
@@ -219,8 +230,15 @@ public class ProductServiceImpl implements ProductService {
         newProduct.getSubcategories().add(subCategoryId);
         newProduct.setUsernameCreation("admin");
         newProduct.setUsernameUpdate("admin");
+        newProduct.setPlacement(getRandomProductPlacement());
+        newProduct.setTitle(newProduct.getSubcategories().stream().collect(Collectors.joining(",")) + " Test " + this.l);
+
         this.l = l + 1;
         return newProduct;
+    }
+
+    private ProductPlacement getRandomProductPlacement() {
+        return ProductPlacement.values()[new Random().nextInt(ProductPlacement.values().length)];
     }
 
     private ProductStatus getRandomStatus() {

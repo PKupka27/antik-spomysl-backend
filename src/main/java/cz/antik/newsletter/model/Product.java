@@ -5,6 +5,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.Indexed;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,15 +43,18 @@ public class Product {
 
     private List<String> subcategories = new ArrayList<>();
 
-    @CreatedDate
-    private OffsetDateTime dateCreated;
+    private Instant dateCreated;
 
-    @LastModifiedDate
-    private OffsetDateTime lastUpdated;
+    private Instant lastUpdated;
 
     private String usernameCreation;
 
     private String usernameUpdate;
+
+    private List<Product> similarproducts;
+
+    private ProductPlacement placement;
+
 
     public Product(String title, Long price, String linkToProduct, String productImageUrl, String category, String customId) {
         this.title = title;
@@ -64,7 +68,7 @@ public class Product {
     public Product(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
                    String customId,
                    Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin, List<String> categories,
-                   List<String> subcategories, OffsetDateTime dateCreated, OffsetDateTime lastUpdated, String usernameCreation, String usernameUpdate) {
+                   List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation, String usernameUpdate) {
         this.id = id;
         this.title = title;
         this.price = price;
@@ -84,6 +88,34 @@ public class Product {
         this.lastUpdated = lastUpdated;
         this.usernameCreation = usernameCreation;
         this.usernameUpdate = usernameUpdate;
+    }
+
+    public Product(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
+                   String customId,
+                   Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin, List<String> categories,
+                   List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation, String usernameUpdate,
+                   List<Product> similarproducts, ProductPlacement placement) {
+        this.id = id;
+        this.title = title;
+        this.price = price;
+        this.linkToProduct = linkToProduct;
+        this.productImageUrl = productImageUrl;
+        this.otherImagesUrl = otherImagesUrl;
+        this.category = category;
+        this.customId = customId;
+        this.dimension = dimension;
+        this.description = description;
+        this.status = status;
+        this.usageStatus = usageStatus;
+        this.countryOfOrigin = countryOfOrigin;
+        this.categories = categories;
+        this.subcategories = subcategories;
+        this.dateCreated = dateCreated;
+        this.lastUpdated = lastUpdated;
+        this.usernameCreation = usernameCreation;
+        this.usernameUpdate = usernameUpdate;
+        this.similarproducts = similarproducts;
+        this.placement = placement;
     }
 
     public Product() {
@@ -209,19 +241,19 @@ public class Product {
         this.subcategories = subcategories;
     }
 
-    public OffsetDateTime getDateCreated() {
+    public Instant getDateCreated() {
         return dateCreated;
     }
 
-    public void setDateCreated(OffsetDateTime dateCreated) {
+    public void setDateCreated(Instant dateCreated) {
         this.dateCreated = dateCreated;
     }
 
-    public OffsetDateTime getLastUpdated() {
+    public Instant getLastUpdated() {
         return lastUpdated;
     }
 
-    public void setLastUpdated(OffsetDateTime lastUpdated) {
+    public void setLastUpdated(Instant lastUpdated) {
         this.lastUpdated = lastUpdated;
     }
 
@@ -239,5 +271,21 @@ public class Product {
 
     public void setUsernameUpdate(String usernameUpdate) {
         this.usernameUpdate = usernameUpdate;
+    }
+
+    public List<Product> getSimilarproducts() {
+        return similarproducts;
+    }
+
+    public void setSimilarproducts(List<Product> similarproducts) {
+        this.similarproducts = similarproducts;
+    }
+
+    public ProductPlacement getPlacement() {
+        return placement;
+    }
+
+    public void setPlacement(ProductPlacement placement) {
+        this.placement = placement;
     }
 }

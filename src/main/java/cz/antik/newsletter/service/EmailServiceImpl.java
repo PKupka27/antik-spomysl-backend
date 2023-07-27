@@ -2,6 +2,8 @@ package cz.antik.newsletter.service;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.Question;
+import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.SubscriberRepository;
@@ -13,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +37,34 @@ public class EmailServiceImpl implements EmailService {
 
     @Autowired
     private SubscriberRepository subscriberRepository;
+
+    public void sendQuestionEmail(Question question) {
+        SimpleMailMessage questionMessage = new SimpleMailMessage();
+        questionMessage.setFrom("noreply@baeldung.com");
+        questionMessage.setTo("pkupka27@gmail.com");
+        questionMessage.setSubject("ANTIK - SPOMYŠL - vzkaz");
+        questionMessage.setText("Jméno: " + question.getName()
+                                + "\nEmail: " + question.getEmail()
+                                + "\nTelefon: " + question.getPhone()
+                                + "\nZpráva: " + question.getMessage()
+                                + "\nProdukt: " + question.getProduct()
+                                + "\nOdkaz: " + question.getProduct().getLinkToProduct());
+        emailSender.send(questionMessage);
+    }
+
+    @Override
+    public void sendReservationEmail(Reservation reservation) {
+        SimpleMailMessage questionMessage = new SimpleMailMessage();
+        questionMessage.setFrom("noreply@baeldung.com");
+        questionMessage.setTo("pkupka27@gmail.com");
+        questionMessage.setSubject("ANTIK - SPOMYŠL - vzkaz");
+        questionMessage.setText("Jméno: " + reservation.getName()
+                                + "\nEmail: " + reservation.getEmail()
+                                + "\nTelefon: " + reservation.getPhone()
+                                + "\nZpráva: " + reservation.getMessage()
+                                + "\nProdukt: " + reservation.getProducts());
+        emailSender.send(questionMessage);
+    }
 
     public void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
         String htmlContent = subscriberDAO.getSubscribedCategories().stream()

@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.mongodb.config.EnableMongoAuditing;
+import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -19,7 +20,7 @@ import java.util.Optional;
 @EnableScheduling
 @EnableWebSecurity
 @EnableMongoAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
-//@EnableMongoRepositories("io.bootify.mongo.repos")
+@EnableMongoRepositories("cz.antik.newsletter.repository")
 public class NewsletterApplication {
 
 	@Bean(name = "auditingDateTimeProvider")

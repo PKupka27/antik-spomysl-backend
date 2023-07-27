@@ -30,4 +30,9 @@ public interface ProductService {
     ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size);
 
     void createSampleData();
+
+    List<Product> getNewestProducts();
+
+    List<Product> getSimilarProducts(String category);
+
 }
