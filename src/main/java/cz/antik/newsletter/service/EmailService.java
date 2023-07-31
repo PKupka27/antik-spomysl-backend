@@ -8,8 +8,6 @@ import jakarta.mail.MessagingException;
 public interface EmailService {
     void sendEmails() throws MessagingException;
 
-    SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO);
-
     void sendQuestionEmail(Question question);
 
     void sendReservationEmail(Reservation reservation);

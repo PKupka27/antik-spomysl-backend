@@ -7,7 +7,6 @@ public class Constants {
     public static String styleProduct = "<div style=\"padding: 20px 20px 20px 20px;\n" +
             "    float:left;\n" +
             "    margin: 20px 20px 20px 20px;" +
-//            "    border: 1px solid grey;\n" +
             "    background-color: #ebebeb;\n" +
             "    color: grey;\n" +
             "    text-align: center;\">";

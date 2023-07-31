@@ -13,6 +13,7 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
@@ -24,19 +25,25 @@ import java.util.stream.Collectors;
 
 import static cz.antik.newsletter.configuration.Constants.*;
 
-@Service("EmailService")
+@Service
 public class EmailServiceImpl implements EmailService {
 
     Logger logger = LoggerFactory.getLogger(EmailServiceImpl.class);
 
-    @Autowired
     private JavaMailSender emailSender;
 
-    @Autowired
     private ProductService productService;
 
-    @Autowired
     private SubscriberRepository subscriberRepository;
+
+    @Value("${app.email.sendTo}")
+    public String emailToSend;
+
+    public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository) {
+        this.emailSender = emailSender;
+        this.productService = productService;
+        this.subscriberRepository = subscriberRepository;
+    }
 
     public void sendQuestionEmail(Question question) {
         SimpleMailMessage questionMessage = new SimpleMailMessage();
@@ -47,8 +54,7 @@ public class EmailServiceImpl implements EmailService {
                                 + "\nEmail: " + question.getEmail()
                                 + "\nTelefon: " + question.getPhone()
                                 + "\nZpráva: " + question.getMessage()
-                                + "\nProdukt: " + question.getProduct()
-                                + "\nOdkaz: " + question.getProduct().getLinkToProduct());
+                                + "\nProdukt: " + question.getProduct().getTitle() + " " + question.getProduct().getCustomId());
         emailSender.send(questionMessage);
     }
 
@@ -56,51 +62,32 @@ public class EmailServiceImpl implements EmailService {
     public void sendReservationEmail(Reservation reservation) {
         SimpleMailMessage questionMessage = new SimpleMailMessage();
         questionMessage.setFrom("noreply@baeldung.com");
-        questionMessage.setTo("pkupka27@gmail.com");
+        questionMessage.setTo(emailToSend);
         questionMessage.setSubject("ANTIK - SPOMYŠL - vzkaz");
         questionMessage.setText("Jméno: " + reservation.getName()
                                 + "\nEmail: " + reservation.getEmail()
                                 + "\nTelefon: " + reservation.getPhone()
                                 + "\nZpráva: " + reservation.getMessage()
-                                + "\nProdukt: " + reservation.getProducts());
+                                + "\nProdukt: " + reservation.getProducts()
+                                    .stream()
+                                    .map(product -> product.getTitle() + " " + product.getCustomId())
+                                    .collect(Collectors.joining(","))
+        );
         emailSender.send(questionMessage);
     }
 
-    public void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
-        String htmlContent = subscriberDAO.getSubscribedCategories().stream()
-                .flatMap(cat -> productService.findProductByCategory(cat).stream())
-                .map(product -> getHtmlVisualization(product))
-                .collect(Collectors.joining());
 
-        MimeMessage filteredMessage = createMessage(htmlContent, subscriberDAO.getEmail());
-
-        filteredMessage.setRecipients(MimeMessage.RecipientType.TO, subscriberDAO.getEmail());
-
-        emailSender.send(filteredMessage);
-    }
-
-    public void sendEmailsToReducedCategories() {
-        subscriberRepository.findAll().stream()
-                .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
-                .forEach(subscriberDAO -> {
-                    try {
-                        sendCategorizedEmail(subscriberDAO);
-                    } catch (MessagingException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
-    }
 
     public void sendEmails() throws MessagingException {
         try {
             sendEmailsToReducedCategories();
             String nonFilteredAdresses = subscriberRepository.findAll().stream()
-                    .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
-                    .map(s -> s.getEmail()).collect(Collectors.joining(","));
+                .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
+                .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
-            MimeMessage nonFilteredMessage = createMessage(productService.getNewProducts().stream()
-                    .map(product -> getHtmlVisualization(product))
-                    .collect(Collectors.joining()), null);
+            MimeMessage nonFilteredMessage = createMessage(productService.getProductForNews().stream()
+                                                               .map(product -> getHtmlVisualization(product))
+                                                               .collect(Collectors.joining()), null);
 
             if (!nonFilteredAdresses.isEmpty()) {
                 nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
@@ -111,18 +98,29 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-    @Override
-    public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
-        if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
-            SubscriberDAO subscriberDAO = new SubscriberDAO();
-            subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
-            subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
-            subscriberDAO = subscriberRepository.save(subscriberDAO);
-            subscriberDTO.setEmail(subscriberDAO.getEmail());
-            return subscriberDTO;
-        } else {
-            throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
-        }
+    private void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
+        String htmlContent = subscriberDAO.getSubscribedCategories().stream()
+                .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
+                .map(product -> getHtmlVisualization(product))
+                .collect(Collectors.joining());
+
+        MimeMessage filteredMessage = createMessage(htmlContent, subscriberDAO.getEmail());
+
+        filteredMessage.setRecipients(MimeMessage.RecipientType.TO, subscriberDAO.getEmail());
+
+        emailSender.send(filteredMessage);
+    }
+
+    private void sendEmailsToReducedCategories() {
+        subscriberRepository.findAll().stream()
+                .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
+                .forEach(subscriberDAO -> {
+                    try {
+                        sendCategorizedEmail(subscriberDAO);
+                    } catch (MessagingException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
     }
 
     private String getHtmlVisualization(Product product) {
@@ -140,7 +138,6 @@ public class EmailServiceImpl implements EmailService {
     private MimeMessage createMessage(String specificContent, String email) {
         try {
             MimeMessage message = emailSender.createMimeMessage();
-            message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
 
             message.setSubject("Antik Spomyšl Novinky");
 
@@ -160,6 +157,7 @@ public class EmailServiceImpl implements EmailService {
     private String getButtons(String email) {
         StringBuilder buttons = new StringBuilder(startButtons);
         buttons.append(buildButton("Odebírat pouze určité kategorie", "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/categories", email));
+
         buttons.append(buildButton("Zrušit odběr", "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/subscription", email));
         buttons.append("</div><div style=\"display: flex;\"><div><div style=\"padding: 20px 20px 20px 20px\">");
         return buttons.toString();

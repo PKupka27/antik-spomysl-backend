@@ -20,19 +20,13 @@ public interface ProductService {
     List<Product> findProductByCategory(String category);
 
     Product findByCustomId(String customId);
-
-    Page<ProductDAO> findAll(Pageable paging);
-
-    Page<ProductDAO> findByNameOrId(String customIdOrTitle, Pageable paging);
-
-    ResponseEntity<Map<String, Object>> getByCustomIdOrTitle(String customIdOrTitle, int page, int size);
-
     ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size);
-
-    void createSampleData();
 
     List<Product> getNewestProducts();
 
     List<Product> getSimilarProducts(String category);
+    List<Product> getProductForNews();
+    List<Product> getProductForNewsByCategory(String category);
+
 
 }

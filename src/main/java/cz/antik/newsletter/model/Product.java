@@ -26,7 +26,6 @@ public class Product {
 
     private String category;
 
-    @Indexed(unique = true)
     private String customId;
 
     private Dimension dimension;

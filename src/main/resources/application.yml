@@ -23,3 +23,7 @@ spring:
 
 server:
   port: 5000
+
+app:
+  email:
+    sendTo: pkupka27@gmail.com

@@ -1,11 +1,5 @@
 package cz.antik.newsletter.service;
 
-import cz.antik.newsletter.exception.ApiException;
-import cz.antik.newsletter.model.Product;
-import cz.antik.newsletter.model.SubscriberDAO;
-import cz.antik.newsletter.model.SubscriberDTO;
-import cz.antik.newsletter.repository.ProductRepository;
-import cz.antik.newsletter.repository.SubscriberRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +7,12 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
+import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.SubscriberDAO;
+import cz.antik.newsletter.model.SubscriberDTO;
+import cz.antik.newsletter.repository.SubscriberRepository;
 
 @Service
 public class SubscriberServiceImpl implements SubscriberService {
@@ -77,7 +77,8 @@ public class SubscriberServiceImpl implements SubscriberService {
 
     @Override
     public List<Product> getProductsOfSubscriber(SubscriberDTO subscriberDTO) {
-        return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories().stream()
+        return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories()
+            .stream()
             .flatMap(c -> productService.findProductByCategory(c).stream())
             .collect(Collectors.toList());
     }
