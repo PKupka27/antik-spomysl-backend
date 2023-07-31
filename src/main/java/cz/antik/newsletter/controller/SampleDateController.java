@@ -16,6 +16,6 @@ public class SampleDateController {
 
     @GetMapping
     public void createSampleData() {
-        sampleDataService.createThousandsOfProducts();
+//        sampleDataService.createThousandsOfProducts();
     }
 }

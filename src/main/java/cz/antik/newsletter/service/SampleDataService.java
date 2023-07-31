@@ -54,6 +54,7 @@ public class SampleDataService {
     }
 
     public void createThousandsOfProducts() {
+        createCategories();
         productRepository.deleteAll();
         for (int i = 0; i < 20 ; i++) {
             createProducts();

@@ -16,7 +16,7 @@ spring:
   data:
     mongodb:
       uri: mongodb://localhost:27017/antik
-      database: antik-newsletter
+      database: antik-spomysl
       auto-index-creation: true
   session:
     store-type: mongodb
@@ -26,4 +26,4 @@ server:
 
 app:
   email:
-    sendTo: pkupka27@gmail.com
+    sendTo: obchod@antik-spomysl.cz

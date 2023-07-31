@@ -1,5 +1,5 @@
 spring:
   data:
     mongodb:
-      uri: mongodb://localhost:27017/antik-newsletter?retryWrites=true&w=majority
-      database: antik-newsletter
+      uri: mongodb://localhost:27017/antik-spomysl?retryWrites=true&w=majority
+      database: antik-spomysl
