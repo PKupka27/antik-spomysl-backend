@@ -4,6 +4,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.index.TextIndexed;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.List;
 public class ProductDAO {
     @Id
     private String id;
+    @TextIndexed
     private String title;
 
     private Long price;
@@ -24,7 +26,7 @@ public class ProductDAO {
 
     private String category;
 
-    @Indexed(unique = true)
+    @TextIndexed
     private String customId;
 
     private Dimension dimension;

@@ -18,7 +18,9 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     ProductDAO findByCustomId(String customId);
 
-    @Query("{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?0 ,'$options': 'i'}}]}")
+//    @Query("{'$or': [{'$text' : {'$search': ?0}}, {'customId': {'$regex' : ?0 ,'$options': 'i'}}]}")
+    @Query("{'$text' : {'$search': ?0}}")
+
     Page<ProductDAO> findByNameOrId(String title, Pageable pageable);
 
     @Query("{'categories': ?0 }")
