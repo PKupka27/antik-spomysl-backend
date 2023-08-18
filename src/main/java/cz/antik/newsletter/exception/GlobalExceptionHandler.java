@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
-class GlobalControllerExceptionHandler {
+class GlobalExceptionHandler {
 
     @ExceptionHandler(value = {ApiException.class})
     public ResponseEntity<ApiException> customException(ApiException ex) {

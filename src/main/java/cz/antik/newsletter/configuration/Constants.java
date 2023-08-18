@@ -2,6 +2,8 @@ package cz.antik.newsletter.configuration;
 
 public class Constants {
 
+    public static String header = "<div><h1>Novinky na prodejně</h1></div>";
+
     public static String styleProduct = "<div style=\"padding: 20px 20px 20px 20px;\n" +
             "    float:left;\n" +
             "    margin: 20px 20px 20px 20px;" +
@@ -9,7 +11,7 @@ public class Constants {
             "    background-color: #ebebeb;\n" +
             "    color: grey;\n" +
             "    text-align: center;\">";
-    public static String footer = "<div style=\"background-color: #ebebeb;display:flex\">\n" +
+    public static String footer = "</div></div></div><div style=\"background-color: #ebebeb;display:flex\">\n" +
             "<footer style=\"background-color: #ebebeb;\n" +
             "    color: #777;\n" +
             "   \">\n" +
@@ -59,5 +61,20 @@ public class Constants {
             "\n" +
             "\n" +
             "Lze platit i převodem na účet, ale pouze v momentě, kdy si zákazník produkt osobně prohlédne na prodejně či skladu.</p>";
+
+    public static String startButtons = "<div style=\"display: flex; font-family: Inter,sans-serif; text-decoration: none;\" >";
+    public static String buttonStyling = "<div style=\"\n" +
+            "\twidth: 25%;\n" +
+            "    margin: 30px 30px 30px 30px;    border: 1px darkolivegreen;\n" +
+            "    color: black;\n" +
+            "    background: #a6b1ac;\n" +
+            "    cursor: pointer;\n" +
+            "    padding: 20px 20px 20px 20px;\n" +
+            "    text-align: center;\">\n" +
+            "\t<a href=\"";
+
+    public static String middleButton  = "\" target=\"_blank\"> <h3>";
+
+    public static String endOfButton = "</h3></a>\n</div>";
 
 }

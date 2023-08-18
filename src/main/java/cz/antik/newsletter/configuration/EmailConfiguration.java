@@ -10,8 +10,7 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 import java.util.Properties;
 
-@ComponentScan(basePackages = { "com.baeldung.spring.mail" })
-@PropertySource(value={"classpath:application.properties"})
+@PropertySource(value={"classpath:application.yml"})
 public class EmailConfiguration {
 
     @Value("${spring.mail.host}")
@@ -52,13 +51,6 @@ public class EmailConfiguration {
         props.put("mail.debug", "true");
 
         return mailSender;
-    }
-
-    @Bean
-    public SimpleMailMessage templateSimpleMessage() {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setText("This is the test email template for your email:\n%s\n");
-        return message;
     }
 
 }

@@ -10,4 +10,6 @@ public interface ProductService {
     List<Product> getNewProducts();
 
     List<Product> addNewProducts(List<Product> products);
+
+    List<Product> findProductByCategory(String category);
 }

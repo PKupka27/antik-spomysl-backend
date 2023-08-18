@@ -1,0 +1,24 @@
+spring:
+  mail:
+    properties:
+      mail:
+        smtp:
+          ssl:
+            protocols: TLSv1.2
+            auth: true
+            connectiontimeout: 5000
+            timeout: 5000
+            writetimeout: 5000
+    username: novinky.antik@gmail.com
+    password: REMOVED_SMTP_PASSWORD
+    port: 587
+    host: smtp.gmail.com
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/antik
+      database: antik-newsletter
+  session:
+    store-type: mongodb
+
+server:
+  port: 5000
