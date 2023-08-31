@@ -42,18 +42,4 @@ public class NewsletterApplication {
 		return new ModelMapper();
 	}
 
-	@Bean
-	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-		return http
-				.authorizeRequests()
-				.anyRequest()
-				.permitAll()
-				.and()
-				.cors()
-				.and()
-				.csrf()
-				.disable()
-				.build();
-	}
-
 }
