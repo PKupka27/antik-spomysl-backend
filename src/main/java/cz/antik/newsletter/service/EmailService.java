@@ -7,4 +7,6 @@ public interface EmailService {
     void sendEmails() throws MessagingException;
 
     SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO);
+
+    SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException;
 }

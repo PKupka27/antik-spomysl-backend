@@ -6,10 +6,11 @@ import cz.antik.newsletter.repository.SubscriberRepository;
 import cz.antik.newsletter.service.EmailService;
 import cz.antik.newsletter.service.ProductService;
 import cz.antik.newsletter.service.SubscriberService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
+import jakarta.mail.MessagingException;
 
 @RestController
 @RequestMapping("/subscribers")
@@ -32,7 +33,12 @@ public class SubscriberController {
     }
 
     @PostMapping
-    public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) {
+    public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) throws MessagingException {
+        return emailService.newSubscriberRequest(subscriberDTO);
+    }
+
+    @PostMapping("/confirmation")
+    public SubscriberDTO confirmEmail(@RequestBody SubscriberDTO subscriberDTO) throws MessagingException {
         return emailService.addNewEmail(subscriberDTO);
     }
 

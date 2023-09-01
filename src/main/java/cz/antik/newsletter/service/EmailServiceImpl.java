@@ -1,25 +1,34 @@
 package cz.antik.newsletter.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.SubscriberRepository;
+
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.mail.MailException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.stereotype.Service;
 
-import java.util.Objects;
-import java.util.stream.Collectors;
-
-import static cz.antik.newsletter.configuration.Constants.*;
+import static cz.antik.newsletter.configuration.Constants.buttonStyling;
+import static cz.antik.newsletter.configuration.Constants.endOfButton;
+import static cz.antik.newsletter.configuration.Constants.footer;
+import static cz.antik.newsletter.configuration.Constants.header;
+import static cz.antik.newsletter.configuration.Constants.middleButton;
+import static cz.antik.newsletter.configuration.Constants.startButtons;
+import static cz.antik.newsletter.configuration.Constants.styleProduct;
 
 @Service("EmailService")
 public class EmailServiceImpl implements EmailService {
@@ -36,10 +45,14 @@ public class EmailServiceImpl implements EmailService {
     private SubscriberRepository subscriberRepository;
 
     public void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
-        String htmlContent = subscriberDAO.getSubscribedCategories().stream()
-                .flatMap(cat -> productService.findProductByCategory(cat).stream())
-                .map(product -> getHtmlVisualization(product))
-                .collect(Collectors.joining());
+        List<Product> categorizedProducts = subscriberDAO.getSubscribedCategories().stream()
+            .flatMap(cat -> productService.findProductByCategory(cat).stream()).collect(Collectors.toList());
+
+        String htmlContent = categorizedProducts.isEmpty()
+                             ? getMessageForEmptyProducts()
+                             : categorizedProducts.stream()
+                                 .map(product -> getHtmlVisualization(product))
+                                 .collect(Collectors.joining());
 
         MimeMessage filteredMessage = createMessage(htmlContent, subscriberDAO.getEmail());
 
@@ -50,44 +63,81 @@ public class EmailServiceImpl implements EmailService {
 
     public void sendEmailsToReducedCategories() {
         subscriberRepository.findAll().stream()
-                .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
-                .forEach(subscriberDAO -> {
-                    try {
-                        sendCategorizedEmail(subscriberDAO);
-                    } catch (MessagingException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+            .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
+            .forEach(subscriberDAO -> {
+                try {
+                    sendCategorizedEmail(subscriberDAO);
+                } catch (MessagingException e) {
+                    throw new RuntimeException(e);
+                }
+            });
     }
 
-    public void sendEmails() throws MessagingException {
-        try {
-            sendEmailsToReducedCategories();
-            String nonFilteredAdresses = subscriberRepository.findAll().stream()
-                    .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
-                    .map(s -> s.getEmail()).collect(Collectors.joining(","));
+    public void sendEmails() {
+
+        sendEmailsToReducedCategories();
+
+        List<SubscriberDAO> allSubscribers = subscriberRepository.findAll();
+
+        List<List<SubscriberDAO>> dividedLists = new ArrayList<>();
+
+        for (int i = 0; i < allSubscribers.size(); i = i + 100) {
+            if (i + 99 < allSubscribers.size()) {
+                dividedLists.add(allSubscribers.subList(i, i + 99));
+            } else {
+                dividedLists.add(allSubscribers.subList(i, allSubscribers.size() - 1));
+            }
+        }
+
+        dividedLists.forEach(subscriberDAOS -> {
+            String nonFilteredAdresses = subscriberDAOS.stream()
+                .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
+                .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
             MimeMessage nonFilteredMessage = createMessage(productService.getNewProducts().stream()
-                    .map(product -> getHtmlVisualization(product))
-                    .collect(Collectors.joining()), null);
+                                                               .map(product -> getHtmlVisualization(product))
+                                                               .collect(Collectors.joining()), null);
 
             if (!nonFilteredAdresses.isEmpty()) {
-                nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
-                emailSender.send(nonFilteredMessage);
+                try {
+                    nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
+                    emailSender.send(nonFilteredMessage);
+                } catch (MessagingException exception) {
+                    exception.printStackTrace();
+                }
             }
-        } catch (MailException exception) {
-            exception.printStackTrace();
-        }
+        });
     }
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
+        SubscriberDAO subscriberDAO = new SubscriberDAO();
+        subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
+        subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
+        subscriberDAO = subscriberRepository.save(subscriberDAO);
+        subscriberDTO.setEmail(subscriberDAO.getEmail());
+        return subscriberDTO;
+    }
+
+    @Override
+    public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException {
         if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
-            SubscriberDAO subscriberDAO = new SubscriberDAO();
-            subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
-            subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
-            subscriberDAO = subscriberRepository.save(subscriberDAO);
-            subscriberDTO.setEmail(subscriberDAO.getEmail());
+
+            String htmlContent = "<p> Prosíme potvrďte odběr kliknutím na tlačítko níže </p>";
+            htmlContent =
+                htmlContent + buildButton("Potvrdit odběr", "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/subscription-confirm",
+                                          subscriberDTO.getEmail());
+
+            MimeMessage message = emailSender.createMimeMessage();
+            message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
+
+            message.setSubject("Potvrzení odběru novinek");
+
+            message.setContent(htmlContent.toString(), "text/html; charset=utf-8");
+
+            message.setRecipients(MimeMessage.RecipientType.TO, subscriberDTO.getEmail());
+
+            emailSender.send(message);
             return subscriberDTO;
         } else {
             throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
@@ -137,7 +187,7 @@ public class EmailServiceImpl implements EmailService {
     private String buildButton(String title, String url, String email) {
         StringBuilder button = new StringBuilder(buttonStyling);
         button.append(url);
-        if(Objects.nonNull(email)){
+        if (Objects.nonNull(email)) {
             button.append("/");
             button.append(email);
         }
@@ -145,6 +195,11 @@ public class EmailServiceImpl implements EmailService {
         button.append(title);
         button.append(endOfButton);
         return button.toString();
+    }
+
+    private String getMessageForEmptyProducts() {
+        return "<p>Tento týden ve vámi vybraných kategoriích nejsou žádné nové produkty</p>\n"
+               + "<p>Navštivte naši stránku <a href=\"http://www.antik-spomysl.cz\">antik-spomysl.cz</a> pro zobrazení nových produktů v jiných kategoriích</p>";
     }
 
 }
