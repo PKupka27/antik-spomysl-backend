@@ -1,4 +1,4 @@
-package cz.antik.newsletter.service;
+package cz.antik.newsletter.model;
 
 import java.util.Collection;
 import java.util.List;
@@ -10,8 +10,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import cz.antik.newsletter.model.User;
 
 public class UserDetailsImpl implements UserDetails {
     private static final long serialVersionUID = 1L;
