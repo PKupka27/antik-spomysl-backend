@@ -85,7 +85,7 @@ public class EmailServiceImpl implements EmailService {
             if (i + 99 < allSubscribers.size()) {
                 dividedLists.add(allSubscribers.subList(i, i + 99));
             } else {
-                dividedLists.add(allSubscribers.subList(i, allSubscribers.size() - 1));
+                dividedLists.add(allSubscribers.subList(i, allSubscribers.size()));
             }
         }
 
