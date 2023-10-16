@@ -66,7 +66,9 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
                                            .requestMatchers("/api/test/**").permitAll()
-                                           .requestMatchers("/products/**").hasAnyRole("ROLE_USER")
+                                           .requestMatchers("/products/**").permitAll()
+                                           .requestMatchers("/upload/**").permitAll()
+                                           .requestMatchers("/categories/**").permitAll()
 //                                           .requestMatchers("/products/**").authenticated()
                                            .anyRequest().permitAll()
             )
@@ -78,7 +80,7 @@ public class WebSecurityConfig {
 
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
 
-        http.cors().disable();
+//        http.cors().disable();
 
         return http.build();
     }

@@ -9,7 +9,7 @@ import java.time.Instant;
 @Document(collection = "refreshtoken")
 public class RefreshToken {
     @Id
-    private long id;
+    private String id;
 
     @DBRef
     private User user;
@@ -18,11 +18,11 @@ public class RefreshToken {
 
     private Instant expiryDate;
 
-    public long getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(long id) {
+    public void setId(String id) {
         this.id = id;
     }
 

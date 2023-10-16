@@ -35,7 +35,7 @@ public class ProductDAO {
 
     private ProductStatus status;
 
-    private UsageStatus usageStatus;
+    private String usageStatus;
 
     private String countryOfOrigin;
 
@@ -55,6 +55,8 @@ public class ProductDAO {
 
     private ProductPlacement placement;
 
+    private String additionalInfo;
+
     public ProductDAO() {
     }
 
@@ -68,7 +70,7 @@ public class ProductDAO {
     }
 
     public ProductDAO(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
-                      String customId, Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin,
+                      String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
                       List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
                       String usernameUpdate) {
         this.id = id;
@@ -93,10 +95,11 @@ public class ProductDAO {
     }
 
     public ProductDAO(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
-                      String customId, Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin,
+                      String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
                       List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
                       String usernameUpdate,
-                      ProductPlacement placement) {
+                      ProductPlacement placement,
+                      String additionalInfo) {
         this.id = id;
         this.title = title;
         this.price = price;
@@ -117,6 +120,7 @@ public class ProductDAO {
         this.usernameCreation = usernameCreation;
         this.usernameUpdate = usernameUpdate;
         this.placement = placement;
+        this.additionalInfo = additionalInfo;
     }
 
     public String getId() {
@@ -207,11 +211,11 @@ public class ProductDAO {
         this.status = status;
     }
 
-    public UsageStatus getUsageStatus() {
+    public String getUsageStatus() {
         return usageStatus;
     }
 
-    public void setUsageStatus(UsageStatus usageStatus) {
+    public void setUsageStatus(String usageStatus) {
         this.usageStatus = usageStatus;
     }
 

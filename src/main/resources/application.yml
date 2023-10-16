@@ -27,3 +27,24 @@ server:
 app:
   email:
     sendTo: obchod@antik-spomysl.cz
+
+cloud:
+  aws:
+    region:
+      static: eu-north-1
+    stack:
+      auto: false
+    credentials:
+      accessKey: REMOVED_AWS_ACCESS_KEY_ID
+      secretKey: REMOVED_AWS_SECRET_ACCESS_KEY
+
+application:
+  bucket:
+    name: antik-pictures
+
+logging:
+  level:
+    com:
+      amazonaws:
+        util:
+          EC2MetadataUtils: error

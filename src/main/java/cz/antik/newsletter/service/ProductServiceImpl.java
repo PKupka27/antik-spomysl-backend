@@ -104,7 +104,7 @@ public class ProductServiceImpl implements ProductService {
     private Page<ProductDAO> getData(String searchType, String searchedValue, Pageable paging){
             switch (searchType) {
                 case "fulltext":
-                    return productRepository.findByNameOrId(searchedValue, paging);
+                    return productRepository.findByNameOrId(diacriticSensitiveRegex(searchedValue), searchedValue, paging);
                 case "category":
                     return productRepository.findByCategory(searchedValue, paging);
                 case "subcategory":
@@ -114,6 +114,40 @@ public class ProductServiceImpl implements ProductService {
                 default:
                     return productRepository.findByOrderByDateCreatedDesc(paging);
             }
+    }
+
+    public static String diacriticSensitiveRegex(String input) {
+        if (input == null) {
+            return null;
+        }
+
+        return input
+            .replaceAll("a", "[aáàäâ]")
+            .replaceAll("A", "[Aaáàäâ]")
+            .replaceAll("e", "[eéëèě]")
+            .replaceAll("E", "[Eeéëèě]")
+            .replaceAll("i", "[iíïì]")
+            .replaceAll("I", "[Iiíïì]")
+            .replaceAll("o", "[oóöò]")
+            .replaceAll("O", "[Ooóöò]")
+            .replaceAll("u", "[uüúùů]")
+            .replaceAll("U", "[Uüúùů]")
+            .replaceAll("y", "[yý]")
+            .replaceAll("Y", "[Yý]")
+            .replaceAll("s", "[sš]")
+            .replaceAll("S", "[Sš]")
+            .replaceAll("c", "[cč]")
+            .replaceAll("C", "[Cč]")
+            .replaceAll("r", "[rř]")
+            .replaceAll("R", "[Rř]")
+            .replaceAll("z", "[zž]")
+            .replaceAll("Z", "[Zž]")
+            .replaceAll("n", "[nň]")
+            .replaceAll("N", "[Nň]")
+            .replaceAll("d", "[dď]")
+            .replaceAll("D", "[Dď]")
+            .replaceAll("t", "[tť]")
+            .replaceAll("T", "[Tť]");
     }
 
     @Override
@@ -134,6 +168,19 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<Product> getProductForNewsByCategory(String category) {
        return productRepository.findNewsProductsByCategory(Instant.now().minus(7L, ChronoUnit.DAYS),Instant.now(), category).stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+    }
+
+    @Override
+    public Product saveProduct(Product product) {
+        ProductDAO productDAO = productRepository.save(convertDTOtoEntity(product));
+        return convertEntityToDTO(productDAO);
+    }
+
+    @Override
+    public List<Product> saveProducts(List<Product> products) {
+        List<ProductDAO> productDAOs = products.stream().map(this::convertDTOtoEntity).collect(Collectors.toList());
+        List<Product> productResult = productRepository.saveAll(productDAOs).stream().map(this::convertEntityToDTO).collect(Collectors.toList());
+        return productResult;
     }
 
 

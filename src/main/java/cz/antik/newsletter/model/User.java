@@ -17,6 +17,7 @@ public class User {
     private String id;
 
     private String username;
+    @Email
     private String email;
     private String password;
 

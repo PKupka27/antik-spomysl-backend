@@ -92,7 +92,7 @@ public class SampleDataService {
         newProduct.setDimension(new Dimension(1 * l, 1 * l, 1 * l));
         newProduct.setDescription("jednoduchý popis produktu " + newProduct.getCustomId());
         newProduct.setStatus(getRandomStatus());
-        newProduct.setUsageStatus(UsageStatus.USED);
+        newProduct.setUsageStatus("Použité");
         newProduct.setCountryOfOrigin("CZE");
         newProduct.getCategories().add(rootCategoryId);
         if(Objects.nonNull(newProduct.getSubcategories())) {

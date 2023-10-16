@@ -1,10 +1,10 @@
 package cz.antik.newsletter.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,6 +29,21 @@ public class ProductController extends BaseController {
     @PostMapping
     public List<Product> addNewProducts(@RequestBody List<Product> products) {
         return productService.addNewProducts(products);
+    }
+
+    @PostMapping("/new")
+    public Product addNewProduct(@RequestBody Product product) {
+        return productService.saveProduct(product);
+    }
+
+    @PutMapping("/{id}")
+    public Product editProduct(@RequestBody Product product, @PathVariable String id) {
+        return productService.saveProduct(product);
+    }
+
+    @PutMapping()
+    public List<Product> editProducts(@RequestBody List<Product> products) {
+        return productService.saveProducts(products);
     }
 
     @GetMapping("/{customId}")

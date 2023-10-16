@@ -34,7 +34,7 @@ public class Product {
 
     private ProductStatus status;
 
-    private UsageStatus usageStatus;
+    private String usageStatus;
 
     private String countryOfOrigin;
 
@@ -54,6 +54,8 @@ public class Product {
 
     private ProductPlacement placement;
 
+    private String additionalInfo;
+
 
     public Product(String title, Long price, String linkToProduct, String productImageUrl, String category, String customId) {
         this.title = title;
@@ -66,8 +68,8 @@ public class Product {
 
     public Product(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
                    String customId,
-                   Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin, List<String> categories,
-                   List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation, String usernameUpdate) {
+                   Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin, List<String> categories,
+                   List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation, String usernameUpdate, String additionalInfo) {
         this.id = id;
         this.title = title;
         this.price = price;
@@ -87,13 +89,14 @@ public class Product {
         this.lastUpdated = lastUpdated;
         this.usernameCreation = usernameCreation;
         this.usernameUpdate = usernameUpdate;
+        this.additionalInfo = additionalInfo;
     }
 
     public Product(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
                    String customId,
-                   Dimension dimension, String description, ProductStatus status, UsageStatus usageStatus, String countryOfOrigin, List<String> categories,
+                   Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin, List<String> categories,
                    List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation, String usernameUpdate,
-                   List<Product> similarproducts, ProductPlacement placement) {
+                   List<Product> similarproducts, ProductPlacement placement, String additionalInfo) {
         this.id = id;
         this.title = title;
         this.price = price;
@@ -115,6 +118,7 @@ public class Product {
         this.usernameUpdate = usernameUpdate;
         this.similarproducts = similarproducts;
         this.placement = placement;
+        this.additionalInfo = additionalInfo;
     }
 
     public Product() {
@@ -208,11 +212,11 @@ public class Product {
         this.status = status;
     }
 
-    public UsageStatus getUsageStatus() {
+    public String getUsageStatus() {
         return usageStatus;
     }
 
-    public void setUsageStatus(UsageStatus usageStatus) {
+    public void setUsageStatus(String usageStatus) {
         this.usageStatus = usageStatus;
     }
 
@@ -286,5 +290,13 @@ public class Product {
 
     public void setPlacement(ProductPlacement placement) {
         this.placement = placement;
+    }
+
+    public String getAdditionalInfo() {
+        return additionalInfo;
+    }
+
+    public void setAdditionalInfo(String additionalInfo) {
+        this.additionalInfo = additionalInfo;
     }
 }
