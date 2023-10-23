@@ -66,9 +66,10 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
                                            .requestMatchers("/api/test/**").permitAll()
-                                           .requestMatchers("/products/**").permitAll()
+                                           .requestMatchers("/products/**").authenticated()
                                            .requestMatchers("/upload/**").permitAll()
                                            .requestMatchers("/categories/**").permitAll()
+                                           .requestMatchers("/subscribers").hasRole("ROLE_ADMIN")
 //                                           .requestMatchers("/products/**").authenticated()
                                            .anyRequest().permitAll()
             )
@@ -76,11 +77,11 @@ public class WebSecurityConfig {
 //            .antMatchers(HttpMethod.POST, "/products/**").authenticated()
         ;
 
+        http.cors();
         http.authenticationProvider(authenticationProvider());
 
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
 
-//        http.cors().disable();
 
         return http.build();
     }
