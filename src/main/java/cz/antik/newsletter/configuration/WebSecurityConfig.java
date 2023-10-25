@@ -16,15 +16,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import cz.antik.newsletter.model.UserDetailsImpl;
 import cz.antik.newsletter.service.UserDetailsServiceImpl;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-//(securedEnabled = true,
-//jsr250Enabled = true,
-//prePostEnabled = true) // by default
 public class WebSecurityConfig {
     @Autowired
     UserDetailsServiceImpl userDetailsService;
@@ -65,23 +61,16 @@ public class WebSecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
-                                           .requestMatchers("/api/test/**").permitAll()
-                                           .requestMatchers("/products/**").authenticated()
-                                           .requestMatchers("/upload/**").permitAll()
-                                           .requestMatchers("/categories/**").permitAll()
-                                           .requestMatchers("/subscribers").hasRole("ROLE_ADMIN")
-//                                           .requestMatchers("/products/**").authenticated()
+                                           .requestMatchers(HttpMethod.POST, "/products/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.PUT, "/products/**").hasRole("ADMIN")
+                                           .requestMatchers("/upload/**").hasRole("ADMIN")
                                            .anyRequest().permitAll()
-            )
-//            .regexMatchers("/.*lang=.*").permitAll()
-//            .antMatchers(HttpMethod.POST, "/products/**").authenticated()
-        ;
+            );
 
         http.cors();
         http.authenticationProvider(authenticationProvider());
 
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
-
 
         return http.build();
     }
