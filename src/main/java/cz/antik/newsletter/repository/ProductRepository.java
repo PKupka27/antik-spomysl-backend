@@ -41,4 +41,5 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     @Query("{'$and': [{'dateCreated': {'$gte': ?0, '$lt': ?1} }, {'categories': ?2 }]}")
     List<ProductDAO> findNewsProductsByCategory(Instant weekBefore, Instant now, String category);
 
+    void deleteByCustomId(String customId);
 }

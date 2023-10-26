@@ -29,4 +29,6 @@ public interface ProductService {
     Product saveProduct(Product product);
 
     List<Product> saveProducts(List<Product> products);
+
+    void deleteByCustomId(String customId);
 }

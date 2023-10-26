@@ -183,6 +183,11 @@ public class ProductServiceImpl implements ProductService {
         return productResult;
     }
 
+    @Override
+    public void deleteByCustomId(String customId) {
+        this.productRepository.deleteByCustomId(customId);
+    }
+
 
     private Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
