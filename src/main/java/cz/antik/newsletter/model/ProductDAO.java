@@ -282,4 +282,12 @@ public class ProductDAO {
     public void setPlacement(ProductPlacement placement) {
         this.placement = placement;
     }
+
+    public String getAdditionalInfo() {
+        return additionalInfo;
+    }
+
+    public void setAdditionalInfo(String additionalInfo) {
+        this.additionalInfo = additionalInfo;
+    }
 }
