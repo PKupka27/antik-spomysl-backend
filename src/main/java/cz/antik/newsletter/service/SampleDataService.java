@@ -54,7 +54,7 @@ public class SampleDataService {
     }
 
     public void createThousandsOfProducts() {
-        createCategories();
+//        createCategories();
         productRepository.deleteAll();
         for (int i = 0; i < 20 ; i++) {
             createProducts();
@@ -87,7 +87,7 @@ public class SampleDataService {
         ProductDAO newProduct = new ProductDAO();
         newProduct.setProductImageUrl("https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_5445-353x470.jpeg");
         newProduct.setOtherImagesUrl(List.of("https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_6493-768x1024.jpeg", "https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_6494-scaled-e1689151166333-1024x768.jpeg"));
-        newProduct.setPrice(500 * this.l);
+        newProduct.setPrice(5 * this.l);
         newProduct.setCustomId("s00" + this.l);
         newProduct.setDimension(new Dimension(1 * l, 1 * l, 1 * l));
         newProduct.setDescription("jednoduchý popis produktu " + newProduct.getCustomId());
