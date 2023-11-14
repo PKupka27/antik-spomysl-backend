@@ -11,8 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ProductDAO {
+
     @Id
     private String id;
+
     @TextIndexed
     private String title;
 

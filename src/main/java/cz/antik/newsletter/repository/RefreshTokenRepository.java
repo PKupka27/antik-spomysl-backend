@@ -1,12 +1,11 @@
 package cz.antik.newsletter.repository;
 
-import java.util.Optional;
-
+import cz.antik.newsletter.model.RefreshToken;
+import cz.antik.newsletter.model.User;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
-import cz.antik.newsletter.model.RefreshToken;
-import cz.antik.newsletter.model.User;
+import java.util.Optional;
 
 @Repository
 public interface RefreshTokenRepository extends MongoRepository<RefreshToken, String> {

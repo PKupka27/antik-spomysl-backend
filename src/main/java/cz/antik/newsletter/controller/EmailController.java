@@ -27,8 +27,12 @@ import java.util.stream.Collectors;
 @RestController
 public class EmailController extends BaseController {
 
-    @Autowired
     EmailService emailService;
+
+    @Autowired
+    public EmailController(EmailService emailService) {
+        this.emailService = emailService;
+    }
 
     @GetMapping("/email")
     public String sendEmail() throws MessagingException {

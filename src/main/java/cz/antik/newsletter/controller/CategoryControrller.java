@@ -19,7 +19,6 @@ public class CategoryControrller extends BaseController {
     CategoryService categoryService;
 
     @GetMapping
-//    @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
     public List<Category> getAllCategoires() {
         return categoryService.getAllCategories();
     }
