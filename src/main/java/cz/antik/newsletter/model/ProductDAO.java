@@ -16,7 +16,7 @@ public class ProductDAO {
     @TextIndexed
     private String title;
 
-    private Long price;
+    private Double price;
 
     private String linkToProduct;
 
@@ -60,7 +60,7 @@ public class ProductDAO {
     public ProductDAO() {
     }
 
-    public ProductDAO(String id, String title, Long price, String linkToProduct, String productImageUrl, String category) {
+    public ProductDAO(String id, String title, Double price, String linkToProduct, String productImageUrl, String category) {
         this.id = id;
         this.title = title;
         this.price = price;
@@ -69,7 +69,7 @@ public class ProductDAO {
         this.category = category;
     }
 
-    public ProductDAO(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
+    public ProductDAO(String id, String title, Double price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
                       String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
                       List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
                       String usernameUpdate) {
@@ -94,7 +94,7 @@ public class ProductDAO {
         this.lastUpdated = lastUpdated;
     }
 
-    public ProductDAO(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
+    public ProductDAO(String id, String title, Double price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
                       String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
                       List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
                       String usernameUpdate,
@@ -139,11 +139,11 @@ public class ProductDAO {
         this.title = title;
     }
 
-    public Long getPrice() {
+    public Double getPrice() {
         return price;
     }
 
-    public void setPrice(Long price) {
+    public void setPrice(Double price) {
         this.price = price;
     }
 

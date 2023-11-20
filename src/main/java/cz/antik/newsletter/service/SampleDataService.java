@@ -1,6 +1,5 @@
 package cz.antik.newsletter.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -10,12 +9,13 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.Category;
+import cz.antik.newsletter.model.CurrencyRatesDAO;
 import cz.antik.newsletter.model.Dimension;
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.ProductStatus;
-import cz.antik.newsletter.model.UsageStatus;
 import cz.antik.newsletter.repository.CategoryRepository;
+import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 
 @Service
@@ -25,9 +25,12 @@ public class SampleDataService {
 
     CategoryRepository categoryRepository;
 
-    public SampleDataService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    CurrencyRatesRepository currencyRatesRepository;
+
+    public SampleDataService(ProductRepository productRepository, CategoryRepository categoryRepository, CurrencyRatesRepository currencyRatesRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.currencyRatesRepository = currencyRatesRepository;
     }
 
     long l = 1000L;
@@ -55,10 +58,18 @@ public class SampleDataService {
 
     public void createThousandsOfProducts() {
 //        createCategories();
+//        createCurrency();
         productRepository.deleteAll();
         for (int i = 0; i < 20 ; i++) {
             createProducts();
         }
+    }
+
+    public void createCurrency() {
+        CurrencyRatesDAO currencyRatesDAO = new CurrencyRatesDAO();
+        currencyRatesDAO.setCurrencyName("CZK_EUR");
+        currencyRatesDAO.setValue(24.0);
+        currencyRatesRepository.save(currencyRatesDAO);
     }
 
     public void createProducts() {
@@ -87,7 +98,7 @@ public class SampleDataService {
         ProductDAO newProduct = new ProductDAO();
         newProduct.setProductImageUrl("https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_5445-353x470.jpeg");
         newProduct.setOtherImagesUrl(List.of("https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_6493-768x1024.jpeg", "https://antik-pictures.s3.eu-north-1.amazonaws.com/IMG_6494-scaled-e1689151166333-1024x768.jpeg"));
-        newProduct.setPrice(5 * this.l);
+        newProduct.setPrice(Double.valueOf(5 * this.l));
         newProduct.setCustomId("s00" + this.l);
         newProduct.setDimension(new Dimension(1 * l, 1 * l, 1 * l));
         newProduct.setDescription("jednoduchý popis produktu " + newProduct.getCustomId());

@@ -2,6 +2,7 @@ package cz.antik.newsletter.service;
 
 import org.springframework.http.ResponseEntity;
 
+import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.Product;
 
 import java.util.List;
@@ -17,6 +18,8 @@ public interface ProductService {
     List<Product> findProductByCategory(String category);
 
     Product findByCustomId(String customId);
+
+    Product findById(String id);
     ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size);
 
     List<Product> getNewestProducts();
@@ -31,4 +34,6 @@ public interface ProductService {
     List<Product> saveProducts(List<Product> products);
 
     void deleteByCustomId(String customId);
+
+    CustomIdResponse getLastCustomId();
 }

@@ -16,8 +16,9 @@ public class Product {
     private String id;
     private String title;
 
-    private Long price;
+    private Double price;
 
+    private Double priceEur;
     private String linkToProduct;
 
     private String productImageUrl;
@@ -57,7 +58,7 @@ public class Product {
     private String additionalInfo;
 
 
-    public Product(String title, Long price, String linkToProduct, String productImageUrl, String category, String customId) {
+    public Product(String title, Double price, String linkToProduct, String productImageUrl, String category, String customId) {
         this.title = title;
         this.price = price;
         this.linkToProduct = linkToProduct;
@@ -66,40 +67,16 @@ public class Product {
         this.customId = customId;
     }
 
-    public Product(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
-                   String customId,
-                   Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin, List<String> categories,
-                   List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation, String usernameUpdate, String additionalInfo) {
-        this.id = id;
-        this.title = title;
-        this.price = price;
-        this.linkToProduct = linkToProduct;
-        this.productImageUrl = productImageUrl;
-        this.otherImagesUrl = otherImagesUrl;
-        this.category = category;
-        this.customId = customId;
-        this.dimension = dimension;
-        this.description = description;
-        this.status = status;
-        this.usageStatus = usageStatus;
-        this.countryOfOrigin = countryOfOrigin;
-        this.categories = categories;
-        this.subcategories = subcategories;
-        this.dateCreated = dateCreated;
-        this.lastUpdated = lastUpdated;
-        this.usernameCreation = usernameCreation;
-        this.usernameUpdate = usernameUpdate;
-        this.additionalInfo = additionalInfo;
-    }
-
-    public Product(String id, String title, Long price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
-                   String customId,
-                   Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin, List<String> categories,
-                   List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation, String usernameUpdate,
+    public Product(String id, String title, Double price, Double priceEur, String linkToProduct, String productImageUrl, List<String> otherImagesUrl,
+                   String category,
+                   String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
+                   List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
+                   String usernameUpdate,
                    List<Product> similarproducts, ProductPlacement placement, String additionalInfo) {
         this.id = id;
         this.title = title;
         this.price = price;
+        this.priceEur = priceEur;
         this.linkToProduct = linkToProduct;
         this.productImageUrl = productImageUrl;
         this.otherImagesUrl = otherImagesUrl;
@@ -132,11 +109,11 @@ public class Product {
         this.title = title;
     }
 
-    public Long getPrice() {
+    public Double getPrice() {
         return price;
     }
 
-    public void setPrice(Long price) {
+    public void setPrice(Double price) {
         this.price = price;
     }
 
@@ -298,5 +275,13 @@ public class Product {
 
     public void setAdditionalInfo(String additionalInfo) {
         this.additionalInfo = additionalInfo;
+    }
+
+    public Double getPriceEur() {
+        return priceEur;
+    }
+
+    public void setPriceEur(Double priceEur) {
+        this.priceEur = priceEur;
     }
 }

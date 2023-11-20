@@ -42,4 +42,7 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     List<ProductDAO> findNewsProductsByCategory(Instant weekBefore, Instant now, String category);
 
     void deleteByCustomId(String customId);
+
+    ProductDAO findTopByOrderByCustomIdDesc();
+    ProductDAO findTopByOrderByCustomIdAsc();
 }

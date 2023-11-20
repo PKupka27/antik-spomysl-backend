@@ -1,5 +1,7 @@
 package cz.antik.newsletter.controller;
 
+import com.mongodb.util.JSON;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.service.ProductService;
 
@@ -49,6 +52,16 @@ public class ProductController extends BaseController {
     @GetMapping("/{customId}")
     public Product getProductByCustomId(@PathVariable String customId) {
         return productService.findByCustomId(customId);
+    }
+
+    @GetMapping("/id/{id}")
+    public Product getProductById(@PathVariable String id) {
+        return productService.findById(id);
+    }
+
+    @GetMapping("/custom-id")
+    public ResponseEntity<CustomIdResponse> getProductByCustomId() {
+        return ResponseEntity.ok(productService.getLastCustomId());
     }
 
     @GetMapping

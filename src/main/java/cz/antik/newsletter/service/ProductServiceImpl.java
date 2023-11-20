@@ -16,11 +16,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ProductStatus;
 import cz.antik.newsletter.repository.CategoryRepository;
+import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
+
+import static java.lang.Long.parseLong;
 
 @Service
 public class ProductServiceImpl implements ProductService {
@@ -31,10 +35,15 @@ public class ProductServiceImpl implements ProductService {
 
     private ModelMapper modelMapper;
 
-    public ProductServiceImpl(ProductRepository productRepository, CategoryRepository categoryRepository, ModelMapper modelMapper) {
+    private final CurrencyRatesRepository currencyRatesRepository;
+
+
+    public ProductServiceImpl(ProductRepository productRepository, CategoryRepository categoryRepository, ModelMapper modelMapper,
+                              CurrencyRatesRepository currencyRatesRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.modelMapper = modelMapper;
+        this.currencyRatesRepository = currencyRatesRepository;
     }
 
     @Override
@@ -76,9 +85,20 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public Product findById(String id) {
+        ProductDAO productDAO = productRepository.findById(id).get();
+        Product resultProduct = convertEntityToDTO(productDAO);
+        if(!resultProduct.getCategories().isEmpty()) {
+            resultProduct.setSimilarproducts(productRepository.findFirst6ByOrderByDateCreatedDescCategory(resultProduct.getCategories().get(0)).stream()
+                                                 .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
+        }
+        return resultProduct;
+    }
+
+    @Override
     public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size) {
         try {
-            List<ProductDAO> products = new ArrayList<ProductDAO>();
+            List<Product> products = new ArrayList<Product>();
             Pageable paging = PageRequest.of(page, size);
 
             Page<ProductDAO> pageTuts;
@@ -87,7 +107,7 @@ public class ProductServiceImpl implements ProductService {
             } else {
                 pageTuts = getData(searchType,searchedValue,paging);
             }
-            products = pageTuts.getContent();
+            products = pageTuts.getContent().stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
 
             Map<String, Object> response = new HashMap<>();
             response.put("products", products);
@@ -188,9 +208,21 @@ public class ProductServiceImpl implements ProductService {
         this.productRepository.deleteByCustomId(customId);
     }
 
+    @Override
+    public CustomIdResponse getLastCustomId() {
+        String lastUsedCustomId = productRepository.findTopByOrderByCustomIdDesc().getCustomId();
+        long newCustomId = parseLong(lastUsedCustomId.replace("s", ""));
+        newCustomId++;
+        CustomIdResponse customIdResponse = new CustomIdResponse("s" + newCustomId);
+        return customIdResponse;
+    }
+
 
     private Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
+        if(dto.getPrice() != null) {
+            dto.setPriceEur(dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
+        }
         return dto;
     }
 
