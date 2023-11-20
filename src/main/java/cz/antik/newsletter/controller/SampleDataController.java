@@ -9,7 +9,7 @@ import cz.antik.newsletter.service.SampleDataService;
 
 @RestController
 @RequestMapping("/sample")
-public class SampleDateController {
+public class SampleDataController {
 
     @Autowired
     SampleDataService sampleDataService;

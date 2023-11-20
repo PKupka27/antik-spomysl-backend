@@ -1,6 +1,7 @@
 package cz.antik.newsletter.model;
 
 public class Dimension {
+
     private Long height;
 
     private Long width;
