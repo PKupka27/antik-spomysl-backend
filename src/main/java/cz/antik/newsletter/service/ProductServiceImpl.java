@@ -81,7 +81,7 @@ public class ProductServiceImpl implements ProductService {
         ProductDAO productDAO = productRepository.findByCustomId(customId);
         Product resultProduct = convertEntityToDTO(productDAO);
         if (!resultProduct.getCategories().isEmpty()) {
-        resultProduct.setSimilarproducts(productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(resultProduct.getCategories().get(0)).stream()
+        resultProduct.setSimilarproducts(productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(resultProduct.getCategories().get(0), 6).stream()
                                              .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
         }
         return resultProduct;
@@ -92,7 +92,7 @@ public class ProductServiceImpl implements ProductService {
         ProductDAO productDAO = productRepository.findById(id).get();
         Product resultProduct = convertEntityToDTO(productDAO);
         if (!resultProduct.getCategories().isEmpty()) {
-            resultProduct.setSimilarproducts(productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(resultProduct.getCategories().get(0)).stream()
+            resultProduct.setSimilarproducts(productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(resultProduct.getCategories().get(0), 6).stream()
                                                  .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
         }
         return resultProduct;
@@ -200,7 +200,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getSimilarProducts(String category) {
-        return productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(category).stream().map(productDAO -> convertEntityToDTO(productDAO))
+        return productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(category, 6).stream().map(productDAO -> convertEntityToDTO(productDAO))
             .collect(Collectors.toList());
     }
 

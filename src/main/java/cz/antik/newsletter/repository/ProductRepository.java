@@ -7,6 +7,7 @@ import cz.antik.newsletter.model.ProductStatus;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.repository.Aggregation;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 
@@ -44,7 +45,13 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     Page<ProductDAO> findByStatusAndPlacementNotIn(ProductStatus status, List<ProductPlacement> placement, Pageable pageable);
     List<ProductDAO> findFirst6ByOrderByDateCreatedDesc();
-    List<ProductDAO> findFirst6ByCategoryOrderByDateCreatedDesc(String category);
+
+    @Aggregation(pipeline = {
+        "{'$match': {'categories': ?0 }}",
+        "{'$sort': {'dateCreated':  -1}}",
+        "{'$limit':  ?1}"
+    })
+    List<ProductDAO> findFirst6ByCategoryOrderByDateCreatedDesc(String category, int limit);
 
     Page<ProductDAO> findByOrderByDateCreatedDesc(Pageable pageable);
 
