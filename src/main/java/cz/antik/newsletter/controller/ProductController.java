@@ -4,6 +4,7 @@ import com.mongodb.util.JSON;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -47,6 +48,11 @@ public class ProductController extends BaseController {
     @PutMapping()
     public List<Product> editProducts(@RequestBody List<Product> products) {
         return productService.saveProducts(products);
+    }
+
+    @PatchMapping()
+    public void destroyProducts(@RequestBody List<Product> products) {
+        productService.deleteProducts(products);
     }
 
     @GetMapping("/{customId}")

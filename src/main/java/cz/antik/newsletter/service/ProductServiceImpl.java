@@ -243,6 +243,11 @@ public class ProductServiceImpl implements ProductService {
         return customIdResponse;
     }
 
+    @Override
+    public void deleteProducts(List<Product> products) {
+        this.productRepository.deleteAll(products.stream().map(this::convertDTOtoEntity).collect(Collectors.toList()));
+    }
+
 
     private Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);

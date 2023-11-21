@@ -36,4 +36,6 @@ public interface ProductService {
     void deleteByCustomId(String customId);
 
     CustomIdResponse getLastCustomId();
+
+    void deleteProducts(List<Product> products);
 }
