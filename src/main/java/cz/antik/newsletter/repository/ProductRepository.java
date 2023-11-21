@@ -44,7 +44,7 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     Page<ProductDAO> findByStatusAndPlacementNotIn(ProductStatus status, List<ProductPlacement> placement, Pageable pageable);
     List<ProductDAO> findFirst6ByOrderByDateCreatedDesc();
-    List<ProductDAO> findFirst6ByOrderByDateCreatedDescCategory(String category);
+    List<ProductDAO> findFirst6ByCategoryOrderByDateCreatedDesc(String category);
 
     Page<ProductDAO> findByOrderByDateCreatedDesc(Pageable pageable);
 
