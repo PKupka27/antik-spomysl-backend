@@ -69,8 +69,9 @@ public class ProductController extends BaseController {
         @RequestParam(value = "searchedValue", required = false) String searchedValue,
         @RequestParam(value = "searchType", required = false) String searchType,
         @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "3") int size) {
-        return productService.getFilteredPageableProducts(searchedValue, searchType, page, size);
+        @RequestParam(defaultValue = "3") int size,
+        @RequestParam(defaultValue = "false") boolean fromAdmin) {
+        return productService.getFilteredPageableProducts(searchedValue, searchType, page, size, fromAdmin);
     }
 
     @GetMapping("/new")

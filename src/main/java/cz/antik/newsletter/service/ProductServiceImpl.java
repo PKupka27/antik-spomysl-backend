@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.ProductStatus;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
@@ -49,16 +50,16 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<Product> getNewProducts() {
         return productRepository.findAll()
-                .stream()
-                .map(productDAO ->
-                        new Product(
-                                productDAO.getTitle(),
-                                productDAO.getPrice(),
-                                productDAO.getLinkToProduct(),
-                                productDAO.getProductImageUrl(),
-                                productDAO.getCategory(),
-                                productDAO.getCustomId()))
-                .collect(Collectors.toList());
+            .stream()
+            .map(productDAO ->
+                     new Product(
+                         productDAO.getTitle(),
+                         productDAO.getPrice(),
+                         productDAO.getLinkToProduct(),
+                         productDAO.getProductImageUrl(),
+                         productDAO.getCategory(),
+                         productDAO.getCustomId()))
+            .collect(Collectors.toList());
     }
 
     @Override
@@ -71,8 +72,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<Product> findProductByCategory(String category) {
         return productRepository.findByCategory(category).stream()
-                .map(p -> convertEntityToDTO(p))
-                .collect(Collectors.toList());
+            .map(p -> convertEntityToDTO(p))
+            .collect(Collectors.toList());
     }
 
     @Override
@@ -88,7 +89,7 @@ public class ProductServiceImpl implements ProductService {
     public Product findById(String id) {
         ProductDAO productDAO = productRepository.findById(id).get();
         Product resultProduct = convertEntityToDTO(productDAO);
-        if(!resultProduct.getCategories().isEmpty()) {
+        if (!resultProduct.getCategories().isEmpty()) {
             resultProduct.setSimilarproducts(productRepository.findFirst6ByOrderByDateCreatedDescCategory(resultProduct.getCategories().get(0)).stream()
                                                  .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
         }
@@ -96,16 +97,18 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size) {
+    public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin) {
         try {
             List<Product> products = new ArrayList<Product>();
             Pageable paging = PageRequest.of(page, size);
 
             Page<ProductDAO> pageTuts;
             if (searchedValue == null) {
-                pageTuts = productRepository.findByOrderByDateCreatedDesc(paging);
+                pageTuts = fromAdmin ? productRepository.findByOrderByDateCreatedDesc(paging)
+                                     : productRepository.findByStatusNotInAndPlacementNotInOrderByDateCreatedDesc(List.of(ProductStatus.DRAFT),
+                                                                                                                  List.of(ProductPlacement.RENTAL), paging);
             } else {
-                pageTuts = getData(searchType,searchedValue,paging);
+                pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
             }
             products = pageTuts.getContent().stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
 
@@ -121,19 +124,37 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
-    private Page<ProductDAO> getData(String searchType, String searchedValue, Pageable paging){
-            switch (searchType) {
-                case "fulltext":
-                    return productRepository.findByNameOrId(diacriticSensitiveRegex(searchedValue), searchedValue, paging);
-                case "category":
-                    return productRepository.findByCategory(searchedValue, paging);
-                case "subcategory":
-                    return productRepository.findBySubCategory(searchedValue, paging);
-                case "status":
-                    return productRepository.findByStatus(ProductStatus.valueOf(searchedValue), paging);
-                default:
-                    return productRepository.findByOrderByDateCreatedDesc(paging);
-            }
+    // Depending on searchType returns data
+    // if request is not fromAdmin data reduced for products which does not have DRAFT status and RENTAL placement
+    // fulltext is searching by customId or title
+    // category is searching by category id
+    // subcategory searching by subcategory id
+    // status is searching by status
+    private Page<ProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin) {
+        switch (searchType) {
+            case "fulltext":
+                return fromAdmin ? productRepository.findByNameOrId(diacriticSensitiveRegex(searchedValue), searchedValue, paging)
+                                 : productRepository.findByNameOrIdAndStatusNotAndPlacementNot(diacriticSensitiveRegex(searchedValue),
+                                                                                               searchedValue, ProductStatus.DRAFT,
+                                                                                               ProductPlacement.RENTAL, paging);
+            case "category":
+                return fromAdmin ? productRepository.findByCategory(searchedValue, paging)
+                                 : productRepository.findByCategoryAndStatusNotAndPlacementNot(searchedValue, ProductStatus.DRAFT,
+                                                                                               ProductPlacement.RENTAL, paging);
+            case "subcategory":
+                return fromAdmin ? productRepository.findBySubCategory(searchedValue, paging)
+                                 : productRepository.findBySubCategoryAndStatusNotAndPlacementNot(searchedValue, ProductStatus.DRAFT,
+                                                                                                  ProductPlacement.RENTAL, paging);
+
+            case "status":
+                return fromAdmin ? productRepository.findByStatus(ProductStatus.valueOf(searchedValue), paging)
+                                 : productRepository.findByStatusAndPlacementNotIn(ProductStatus.valueOf(searchedValue), List.of(ProductPlacement.RENTAL),
+                                                                                   paging);
+            default:
+                return fromAdmin ? productRepository.findByOrderByDateCreatedDesc(paging)
+                                 : productRepository.findByStatusNotInAndPlacementNotInOrderByDateCreatedDesc(List.of(ProductStatus.DRAFT),
+                                                                                                              List.of(ProductPlacement.RENTAL), paging);
+        }
     }
 
     public static String diacriticSensitiveRegex(String input) {
@@ -177,17 +198,20 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getSimilarProducts(String category) {
-        return productRepository.findFirst6ByOrderByDateCreatedDescCategory(category).stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+        return productRepository.findFirst6ByOrderByDateCreatedDescCategory(category).stream().map(productDAO -> convertEntityToDTO(productDAO))
+            .collect(Collectors.toList());
     }
 
     @Override
     public List<Product> getProductForNews() {
-        return productRepository.findNewsProducts(Instant.now().minus(7L, ChronoUnit.DAYS),Instant.now()).stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+        return productRepository.findNewsProducts(Instant.now().minus(7L, ChronoUnit.DAYS), Instant.now()).stream()
+            .map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
     }
 
     @Override
     public List<Product> getProductForNewsByCategory(String category) {
-       return productRepository.findNewsProductsByCategory(Instant.now().minus(7L, ChronoUnit.DAYS),Instant.now(), category).stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+        return productRepository.findNewsProductsByCategory(Instant.now().minus(7L, ChronoUnit.DAYS), Instant.now(), category).stream()
+            .map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
     }
 
     @Override
@@ -220,7 +244,7 @@ public class ProductServiceImpl implements ProductService {
 
     private Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
-        if(dto.getPrice() != null) {
+        if (dto.getPrice() != null) {
             dto.setPriceEur(dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
         }
         return dto;
@@ -230,7 +254,6 @@ public class ProductServiceImpl implements ProductService {
         ProductDAO dao = modelMapper.map(product, ProductDAO.class);
         return dao;
     }
-
 
 
 }

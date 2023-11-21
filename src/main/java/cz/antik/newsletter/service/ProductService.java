@@ -20,7 +20,7 @@ public interface ProductService {
     Product findByCustomId(String customId);
 
     Product findById(String id);
-    ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size);
+    ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin);
 
     List<Product> getNewestProducts();
 
