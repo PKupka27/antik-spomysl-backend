@@ -3,6 +3,7 @@ package cz.antik.newsletter.service;
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.Question;
+import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
@@ -39,6 +40,12 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.sendTo}")
     public String emailToSend;
 
+    @Value("${app.email.sendRegistrationFrom}")
+    public String sendRegistrationFrom;
+
+    @Value("${app.email.sendRegistrationForAdminTo}")
+    public String sendRegistrationForAdminTo;
+
     public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository) {
         this.emailSender = emailSender;
         this.productService = productService;
@@ -74,6 +81,37 @@ public class EmailServiceImpl implements EmailService {
                                     .collect(Collectors.joining(","))
         );
         emailSender.send(questionMessage);
+    }
+
+    @Override
+    public void sendRegistrationEmail(Registration registration) {
+        // prepare email for admin
+        SimpleMailMessage registrationForAdmin = new SimpleMailMessage();
+        registrationForAdmin.setFrom(sendRegistrationFrom);
+        registrationForAdmin.setTo(sendRegistrationForAdminTo);
+        registrationForAdmin.setSubject("ANTIK - Půjčovna - Registrace");
+
+        StringBuilder textBuilder = new StringBuilder();
+        textBuilder.append("Jméno: ").append(registration.getName())
+            .append("\nPříjmení: ").append(registration.getSurname())
+            .append("\nEmail: ").append(registration.getEmail())
+            .append("\nTelefon: ").append(registration.getPhone())
+            .append("\nZpráva: ").append(registration.getMessage());
+
+        registrationForAdmin.setText(textBuilder.toString());
+
+        // prepare email for customer
+        SimpleMailMessage registrationForCustomer = new SimpleMailMessage();
+        registrationForCustomer.setFrom(sendRegistrationFrom);
+        registrationForCustomer.setTo(registration.getEmail());
+        registrationForCustomer.setSubject("ANTIK - Půjčovna - Registrace");
+        registrationForCustomer.setText("""
+                                     Registrace byla úspěšně zaslána administrátorovi na schválení.
+                                     Jakmile bude registracce schválena budeme vás informovat emailem
+                                     """);
+
+        emailSender.send(registrationForAdmin);
+        emailSender.send(registrationForCustomer);
     }
 
 
