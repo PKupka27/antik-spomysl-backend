@@ -80,8 +80,10 @@ public class ProductServiceImpl implements ProductService {
     public Product findByCustomId(String customId) {
         ProductDAO productDAO = productRepository.findByCustomId(customId);
         Product resultProduct = convertEntityToDTO(productDAO);
+        if (!resultProduct.getCategories().isEmpty()) {
         resultProduct.setSimilarproducts(productRepository.findFirst6ByOrderByDateCreatedDescCategory(resultProduct.getCategories().get(0)).stream()
                                              .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
+        }
         return resultProduct;
     }
 
