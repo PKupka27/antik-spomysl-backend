@@ -37,6 +37,8 @@ public class EmailServiceImpl implements EmailService {
 
     private SubscriberRepository subscriberRepository;
 
+    private ReservationService reservationService;
+
     @Value("${app.email.sendTo}")
     public String emailToSend;
 
@@ -46,10 +48,11 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.sendRegistrationForAdminTo}")
     public String sendRegistrationForAdminTo;
 
-    public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository) {
+    public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository, ReservationService reservationService) {
         this.emailSender = emailSender;
         this.productService = productService;
         this.subscriberRepository = subscriberRepository;
+        this.reservationService = reservationService;
     }
 
     public void sendQuestionEmail(Question question) {
@@ -80,6 +83,7 @@ public class EmailServiceImpl implements EmailService {
                                     .map(product -> product.getTitle() + " " + product.getCustomId())
                                     .collect(Collectors.joining(","))
         );
+        reservationService.saveReservation(reservation);
         emailSender.send(questionMessage);
     }
 
