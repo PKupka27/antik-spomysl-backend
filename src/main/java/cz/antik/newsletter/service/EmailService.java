@@ -1,6 +1,7 @@
 package cz.antik.newsletter.service;
 
 import cz.antik.newsletter.model.Question;
+import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.SubscriberDTO;
 import jakarta.mail.MessagingException;
@@ -11,4 +12,6 @@ public interface EmailService {
     void sendQuestionEmail(Question question);
 
     void sendReservationEmail(Reservation reservation);
+
+    void sendRegistrationEmail(Registration registration);
 }

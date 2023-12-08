@@ -12,16 +12,19 @@ public class Reservation {
 
     List<Product> products;
 
+    private Boolean paid;
+
     public Reservation() {
     }
 
-    public Reservation(String name, String surname, String email, String phone, String message, List<Product> products) {
+    public Reservation(String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid) {
         this.name = name;
         this.surname = surname;
         this.email = email;
         this.phone = phone;
         this.message = message;
         this.products = products;
+        this.paid = paid;
     }
 
     public String getName() {
@@ -70,5 +73,13 @@ public class Reservation {
 
     public void setSurname(String surname) {
         this.surname = surname;
+    }
+
+    public Boolean getPaid() {
+        return paid;
+    }
+
+    public void setPaid(Boolean paid) {
+        this.paid = paid;
     }
 }
