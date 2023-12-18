@@ -38,13 +38,16 @@ public class ProductServiceImpl implements ProductService {
 
     private final CurrencyRatesRepository currencyRatesRepository;
 
+    private final S3BucketStorageService s3BucketStorageService;
+
 
     public ProductServiceImpl(ProductRepository productRepository, CategoryRepository categoryRepository, ModelMapper modelMapper,
-                              CurrencyRatesRepository currencyRatesRepository) {
+                              CurrencyRatesRepository currencyRatesRepository, S3BucketStorageService s3BucketStorageService) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.modelMapper = modelMapper;
         this.currencyRatesRepository = currencyRatesRepository;
+        this.s3BucketStorageService = s3BucketStorageService;
     }
 
     @Override
@@ -246,6 +249,20 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void deleteProducts(List<Product> products) {
         this.productRepository.deleteAll(products.stream().map(this::convertDTOtoEntity).collect(Collectors.toList()));
+    }
+
+    @Override
+    public void importProducts(List<Product> products) {
+        products.stream().map(product -> {
+            product.setProductImageUrl(this.s3BucketStorageService.downloadImage(product.getProductImageUrl()));
+            product.setOtherImagesUrl(product.getOtherImagesUrl()
+                .stream()
+                .map(p -> this.s3BucketStorageService.downloadImage(p))
+                .collect(Collectors.toList()));
+            return product;
+        });
+
+        this.productRepository.saveAll(products.stream().map(product -> convertDTOtoEntity(product)).collect(Collectors.toList()));
     }
 
 

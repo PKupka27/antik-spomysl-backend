@@ -90,4 +90,9 @@ public class ProductController extends BaseController {
         return productService.getSimilarProducts(category);
     }
 
+    @PostMapping("/import")
+    public void importProducts(@RequestBody List<Product> products) {
+        this.productService.importProducts(products);
+    }
+
 }

@@ -13,10 +13,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.net.URLConnection;
 import java.util.Iterator;
 
 import cz.antik.newsletter.model.FileUploadResponse;
@@ -118,6 +122,71 @@ public class S3BucketStorageService {
         imageWriter.dispose();
 
         return is;
+    }
+
+    public String downloadImage(String urlString2) {
+        URL url;
+        String urlString="https://www.antik-spomysl.cz/wp-content/uploads/2023/12/IMG_9509-470x353.jpg";
+        try {
+            url = new URL(urlString);
+        } catch (MalformedURLException e) {
+            throw new RuntimeException(e);
+        }
+        URLConnection uc = null;
+        try {
+            uc = url.openConnection();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        uc.addRequestProperty("User-Agent",
+                              "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.0)");
+        try {
+            uc.connect();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            uc.getInputStream();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        BufferedInputStream in = null;
+        try {
+            in = new BufferedInputStream(uc.getInputStream());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[1024];
+            int n = 0;
+            while (true)
+            {
+                try {
+                    if (!(-1 != (n=in.read(buf))))
+                        break;
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+                out.write(buf, 0, n);
+            }
+            String imageName = urlString.replace("https://www.antik-spomysl.cz/wp-content/uploads/2023/12/", "");
+
+            ObjectMetadata metadata = new ObjectMetadata();
+
+            ByteArrayInputStream in2 = new ByteArrayInputStream(out.toByteArray());
+
+            PutObjectResult putObjectResult = amazonS3Client.putObject(bucketName, imageName, in2, metadata);
+
+        try {
+            out.close();
+            in.close();
+            in2.close();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        return "https://antik-pictures.s3.eu-north-1.amazonaws.com/" + imageName;
     }
 
 }
