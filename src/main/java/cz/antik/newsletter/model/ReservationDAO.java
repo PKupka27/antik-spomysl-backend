@@ -15,6 +15,8 @@ public class ReservationDAO {
 
     private Boolean paid;
 
+    private ReservationStatus status;
+
     public ReservationDAO() {
     }
 

@@ -38,4 +38,6 @@ public interface ProductService {
     CustomIdResponse getLastCustomId();
 
     void deleteProducts(List<Product> products);
+
+    void importProducts(List<Product> products);
 }
