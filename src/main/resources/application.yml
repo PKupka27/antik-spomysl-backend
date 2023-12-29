@@ -47,6 +47,7 @@ application:
 
 logging:
   level:
+    root: INFO
     com:
       amazonaws:
         util:

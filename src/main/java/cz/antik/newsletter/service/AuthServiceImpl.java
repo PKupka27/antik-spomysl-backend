@@ -11,6 +11,8 @@ import cz.antik.newsletter.payload.response.MessageResponse;
 import cz.antik.newsletter.payload.response.TokenRefreshResponse;
 import cz.antik.newsletter.repository.RoleRepository;
 import cz.antik.newsletter.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,6 +28,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class AuthServiceImpl implements AuthService {
+
+    private final Logger logger = LoggerFactory.getLogger(AuthServiceImpl.class);
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -45,6 +49,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public ResponseEntity registerUser(SignupRequest signupRequest) {
+        logger.info("User registration started");
         if (userRepository.existsByUsername(signupRequest.getUsername())) {
             return ResponseEntity
                     .badRequest()
