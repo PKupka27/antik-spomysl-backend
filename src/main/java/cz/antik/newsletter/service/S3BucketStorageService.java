@@ -124,9 +124,9 @@ public class S3BucketStorageService {
         return is;
     }
 
-    public String downloadImage(String urlString2) {
+    public String downloadImage(String urlString) {
         URL url;
-        String urlString="https://www.antik-spomysl.cz/wp-content/uploads/2023/12/IMG_9509-470x353.jpg";
+//        String urlString="https://www.antik-spomysl.cz/wp-content/uploads/2023/12/IMG_9509-470x353.jpg";
         try {
             url = new URL(urlString);
         } catch (MalformedURLException e) {
