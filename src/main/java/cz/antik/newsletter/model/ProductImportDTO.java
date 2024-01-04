@@ -6,6 +6,7 @@ import org.springframework.data.annotation.Id;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ProductImportDTO {
@@ -275,5 +276,18 @@ public class ProductImportDTO {
 
     public void setLastUpdatedFormat(String lastUpdatedFormat) {
         this.lastUpdatedFormat = lastUpdatedFormat;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        ProductImportDTO that = (ProductImportDTO) o;
+        return customId.equals(that.customId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(customId);
     }
 }

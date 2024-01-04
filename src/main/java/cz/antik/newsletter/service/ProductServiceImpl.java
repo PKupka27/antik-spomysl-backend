@@ -252,6 +252,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public void deleteAll() {
+        this.productRepository.deleteAll();
+    }
+
+    @Override
     public void importProducts(List<Product> products) {
         products.stream().map(product -> {
             product.setProductImageUrl(this.s3BucketStorageService.downloadImage(product.getProductImageUrl()));

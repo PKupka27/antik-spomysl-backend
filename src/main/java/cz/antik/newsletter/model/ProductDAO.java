@@ -45,7 +45,8 @@ public class ProductDAO {
 
     private List<String> subcategories = new ArrayList<>();
 
-    @CreatedDate
+    // commented because mazbe it overides value coming from api
+//    @CreatedDate
     private Instant dateCreated;
 
     @LastModifiedDate

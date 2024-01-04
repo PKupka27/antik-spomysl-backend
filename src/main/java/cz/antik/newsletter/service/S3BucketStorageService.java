@@ -63,7 +63,7 @@ public class S3BucketStorageService {
         } catch (IOException ioe) {
             logger.error("IOException: " + ioe.getMessage());
         } catch (AmazonServiceException serviceException) {
-            logger.info("AmazonServiceException: "+ serviceException.getMessage());
+            logger.info("AmazonServiceException: " + serviceException.getMessage());
             throw serviceException;
         } catch (AmazonClientException clientException) {
             logger.info("AmazonClientException Message: " + clientException.getMessage());
@@ -82,8 +82,7 @@ public class S3BucketStorageService {
         return is;
     }
 
-    public InputStream compressImage(MultipartFile image) throws IOException
-    {
+    public InputStream compressImage(MultipartFile image) throws IOException {
 
         InputStream inputStream = image.getInputStream();
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -130,31 +129,36 @@ public class S3BucketStorageService {
         try {
             url = new URL(urlString);
         } catch (MalformedURLException e) {
-            throw new RuntimeException(e);
+            logger.info("Error: " + e.getMessage());
+            return urlString;
         }
         URLConnection uc = null;
         try {
             uc = url.openConnection();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.info("Error: " + e.getMessage());
+            return urlString;
         }
         uc.addRequestProperty("User-Agent",
                               "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.0)");
         try {
             uc.connect();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.info("Error: " + e.getMessage());
+            return urlString;
         }
         try {
             uc.getInputStream();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.info("Error: " + e.getMessage());
+            return urlString;
         }
         BufferedInputStream in = null;
         try {
             in = new BufferedInputStream(uc.getInputStream());
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.info("Error: " + e.getMessage());
+            return urlString;
         }
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -183,7 +187,8 @@ public class S3BucketStorageService {
             in.close();
             in2.close();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.info("Error: " + e.getMessage());
+            return urlString;
         }
 
         return "https://antik-pictures.s3.eu-north-1.amazonaws.com/" + imageName;
