@@ -5,11 +5,15 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.antik.newsletter.model.Category;
 import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ProductImportDTO;
 import cz.antik.newsletter.repository.CategoryRepository;
+import cz.antik.newsletter.repository.ProductRepository;
+
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -41,6 +45,9 @@ public class ImportService {
 
     private ModelMapper modelMapper;
 
+    @Autowired
+    ProductRepository productRepository;
+
     public ImportService(S3BucketStorageService s3BucketStorageService, ProductService productService, RestTemplate restTemplate, CategoryRepository categoryRepository, ModelMapper modelMapper) {
         this.s3BucketStorageService = s3BucketStorageService;
         this.productService = productService;
@@ -49,22 +56,59 @@ public class ImportService {
         this.modelMapper = modelMapper;
     }
 
+    public Map updateProducts() {
+        Map map = productService.getFilteredPageableProducts(null, null, 0, 53, true).getBody();
+        List<Product> list = (List)map.get("products");
+        list.forEach(o -> {
+            String replaced = o.getProductImageUrl().replace("https://antik-pictures.s3.eu-north-1.amazonaws.com/", "");
+            String s = s3BucketStorageService.downloadImage(replaced);
+            o.setProductImageUrl(s);
+            if (o.getOtherImagesUrl() != null && !o.getOtherImagesUrl().isEmpty()) {
+                List<String> images =  o.getOtherImagesUrl().stream().map(otherImageUrl -> {
+                    String replacedOther = otherImageUrl.replace("https://antik-pictures.s3.eu-north-1.amazonaws.com/", "");
+                    return s3BucketStorageService.downloadImage(replacedOther);
+                }).collect(Collectors.toList());
+                o.setOtherImagesUrl(images);
+            }
+            productService.saveProduct(o);
+        });
+        return map;
+    }
+
+    public List<Product> updateProductImages() {
+        List<Product> prdts =  productRepository.findAll().stream()
+            .filter(productDAO -> productDAO.getProductImageUrl().contains("antik-spomysl"))
+            .map(productDAO1 -> this.convertEntityToDTO1(productDAO1))
+
+            .collect(Collectors.toList());
+        prdts.forEach(product -> {
+            product.setProductImageUrl(s3BucketStorageService.getmainImageOnS3(product.getProductImageUrl()));
+            if(product.getOtherImagesUrl() != null && !product.getOtherImagesUrl().isEmpty()) {
+                product.getOtherImagesUrl().stream().map(s -> s3BucketStorageService.getmainImageOnS3(s));
+            }
+            productService.saveProduct(product);
+        });
+        return prdts;
+    }
+
     public List<Product> importProducts() throws JsonProcessingException {
+//        updateProducts();
+//        return Collections.emptyList();
         AtomicInteger index = new AtomicInteger();
 
-//        productService.deleteAll();
+        productService.deleteAll();
 //        https://www.antik-spomysl.cz/kt-get-products.php?page=6
         List<String> urls = new ArrayList<>();
-//        for (int i = 6; i > 1; i--) {
-//            urls.add("https://www.antik-spomysl.cz/kt-get-products.php?page=" + i);
-//        }
+        for (int i = 6; i > 1; i--) {
+            urls.add("https://www.antik-spomysl.cz/kt-get-products.php?page=" + i);
+        }
         String fooResourceUrl
-                = "https://www.antik-spomysl.cz/kt-get-products.php?page=5";
+                = "https://www.antik-spomysl.cz/kt-get-products.php";
 
-        String fooResourceUrl1
-                = "https://www.antik-spomysl.cz/kt-get-products.php?page=6";
+//        String fooResourceUrl1
+//                = "https://www.antik-spomysl.cz/kt-get-products.php?page=6";
         urls.add(fooResourceUrl);
-        urls.add(fooResourceUrl1);
+//        urls.add(fooResourceUrl1);
         HttpHeaders headers = new HttpHeaders();
         headers.add("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/54.0.2840.99 Safari/537.36");
         HttpEntity<String> entity = new HttpEntity<String>("parameters", headers);
@@ -98,11 +142,9 @@ public class ImportService {
 
             products.stream()
                     .forEach(productImportDTO -> {
-                        logger.info("Start");
 
                         productImportDTO.setUsernameCreation("import");
                         productImportDTO.setUsernameUpdate("import");
-
 
                         String[] parts = productImportDTO.getDateCreatedFormat().split("\\.");
 
@@ -141,10 +183,6 @@ public class ImportService {
 
 
                         }).collect(Collectors.toList()));
-
-                        // Hodiny na římsu
-
-                        logger.info("Part 3");
 
                         productImportDTO.setSubcategories(productImportDTO.getSubcategories().stream().map(subcategorz -> {
                             String upper = subcategorz.substring(0, 1).toUpperCase() + subcategorz.substring(1);
@@ -200,21 +238,20 @@ public class ImportService {
                             }
                         }).collect(Collectors.toList()));
 
-//                        if (productImportDTO.getOtherImagesUrl() != null && !productImportDTO.getOtherImagesUrl().isEmpty()) {
-//                            List<String> images = productImportDTO.getOtherImagesUrl().stream().map(otherimageurl -> s3BucketStorageService.downloadImage(otherimageurl)).collect(Collectors.toList());
-//                            productImportDTO.setOtherImagesUrl(images);
-//                        }
-
-                        productImportDTO.setProductImageUrl(s3BucketStorageService.downloadImage(productImportDTO.getProductImageUrl()));
+                        if (productImportDTO.getOtherImagesUrl() != null && !productImportDTO.getOtherImagesUrl().isEmpty()) {
+                            List<String> images = productImportDTO.getOtherImagesUrl().stream().map(otherimageurl -> s3BucketStorageService.getmainImageOnS3(otherimageurl)).collect(Collectors.toList());
+                            productImportDTO.setOtherImagesUrl(images);
+                        }
+//
+                        productImportDTO.setProductImageUrl(s3BucketStorageService.getmainImageOnS3(productImportDTO.getProductImageUrl()));
 
                         realProducts.add(convertEntityToDTO(productImportDTO));
                         index.getAndIncrement();
                         logger.info(productImportDTO.getCustomId());
-                        logger.info("Product number: " + index.toString());
+                        logger.info("Product number: " + index);
                     });
             productService.addNewProducts(realProducts);
         });
-
 
         return null;
     }
@@ -223,5 +260,9 @@ public class ImportService {
         Product dto = modelMapper.map(productDAO, Product.class);
         return dto;
     }
-}
 
+    private Product convertEntityToDTO1(ProductDAO productDAO) {
+        Product dto = modelMapper.map(productDAO, Product.class);
+        return dto;
+    }
+}

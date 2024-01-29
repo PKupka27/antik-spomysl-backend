@@ -123,6 +123,11 @@ public class S3BucketStorageService {
         return is;
     }
 
+    public String getmainImageOnS3(String urlString) {
+        String imageName = urlString.replace("https://www.antik-spomysl.cz/wp-content/uploads/2023/12/", "");
+        return "https://antik-pictures.s3.eu-north-1.amazonaws.com/" + imageName;
+    }
+
     public String downloadImage(String urlString) {
         URL url;
 //        String urlString="https://www.antik-spomysl.cz/wp-content/uploads/2023/12/IMG_9509-470x353.jpg";

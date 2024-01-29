@@ -21,6 +21,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -47,6 +48,9 @@ public class EmailServiceImpl implements EmailService {
 
     @Value("${app.email.sendRegistrationForAdminTo}")
     public String sendRegistrationForAdminTo;
+
+    @Value("${app.email.domain}")
+    public String domain;
 
     public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository, ReservationService reservationService) {
         this.emailSender = emailSender;
@@ -127,9 +131,7 @@ public class EmailServiceImpl implements EmailService {
                 .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
                 .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
-            MimeMessage nonFilteredMessage = createMessage(productService.getProductForNews().stream()
-                                                               .map(product -> getHtmlVisualization(product))
-                                                               .collect(Collectors.joining()), null);
+            MimeMessage nonFilteredMessage = createMessage(productService.getProductForNews());
 
             if (!nonFilteredAdresses.isEmpty()) {
                 nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
@@ -141,12 +143,11 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
-        String htmlContent = subscriberDAO.getSubscribedCategories().stream()
+        List<Product> products = subscriberDAO.getSubscribedCategories().stream()
                 .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
-                .map(product -> getHtmlVisualization(product))
-                .collect(Collectors.joining());
+            .collect(Collectors.toList());
 
-        MimeMessage filteredMessage = createMessage(htmlContent, subscriberDAO.getEmail());
+        MimeMessage filteredMessage = createMessage(products);
 
         filteredMessage.setRecipients(MimeMessage.RecipientType.TO, subscriberDAO.getEmail());
 
@@ -165,30 +166,15 @@ public class EmailServiceImpl implements EmailService {
                 });
     }
 
-    private String getHtmlVisualization(Product product) {
-        StringBuilder productHtmlVizualization = new StringBuilder(styleProduct);
-        productHtmlVizualization.append("\t\t<a href=\"");
-        productHtmlVizualization.append(product.getLinkToProduct());
-        productHtmlVizualization.append("\">\n\t<img src=\"");
-        productHtmlVizualization.append(product.getProductImageUrl());
-        productHtmlVizualization.append("\" alt=\"alternatetext\" width = \"150\" height = \"150\" >\n\t<h3 style=\"max-width: 150px;height: 40px;\">");
-        productHtmlVizualization.append(product.getTitle());
-        productHtmlVizualization.append("</h3>\n</a>\n</div>");
-        return productHtmlVizualization.toString();
-    }
-
-    private MimeMessage createMessage(String specificContent, String email) {
+    private MimeMessage createMessage(List<Product> products) {
         try {
             MimeMessage message = emailSender.createMimeMessage();
 
             message.setSubject("Antik Spomyšl Novinky");
 
-            StringBuilder htmlContent = new StringBuilder(header);
-            htmlContent.append(getButtons(email));
-            htmlContent.append(specificContent);
-            htmlContent.append(footer);
+            String htmlContent = getEmail(products);
 
-            message.setContent(htmlContent.toString(), "text/html; charset=utf-8");
+            message.setContent(htmlContent, "text/html; charset=utf-8");
             return message;
         } catch (Exception e) {
             logger.error(e.getMessage());
@@ -196,26 +182,20 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-    private String getButtons(String email) {
-        StringBuilder buttons = new StringBuilder(startButtons);
-        buttons.append(buildButton("Odebírat pouze určité kategorie", "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/categories", email));
-
-        buttons.append(buildButton("Zrušit odběr", "http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/subscription", email));
-        buttons.append("</div><div style=\"display: flex;\"><div><div style=\"padding: 20px 20px 20px 20px\">");
-        return buttons.toString();
+    private String getProduct(Product p) {
+        return  String.format(simpleProduct, domain, p.getId(), p.getProductImageUrl(), p.getTitle());
     }
 
-    private String buildButton(String title, String url, String email) {
-        StringBuilder button = new StringBuilder(buttonStyling);
-        button.append(url);
-        if(Objects.nonNull(email)){
-            button.append("/");
-            button.append(email);
-        }
-        button.append(middleButton);
-        button.append(title);
-        button.append(endOfButton);
-        return button.toString();
+    private String getProducts(List<Product> products) {
+        return products.stream().map(product -> getProduct(product)).collect(Collectors.joining(""));
+    }
+
+    private String getEmail(List<Product> products) {
+        StringBuilder emailContent = new StringBuilder(email);
+        emailContent.append(!products.isEmpty() ? getProducts(products) : noNewProducts);
+        emailContent.append(email2);
+
+        return emailContent.toString();
     }
 
 }
