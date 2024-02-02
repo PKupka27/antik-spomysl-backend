@@ -77,7 +77,7 @@ public class EmailServiceImpl implements EmailService {
         SimpleMailMessage questionMessage = new SimpleMailMessage();
         questionMessage.setFrom("noreply@baeldung.com");
         questionMessage.setTo(emailToSend);
-        questionMessage.setSubject("ANTIK - SPOMYŠL - vzkaz");
+        questionMessage.setSubject("ANTIK - SPOMYŠL - rezervace");
         questionMessage.setText("Jméno: " + reservation.getName()
                                 + "\nEmail: " + reservation.getEmail()
                                 + "\nTelefon: " + reservation.getPhone()
