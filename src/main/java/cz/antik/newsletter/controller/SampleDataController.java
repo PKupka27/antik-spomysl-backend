@@ -35,9 +35,8 @@ public class SampleDataController {
 
     @GetMapping("/import")
     public List<Product> importData() throws JsonProcessingException {
-//        return importService.updateProductImages();
 //        importService.importProducts();
-        importService.updateProducts();
+//        importService.updateProducts();
         return Collections.emptyList();
     }
 

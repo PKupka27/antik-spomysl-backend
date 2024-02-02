@@ -57,7 +57,7 @@ public class ImportService {
     }
 
     public Map updateProducts() {
-        Map map = productService.getFilteredPageableProducts(null, null, 0, 53, true).getBody();
+        Map map = productService.getFilteredPageableProducts(null, null, 0, 14, true).getBody();
         List<Product> list = (List)map.get("products");
         list.forEach(o -> {
             String replaced = o.getProductImageUrl().replace("https://antik-pictures.s3.eu-north-1.amazonaws.com/", "");
