@@ -49,12 +49,29 @@ public class Constants {
 
 
     public static String simpleProduct = """
-        <div style="width: 150px; margin: 10px; background-color: #ebebeb; color: #333; text-align: center; padding: 20px;">
+        <div style="width: 150px;
+         margin: 10px;
+         background-color: #ebebeb; color: #333; 
+         text-align: center; 
+         padding: 20px; 
+         float:left">
                     <a href="%s%s" target="_blank" style="text-decoration: none; color: #333;">
                         <img src="%s" alt="alternatetext" width="150" height="150" style="border-radius: 8px;">
                         <h3 style="max-width: 150px; height: 40px; margin-top: 10px;">%s</h3>
                     </a>
                 </div>
+        """;
+
+    public static String simpleProduct2 = """
+        <div style="padding:20px 20px 20px 20px;float:left;
+        margin:20px 20px 20px 20px;
+        background-color:#ebebeb;
+        color:grey;text-align:center">
+        <a href="%s%s" target="_blank" style="text-decoration: none; color: #333;">
+            <img src="%s" alt="alternatetext" width="150" height="150" style="border-radius: 8px;">
+            <h3 style="max-width:150px;height:40px">%s</h3>
+        </a>
+        </div>
         """;
 
     public static String email = """
@@ -102,18 +119,14 @@ public class Constants {
                     </a>
                 </div>
             </div>
-            <div style="
-            display: -webkit-box;
-                display: -moz-box;
-                display: -ms-flexbox;
-                display: -webkit-flex;
-                display: flex;
-             flex-wrap: wrap ;
-              justify-content: space-around ;
-               padding: 20px ;
-               ">""";
+            <div style="display:flex">
+                    <div>
+                        <div style="padding:20px 20px 20px 20px">
+               """;
     public static String email2 = """
             </div>
+                    </div>
+                </div>
             <div style="background-color: #ebebeb ;
             display:flex">
                 <footer style="background-color: #ebebeb ;

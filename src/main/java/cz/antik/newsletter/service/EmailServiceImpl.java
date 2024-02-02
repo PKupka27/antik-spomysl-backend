@@ -183,7 +183,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private String getProduct(Product p) {
-        return  String.format(simpleProduct, domain, p.getId(), p.getProductImageUrl(), p.getTitle());
+        return String.format(simpleProduct2, domain, p.getId(), p.getProductImageUrl(), p.getTitle());
     }
 
     private String getProducts(List<Product> products) {

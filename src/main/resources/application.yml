@@ -30,6 +30,7 @@ app:
     sendTo: pkupka27@gmail.com
     sendRegistrationFrom: pkupka27@gmail.com
     sendRegistrationForAdminTo: pkupka27@gmail.com
+    domain: http://antik-spomysl.cz.s3-website.eu-north-1.amazonaws.com/products/
 
 cloud:
   aws:
