@@ -14,8 +14,11 @@ import java.util.List;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
+import cz.antik.newsletter.service.EmailService;
 import cz.antik.newsletter.service.ProductService;
 import cz.antik.newsletter.service.SubscriberService;
+
+import jakarta.mail.MessagingException;
 
 @RestController
 @RequestMapping("/subscribers")
@@ -23,16 +26,19 @@ public class SubscriberController extends BaseController {
 
     ProductService productService;
 
+    EmailService emailService;
+
     SubscriberService subscriberService;
 
-    public SubscriberController(ProductService productService, SubscriberService subscriberService) {
+    public SubscriberController(ProductService productService, EmailService emailService, SubscriberService subscriberService) {
         this.productService = productService;
+        this.emailService = emailService;
         this.subscriberService = subscriberService;
     }
 
     @PostMapping
-    public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) {
-        return subscriberService.addNewEmail(subscriberDTO);
+    public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) throws MessagingException {
+        return emailService.newSubscriberRequest(subscriberDTO);
     }
 
     @PatchMapping("/{email}")
@@ -53,5 +59,10 @@ public class SubscriberController extends BaseController {
     @PostMapping ("/category")
     public List<Product> getProductsOfSubscriber(@RequestBody SubscriberDTO subscriberDTO) {
         return subscriberService.getProductsOfSubscriber(subscriberDTO);
+    }
+
+    @PostMapping("/confirmation")
+    public SubscriberDTO confirmEmail(@RequestBody SubscriberDTO subscriberDTO) {
+        return subscriberService.addNewEmail(subscriberDTO);
     }
 }

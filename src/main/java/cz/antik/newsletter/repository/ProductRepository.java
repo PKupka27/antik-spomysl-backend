@@ -66,4 +66,6 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     ProductDAO findTopByOrderByCustomIdDesc();
     ProductDAO findTopByOrderByCustomIdAsc();
+
+    ProductDAO findTopByOrderByDateCreatedDesc();
 }

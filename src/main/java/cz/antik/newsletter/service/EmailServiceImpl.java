@@ -198,4 +198,42 @@ public class EmailServiceImpl implements EmailService {
         return emailContent.toString();
     }
 
+    @Override
+    public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException {
+        if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
+
+            String htmlContent = "<p> Prosíme potvrďte odběr kliknutím na tlačítko níže </p>";
+            htmlContent =
+                htmlContent + buildButton("Potvrdit odběr", "https://www.antik-spomysl.cz/subscription-confirm",
+                                          subscriberDTO.getEmail());
+
+            MimeMessage message = emailSender.createMimeMessage();
+            message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
+
+            message.setSubject("Potvrzení odběru novinek");
+
+            message.setContent(htmlContent.toString(), "text/html; charset=utf-8");
+
+            message.setRecipients(MimeMessage.RecipientType.TO, subscriberDTO.getEmail());
+
+            emailSender.send(message);
+            return subscriberDTO;
+        } else {
+            throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
+        }
+    }
+
+    private String buildButton(String title, String url, String email) {
+        StringBuilder button = new StringBuilder(buttonStyling);
+        button.append(url);
+        if (Objects.nonNull(email)) {
+            button.append("/");
+            button.append(email);
+        }
+        button.append(middleButton);
+        button.append(title);
+        button.append(endOfButton);
+        return button.toString();
+    }
+
 }
