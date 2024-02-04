@@ -37,6 +37,7 @@ public class SampleDataController {
     public List<Product> importData() throws JsonProcessingException {
 //        importService.importProducts();
 //        importService.updateProducts();
+//        sampleDataService.transferSubscribers();
         return Collections.emptyList();
     }
 

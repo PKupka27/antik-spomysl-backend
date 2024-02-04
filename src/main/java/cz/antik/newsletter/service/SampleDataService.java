@@ -1,6 +1,17 @@
 package cz.antik.newsletter.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import org.modelmapper.ModelMapper;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,11 +23,15 @@ import cz.antik.newsletter.model.Category;
 import cz.antik.newsletter.model.CurrencyRatesDAO;
 import cz.antik.newsletter.model.Dimension;
 import cz.antik.newsletter.model.ProductDAO;
+import cz.antik.newsletter.model.ProductImportDTO;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.ProductStatus;
+import cz.antik.newsletter.model.SubscriberDAO;
+import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
+import cz.antik.newsletter.repository.SubscriberRepository;
 
 @Service
 public class SampleDataService {
@@ -27,10 +42,20 @@ public class SampleDataService {
 
     CurrencyRatesRepository currencyRatesRepository;
 
-    public SampleDataService(ProductRepository productRepository, CategoryRepository categoryRepository, CurrencyRatesRepository currencyRatesRepository) {
+    SubscriberRepository subscriberRepository;
+
+    RestTemplate restTemplate;
+
+    private ModelMapper modelMapper;
+
+    public SampleDataService(ProductRepository productRepository, CategoryRepository categoryRepository, CurrencyRatesRepository currencyRatesRepository,
+                             SubscriberRepository subscriberRepository, RestTemplate restTemplate, ModelMapper modelMapper) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.currencyRatesRepository = currencyRatesRepository;
+        this.subscriberRepository = subscriberRepository;
+        this.restTemplate = restTemplate;
+        this.modelMapper = modelMapper;
     }
 
     long l = 1000L;
@@ -229,6 +254,57 @@ public class SampleDataService {
         }
 
         return null;
+    }
+
+    public List<SubscriberDTO> transferSubscribers() {
+        String url = "http://antiknewsletter-env-1.eba-hcqjp3dp.eu-north-1.elasticbeanstalk.com/subscribers";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.add("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/54.0.2840.99 Safari/537.36");
+        HttpEntity<String> entity = new HttpEntity<String>("parameters", headers);
+
+        ResponseEntity<String> rateResponse =  restTemplate.exchange(url, HttpMethod.GET, entity, new ParameterizedTypeReference<String>() {});
+        String response = rateResponse.getBody();
+        ObjectMapper objectMapper = new ObjectMapper();
+        TypeReference<List<SubscriberDTO>> listType = new TypeReference<List<SubscriberDTO>>() {
+        };
+
+        try {
+            List<SubscriberDTO> productsTemp = objectMapper.readValue(response, listType);
+            List<SubscriberDAO> productsToSave = productsTemp.stream()
+                .filter(subscriberDTO -> subscriberDTO.getEmail().contains("gmail.com")
+                                         || subscriberDTO.getEmail().contains("seznam.cz")
+                                         || subscriberDTO.getEmail().contains("antik-spomysl.cz")
+                                         || subscriberDTO.getEmail().contains("tiscali.cz")
+                                         || subscriberDTO.getEmail().contains("centrum.cz")
+                                         || subscriberDTO.getEmail().contains("hraspo.cz")
+                                         || subscriberDTO.getEmail().contains("volny.cz")
+                                         || subscriberDTO.getEmail().contains("email.cz")
+                                         || subscriberDTO.getEmail().contains("mika-home.com")
+                                         || subscriberDTO.getEmail().contains("hotmail.com")
+                                         || subscriberDTO.getEmail().contains("barvylakypraha.com")
+                                         || subscriberDTO.getEmail().contains("pla.cz")
+                                         || subscriberDTO.getEmail().contains("ksato@boutiqueair.com")
+                                         || subscriberDTO.getEmail().contains("atlas.cz")
+                                         || subscriberDTO.getEmail().contains("hrabankova.cz")
+                                         || subscriberDTO.getEmail().contains("post.cz")
+                                         || subscriberDTO.getEmail().contains("outlook.com"))
+                .map(subscriberDTO -> convertDTOToEntity(subscriberDTO))
+                .collect(
+                Collectors.toList());
+
+            subscriberRepository.deleteAll();
+            subscriberRepository.saveAll(productsToSave);
+
+        } catch (JsonProcessingException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    private SubscriberDAO convertDTOToEntity(SubscriberDTO subscriberDTO) {
+        SubscriberDAO dao = modelMapper.map(subscriberDTO, SubscriberDAO.class);
+        return dao;
     }
 
 }
