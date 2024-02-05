@@ -98,7 +98,7 @@ public class Constants {
                      padding: 20px ;
                       text-align: center ;
                       ">
-                    <a href="http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/categories/pkupka27@gmail.com" target="_blank" style="text-decoration: none ;
+                    <a href="http://www.antik-spomysl.cz/categories/" target="_blank" style="text-decoration: none ;
                      color: white ;
                      ">
                         <h3>Odebírat pouze určité kategorie</h3>
@@ -112,7 +112,7 @@ public class Constants {
                      padding: 20px ;
                       text-align: center ;
                       ">
-                    <a href="http://antik-spomysl-newsletter.s3-website.eu-north-1.amazonaws.com/subscription/pkupka27@gmail.com" target="_blank" style="text-decoration: none ;
+                    <a href="http://www.antik-spomysl.cz/subscription/" target="_blank" style="text-decoration: none ;
                      color: white ;
                      ">
                         <h3>Zrušit odběr</h3>

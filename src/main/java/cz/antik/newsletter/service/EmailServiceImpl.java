@@ -62,7 +62,7 @@ public class EmailServiceImpl implements EmailService {
     public void sendQuestionEmail(Question question) {
         SimpleMailMessage questionMessage = new SimpleMailMessage();
         questionMessage.setFrom("noreply@baeldung.com");
-        questionMessage.setTo("pkupka27@gmail.com");
+        questionMessage.setTo(emailToSend);
         questionMessage.setSubject("ANTIK - SPOMYŠL - vzkaz");
         questionMessage.setText("Jméno: " + question.getName()
                                 + "\nEmail: " + question.getEmail()
