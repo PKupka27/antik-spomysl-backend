@@ -144,16 +144,16 @@ public class ProductServiceImpl implements ProductService {
                                                                                                ProductPlacement.RENTAL, paging);
             case "category":
                 return fromAdmin ? productRepository.findByCategory(searchedValue, paging)
-                                 : productRepository.findByCategoryAndStatusNotAndPlacementNot(searchedValue, ProductStatus.DRAFT,
-                                                                                               ProductPlacement.RENTAL, paging);
+                                 : productRepository.findByCategoryAndStatusNotAndPlacementNotOrderByDateCreatedDesc(searchedValue, ProductStatus.DRAFT,
+                                                                                                                     ProductPlacement.RENTAL, paging);
             case "subcategory":
                 return fromAdmin ? productRepository.findBySubCategory(searchedValue, paging)
                                  : productRepository.findBySubCategoryAndStatusNotAndPlacementNot(searchedValue, ProductStatus.DRAFT,
                                                                                                   ProductPlacement.RENTAL, paging);
 
             case "status":
-                return fromAdmin ? productRepository.findByStatus(ProductStatus.valueOf(searchedValue), paging)
-                                 : productRepository.findByStatusAndPlacementNotIn(ProductStatus.valueOf(searchedValue), List.of(ProductPlacement.RENTAL),
+                return fromAdmin ? productRepository.findByStatusOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue), paging)
+                                 : productRepository.findByStatusAndPlacementNotInOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue), List.of(ProductPlacement.RENTAL),
                                                                                    paging);
             default:
                 return fromAdmin ? productRepository.findByOrderByDateCreatedDesc(paging)

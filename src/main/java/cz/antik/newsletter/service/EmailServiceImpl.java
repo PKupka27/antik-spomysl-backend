@@ -79,6 +79,7 @@ public class EmailServiceImpl implements EmailService {
         questionMessage.setTo(emailToSend);
         questionMessage.setSubject("ANTIK - SPOMYŠL - rezervace");
         questionMessage.setText("Jméno: " + reservation.getName()
+                                + "\nPříjmení: " + reservation.getSurname()
                                 + "\nEmail: " + reservation.getEmail()
                                 + "\nTelefon: " + reservation.getPhone()
                                 + "\nZpráva: " + reservation.getMessage()

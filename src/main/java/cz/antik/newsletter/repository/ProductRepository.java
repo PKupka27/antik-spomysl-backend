@@ -20,30 +20,38 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     ProductDAO findByCustomId(String customId);
 
-    @Query("{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}")
+//    @Query("{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}")
+    @Query(value = "{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}", sort = "{'dateCreated': -1}")
     Page<ProductDAO> findByNameOrId(String title, String customId, Pageable pageable);
 
     @Query("{'$and': [{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}, {'status': {'$ne': ?2}}],}")
     Page<ProductDAO> findByNameOrIdAndStatusNot(String title, String customId, ProductStatus status, Pageable pageable);
 
-    @Query("{'$and': [{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}, {'status': {'$ne': ?2}}, {'placement': {'$ne': ?3}}],}")
+    @Query(value = "{'$and': [{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}, {'status': {'$ne': ?2}}, {'placement': {'$ne': ?3}}],}", sort = "{'dateCreated': -1}")
     Page<ProductDAO> findByNameOrIdAndStatusNotAndPlacementNot(String title, String customId, ProductStatus status, ProductPlacement placement,  Pageable pageable);
 
-    @Query("{'categories': ?0 }")
+    @Query(value = "{'categories': ?0 }", sort = "{'dateCreated': 1}")
     Page<ProductDAO> findByCategory(String categoryId, Pageable pageable);
+
+    Page<ProductDAO> findByStatusNotInAndPlacementNotInAndCustomIdStartingWithOrderByCustomIdAsc(List<ProductStatus> statuses, List<ProductPlacement> placements, String prefix, Pageable pageable);
 
     @Query("{'$and': [{'categories': ?0 }, {'status': {'$ne': ?1}}, {'placement': {'$ne': ?2}}]}")
     Page<ProductDAO> findByCategoryAndStatusNotAndPlacementNot(String categoryId, ProductStatus status, ProductPlacement placement, Pageable pageable);
 
-    @Query("{'$and': [{'subcategories': ?0 }, {'status': {'$ne': ?1}}, {'placement': {'$ne': ?2}}]}")
+    @Query(value = "{'$and': [{'categories': ?0 }, {'status': {'$ne': ?1}}, {'placement': {'$ne': ?2}}]}", sort = "{'dateCreated': -1}")
+    Page<ProductDAO> findByCategoryAndStatusNotAndPlacementNotOrderByDateCreatedDesc(String categoryId, ProductStatus status, ProductPlacement placement, Pageable pageable);
+
+    @Query(value = "{'$and': [{'subcategories': ?0 }, {'status': {'$ne': ?1}}, {'placement': {'$ne': ?2}}]}", sort = "{'dateCreated': -1}")
     Page<ProductDAO> findBySubCategoryAndStatusNotAndPlacementNot(String subcategory, ProductStatus status, ProductPlacement placement, Pageable pageable);
 
-    @Query("{'subcategories':  ?0 }")
+    @Query(value = "{'subcategories': ?0 }", sort = "{'dateCreated': 1}")
     Page<ProductDAO> findBySubCategory(String subcategory, Pageable pageable);
 
     Page<ProductDAO> findByStatus(ProductStatus status, Pageable pageable);
+    Page<ProductDAO> findByStatusOrderByDateCreatedDesc(ProductStatus status, Pageable pageable);
 
     Page<ProductDAO> findByStatusAndPlacementNotIn(ProductStatus status, List<ProductPlacement> placement, Pageable pageable);
+    Page<ProductDAO> findByStatusAndPlacementNotInOrderByDateCreatedDesc(ProductStatus status, List<ProductPlacement> placement, Pageable pageable);
     List<ProductDAO> findFirst6ByOrderByDateCreatedDesc();
 
     @Aggregation(pipeline = {
@@ -56,6 +64,10 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     Page<ProductDAO> findByOrderByDateCreatedDesc(Pageable pageable);
 
     Page<ProductDAO> findByStatusNotInAndPlacementNotInOrderByDateCreatedDesc(List<ProductStatus> statuses, List<ProductPlacement> placements, Pageable pageable);
+
+    @Query(sort = "{'dateCreated': 1}")
+    Page<ProductDAO> findByStatusNotInAndPlacementNotInOrderByCustomIdDesc(List<ProductStatus> statuses, List<ProductPlacement> placements, Pageable pageable);
+
     @Query("{'dateCreated': {'$gte': ?0, '$lt': ?1} }")
     List<ProductDAO> findNewsProducts(Instant weekBefore, Instant now);
 

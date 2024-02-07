@@ -3,8 +3,8 @@ package cz.antik.newsletter.model;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.index.TextIndexed;
+import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -47,6 +47,7 @@ public class ProductDAO {
 
 //     commented because mazbe it overides value coming from api
     @CreatedDate
+    @Field("dateCreated")
     private Instant dateCreated;
 
     @LastModifiedDate
