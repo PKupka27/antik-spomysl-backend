@@ -239,7 +239,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public CustomIdResponse getLastCustomId() {
-        String lastUsedCustomId = productRepository.findTopByOrderByCustomIdDesc().getCustomId();
+        String lastUsedCustomId = productRepository.findTopByOrderByDateCreatedDesc().getCustomId();
         long newCustomId = parseLong(lastUsedCustomId.replace("s", ""));
         newCustomId++;
         CustomIdResponse customIdResponse = new CustomIdResponse("s" + newCustomId);

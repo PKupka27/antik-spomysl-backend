@@ -61,6 +61,8 @@ public class ProductDAO {
 
     private String additionalInfo;
 
+    private Boolean rotateImage;
+
     public ProductDAO() {
     }
 
@@ -125,6 +127,35 @@ public class ProductDAO {
         this.usernameUpdate = usernameUpdate;
         this.placement = placement;
         this.additionalInfo = additionalInfo;
+    }
+
+    public ProductDAO(String id, String title, Double price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
+                      String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
+                      List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
+                      String usernameUpdate,
+                      ProductPlacement placement, String additionalInfo, Boolean rotateImage) {
+        this.id = id;
+        this.title = title;
+        this.price = price;
+        this.linkToProduct = linkToProduct;
+        this.productImageUrl = productImageUrl;
+        this.otherImagesUrl = otherImagesUrl;
+        this.category = category;
+        this.customId = customId;
+        this.dimension = dimension;
+        this.description = description;
+        this.status = status;
+        this.usageStatus = usageStatus;
+        this.countryOfOrigin = countryOfOrigin;
+        this.categories = categories;
+        this.subcategories = subcategories;
+        this.dateCreated = dateCreated;
+        this.lastUpdated = lastUpdated;
+        this.usernameCreation = usernameCreation;
+        this.usernameUpdate = usernameUpdate;
+        this.placement = placement;
+        this.additionalInfo = additionalInfo;
+        this.rotateImage = rotateImage;
     }
 
     public String getId() {
@@ -293,5 +324,13 @@ public class ProductDAO {
 
     public void setAdditionalInfo(String additionalInfo) {
         this.additionalInfo = additionalInfo;
+    }
+
+    public Boolean getRotateImage() {
+        return rotateImage;
+    }
+
+    public void setRotateImage(Boolean rotateImage) {
+        this.rotateImage = rotateImage;
     }
 }
