@@ -51,7 +51,7 @@ public class SampleDataController {
     @GetMapping("/play")
     public List<ProductDAO> importData1() throws JsonProcessingException {
 //        sampleDataService.test();
-        List<ProductDAO> p = productRepository.findByCustomId("s36017");
+//        List<ProductDAO> p = productRepository.findByCustomId("s36017");
 
 //        productRepository.deleteAll(p);
         return List.of();
