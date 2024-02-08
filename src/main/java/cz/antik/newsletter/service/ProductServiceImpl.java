@@ -81,7 +81,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Product findByCustomId(String customId) {
-        ProductDAO productDAO = productRepository.findByCustomId(customId);
+        ProductDAO productDAO = productRepository.findByCustomId(customId).get(0);
         Product resultProduct = convertEntityToDTO(productDAO);
         if (!resultProduct.getCategories().isEmpty()) {
         resultProduct.setSimilarproducts(productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(resultProduct.getCategories().get(0), 6).stream()

@@ -18,7 +18,9 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     List<ProductDAO> findByCategory(String category);
 
-    ProductDAO findByCustomId(String customId);
+//    ProductDAO findByCustomId(String customId);
+
+    List<ProductDAO> findByCustomId(String customId);
 
 //    @Query("{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}")
     @Query(value = "{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}", sort = "{'dateCreated': -1}")
@@ -80,4 +82,5 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     ProductDAO findTopByOrderByCustomIdAsc();
 
     ProductDAO findTopByOrderByDateCreatedDesc();
+    List<ProductDAO> findTop5ByOrderByDateCreatedDesc();
 }

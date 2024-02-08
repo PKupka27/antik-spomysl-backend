@@ -32,6 +32,9 @@ public class SampleDataController {
     @Autowired
     ImportService importService;
 
+    @Autowired
+    ProductRepository productRepository;
+
     @GetMapping
     public void createSampleData() {
 //        sampleDataService.createThousandsOfProducts();
@@ -45,23 +48,14 @@ public class SampleDataController {
         return Collections.emptyList();
     }
 
-//    @GetMapping("/play")
-//    public List<ProductDAO> importData1() throws JsonProcessingException {
-////        sampleDataService.test();
-//        List<ProductDAO> productDAOS = productRepository.findAll()
-//            .stream()
-//            .filter(Objects::nonNull)
-//            .filter(productDAO -> Objects.nonNull(productDAO.getCustomId()))
-//            .filter(productDAO -> productDAO.getCustomId().contains("/"))
-//            .map(productDAO -> {
-//                ProductDAO productDAO1 = productDAO;
-//                productDAO1.setCustomId(productDAO.getCustomId().replace("/", "-"));
-//                return productDAO1;
-//            })
-//            .collect(Collectors.toList());
-//        productRepository.saveAll(productDAOS);
-//        return productDAOS;
-//    }
+    @GetMapping("/play")
+    public List<ProductDAO> importData1() throws JsonProcessingException {
+//        sampleDataService.test();
+        List<ProductDAO> p = productRepository.findByCustomId("s36017");
+
+//        productRepository.deleteAll(p);
+        return List.of();
+    }
 
 //    @GetMapping("/download")
 //    public String test() throws IOException {
