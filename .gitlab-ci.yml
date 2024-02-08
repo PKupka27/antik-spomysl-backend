@@ -17,6 +17,6 @@ deploy:
     - aws configure set aws_access_key_id "REMOVED_AWS_ACCESS_KEY_ID"
     - aws configure set aws_secret_access_key "REMOVED_AWS_SECRET_ACCESS_KEY"
     - aws configure set region "eu-north-1"
-    - aws s3 cp /builds/PKupka27/antiknewsletterbe/target/spomysl-0.0.1-SNAPSHOT.zip  s3://elasticbeanstalk-eu-north-1-204126886330/REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
+    - aws s3 cp /builds/PKupka27/antiknewsletterbe/target/spomysl-0.0.1-SNAPSHOT.zip s3://elasticbeanstalk-eu-north-1-204126886330/REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
     - aws elasticbeanstalk create-application-version --application-name antikbackend --version-label $CI_COMMIT_SHORT_SHA --source-bundle S3Bucket=elasticbeanstalk-eu-north-1-204126886330,S3Key=REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
     - aws elasticbeanstalk update-environment --application-name antikbackend --environment-name Antikbackend-env --version-label $CI_COMMIT_SHORT_SHA
