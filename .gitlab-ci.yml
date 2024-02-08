@@ -14,9 +14,9 @@ deploy:
     - new_from_release_security  # Deploy only on changes to the master branch
   script:
     - apt-get update && apt-get install -y awscli
-    - aws configure set aws_access_key_id $AWS_ACCESS_KEY_ID
-    - aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY
-    - aws configure set region $AWS_REGION
+    - aws configure set aws_access_key_id "$AWS_ACCESS_KEY_ID"
+    - aws configure set aws_secret_access_key "$AWS_SECRET_ACCESS_KEY"
+    - aws configure set region "$AWS_REGION"
     - aws s3 cp target/spomysl-0.0.1-SNAPSHOT.zip s3://elasticbeanstalk-eu-north-1-204126886330/REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
     - aws elasticbeanstalk create-application-version --application-name antikbackend --version-label $CI_COMMIT_SHORT_SHA --source-bundle S3Bucket=elasticbeanstalk-eu-north-1-204126886330,S3Key=REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
     - aws elasticbeanstalk update-environment --application-name antikbackend --environment-name Antikbackend-env --version-label $CI_COMMIT_SHORT_SHA
