@@ -16,11 +16,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -123,24 +123,38 @@ public class EmailServiceImpl implements EmailService {
         emailSender.send(registrationForCustomer);
     }
 
+    public void sendEmails() {
 
+        sendEmailsToReducedCategories();
 
-    public void sendEmails() throws MessagingException {
-        try {
-            sendEmailsToReducedCategories();
-            String nonFilteredAdresses = subscriberRepository.findAll().stream()
+        List<SubscriberDAO> allSubscribers = subscriberRepository.findAll();
+
+        List<List<SubscriberDAO>> dividedLists = new ArrayList<>();
+
+        for (int i = 0; i < allSubscribers.size(); i = i + 100) {
+            if (i + 99 < allSubscribers.size()) {
+                dividedLists.add(allSubscribers.subList(i, i + 99));
+            } else {
+                dividedLists.add(allSubscribers.subList(i, allSubscribers.size()));
+            }
+        }
+
+        dividedLists.forEach(subscriberDAOS -> {
+            String nonFilteredAdresses = subscriberDAOS.stream()
                 .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
                 .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
             MimeMessage nonFilteredMessage = createMessage(productService.getProductForNews());
 
             if (!nonFilteredAdresses.isEmpty()) {
-                nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
-                emailSender.send(nonFilteredMessage);
+                try {
+                    nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
+                    emailSender.send(nonFilteredMessage);
+                } catch (MessagingException exception) {
+                    exception.printStackTrace();
+                }
             }
-        } catch (MailException exception) {
-            exception.printStackTrace();
-        }
+        });
     }
 
     private void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
@@ -184,7 +198,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private String getProduct(Product p) {
-        return String.format(simpleProduct2, domain, p.getId(), p.getProductImageUrl(), p.getTitle());
+        return String.format(simpleProduct2, domain, p.getCustomId(), p.getProductImageUrl(), p.getTitle());
     }
 
     private String getProducts(List<Product> products) {
