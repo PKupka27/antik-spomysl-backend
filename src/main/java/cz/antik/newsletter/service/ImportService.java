@@ -1,5 +1,8 @@
 package cz.antik.newsletter.service;
 
+import com.amazonaws.services.s3.AmazonS3;
+import com.amazonaws.services.s3.model.ObjectMetadata;
+import com.amazonaws.services.s3.model.PutObjectResult;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,6 +17,7 @@ import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +26,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.net.URLConnection;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -32,6 +43,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class ImportService {
+
+    @Value("${application.bucket.name}")
+    private String bucketName;
 
     private static final Logger logger = LoggerFactory.getLogger(ImportService.class);
 
@@ -48,6 +62,9 @@ public class ImportService {
     @Autowired
     ProductRepository productRepository;
 
+    @Autowired
+    private AmazonS3 amazonS3Client;
+
     public ImportService(S3BucketStorageService s3BucketStorageService, ProductService productService, RestTemplate restTemplate, CategoryRepository categoryRepository, ModelMapper modelMapper) {
         this.s3BucketStorageService = s3BucketStorageService;
         this.productService = productService;
@@ -61,12 +78,12 @@ public class ImportService {
         List<Product> list = (List)map.get("products");
         list.forEach(o -> {
             String replaced = o.getProductImageUrl().replace("https://antik-pictures.s3.eu-north-1.amazonaws.com/", "");
-            String s = s3BucketStorageService.downloadImage(replaced);
+            String s = this.downloadImage(replaced);
             o.setProductImageUrl(s);
             if (o.getOtherImagesUrl() != null && !o.getOtherImagesUrl().isEmpty()) {
                 List<String> images =  o.getOtherImagesUrl().stream().map(otherImageUrl -> {
                     String replacedOther = otherImageUrl.replace("https://antik-pictures.s3.eu-north-1.amazonaws.com/", "");
-                    return s3BucketStorageService.downloadImage(replacedOther);
+                    return this.downloadImage(replacedOther);
                 }).collect(Collectors.toList());
                 o.setOtherImagesUrl(images);
             }
@@ -82,9 +99,9 @@ public class ImportService {
 
             .collect(Collectors.toList());
         prdts.forEach(product -> {
-            product.setProductImageUrl(s3BucketStorageService.getmainImageOnS3(product.getProductImageUrl()));
+            product.setProductImageUrl(this.getmainImageOnS3(product.getProductImageUrl()));
             if(product.getOtherImagesUrl() != null && !product.getOtherImagesUrl().isEmpty()) {
-                product.getOtherImagesUrl().stream().map(s -> s3BucketStorageService.getmainImageOnS3(s));
+                product.getOtherImagesUrl().stream().map(s -> this.getmainImageOnS3(s));
             }
             productService.saveProduct(product);
         });
@@ -239,11 +256,11 @@ public class ImportService {
                         }).collect(Collectors.toList()));
 
                         if (productImportDTO.getOtherImagesUrl() != null && !productImportDTO.getOtherImagesUrl().isEmpty()) {
-                            List<String> images = productImportDTO.getOtherImagesUrl().stream().map(otherimageurl -> s3BucketStorageService.getmainImageOnS3(otherimageurl)).collect(Collectors.toList());
+                            List<String> images = productImportDTO.getOtherImagesUrl().stream().map(otherimageurl -> this.getmainImageOnS3(otherimageurl)).collect(Collectors.toList());
                             productImportDTO.setOtherImagesUrl(images);
                         }
 //
-                        productImportDTO.setProductImageUrl(s3BucketStorageService.getmainImageOnS3(productImportDTO.getProductImageUrl()));
+                        productImportDTO.setProductImageUrl(this.getmainImageOnS3(productImportDTO.getProductImageUrl()));
 
                         realProducts.add(convertEntityToDTO(productImportDTO));
                         index.getAndIncrement();
@@ -264,5 +281,80 @@ public class ImportService {
     private Product convertEntityToDTO1(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
         return dto;
+    }
+
+    public String getmainImageOnS3(String urlString) {
+        String imageName = urlString.replace("https://www.antik-spomysl.cz/wp-content/uploads/2023/12/", "");
+        return "https://antik-pictures.s3.eu-north-1.amazonaws.com/" + imageName;
+    }
+
+    public String downloadImage(String urlString) {
+        URL url;
+        try {
+            url = new URL(urlString);
+        } catch (MalformedURLException e) {
+            logger.info("Error: " + e.getMessage());
+            return urlString;
+        }
+        URLConnection uc = null;
+        try {
+            uc = url.openConnection();
+        } catch (IOException e) {
+            logger.info("Error: " + e.getMessage());
+            return urlString;
+        }
+        uc.addRequestProperty("User-Agent",
+                              "Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.0)");
+        try {
+            uc.connect();
+        } catch (IOException e) {
+            logger.info("Error: " + e.getMessage());
+            return urlString;
+        }
+        try {
+            uc.getInputStream();
+        } catch (IOException e) {
+            logger.info("Error: " + e.getMessage());
+            return urlString;
+        }
+        BufferedInputStream in = null;
+        try {
+            in = new BufferedInputStream(uc.getInputStream());
+        } catch (IOException e) {
+            logger.info("Error: " + e.getMessage());
+            return urlString;
+        }
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[1024];
+        int n = 0;
+        while (true)
+        {
+            try {
+                if (!(-1 != (n=in.read(buf))))
+                    break;
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            out.write(buf, 0, n);
+        }
+        String imageName = urlString.replace("https://www.antik-spomysl.cz/wp-content/uploads/2023/12/", "");
+
+        ObjectMetadata metadata = new ObjectMetadata();
+
+        ByteArrayInputStream in2 = new ByteArrayInputStream(out.toByteArray());
+
+        PutObjectResult putObjectResult = amazonS3Client.putObject(bucketName, imageName, in2, metadata);
+
+        try {
+            out.close();
+            in.close();
+            in2.close();
+        } catch (IOException e) {
+            logger.info("Error: " + e.getMessage());
+            return urlString;
+        }
+
+        return "https://antik-pictures.s3.eu-north-1.amazonaws.com/" + imageName;
     }
 }

@@ -256,20 +256,6 @@ public class ProductServiceImpl implements ProductService {
         this.productRepository.deleteAll();
     }
 
-    @Override
-    public void importProducts(List<Product> products) {
-        products.stream().map(product -> {
-            product.setProductImageUrl(this.s3BucketStorageService.downloadImage(product.getProductImageUrl()));
-            product.setOtherImagesUrl(product.getOtherImagesUrl()
-                .stream()
-                .map(p -> this.s3BucketStorageService.downloadImage(p))
-                .collect(Collectors.toList()));
-            return product;
-        });
-
-        this.productRepository.saveAll(products.stream().map(product -> convertDTOtoEntity(product)).collect(Collectors.toList()));
-    }
-
 
     private Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
