@@ -54,7 +54,7 @@ public class SubscriberController extends BaseController {
         return subscriberService.findAll();
     }
 
-    @PostMapping ("/category")
+    @PostMapping("/category")
     public List<Product> getProductsOfSubscriber(@RequestBody SubscriberDTO subscriberDTO) {
         return subscriberService.getProductsOfSubscriber(subscriberDTO);
     }

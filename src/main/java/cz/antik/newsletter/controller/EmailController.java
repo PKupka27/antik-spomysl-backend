@@ -31,13 +31,13 @@ public class EmailController extends BaseController {
         return LocalDateTime.now().toString();
     }
 
-    @PostMapping ("/question")
+    @PostMapping("/question")
     public ResponseEntity<Void> sendQuestion(@RequestBody Question question) {
         emailService.sendQuestionEmail(question);
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping ("/reservation")
+    @PostMapping("/reservation")
     public ResponseEntity<Void> sendReservation(@RequestBody Reservation reservation) {
         emailService.sendReservationEmail(reservation);
         return ResponseEntity.ok().build();

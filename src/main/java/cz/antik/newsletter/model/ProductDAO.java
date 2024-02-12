@@ -45,7 +45,7 @@ public class ProductDAO {
 
     private List<String> subcategories = new ArrayList<>();
 
-//     commented because mazbe it overides value coming from api
+    //     commented because mazbe it overides value coming from api
     @CreatedDate
     @Field("dateCreated")
     private Instant dateCreated;

@@ -44,8 +44,6 @@ public class S3BucketStorageService {
     /**
      * Upload file into AWS S3
      *
-     * @param keyName
-     * @param file
      * @return String
      */
     public FileUploadResponse uploadFile(String keyName, MultipartFile file) {
@@ -83,8 +81,9 @@ public class S3BucketStorageService {
         // Get image writers
         Iterator<ImageWriter> imageWriters = ImageIO.getImageWritersByFormatName("jpg"); // Input your Format Name here
 
-        if (!imageWriters.hasNext())
+        if (!imageWriters.hasNext()) {
             throw new IllegalStateException("Writers Not Found!!");
+        }
 
         ImageWriter imageWriter = imageWriters.next();
         ImageOutputStream imageOutputStream = ImageIO.createImageOutputStream(outputStream);

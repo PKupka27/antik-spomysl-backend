@@ -4,5 +4,5 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 
 import cz.antik.newsletter.model.ReservationDAO;
 
-public interface ReservationRepository extends MongoRepository<ReservationDAO, String>  {
+public interface ReservationRepository extends MongoRepository<ReservationDAO, String> {
 }

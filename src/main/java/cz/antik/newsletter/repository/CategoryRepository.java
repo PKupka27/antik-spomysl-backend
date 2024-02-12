@@ -1,10 +1,11 @@
 package cz.antik.newsletter.repository;
 
-import cz.antik.newsletter.model.Category;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-import java.util.Optional;
 import java.util.List;
+import java.util.Optional;
+
+import cz.antik.newsletter.model.Category;
 
 public interface CategoryRepository extends MongoRepository<Category, String> {
 

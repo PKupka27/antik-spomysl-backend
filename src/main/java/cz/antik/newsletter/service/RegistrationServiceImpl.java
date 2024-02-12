@@ -3,8 +3,6 @@ package cz.antik.newsletter.service;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
-import cz.antik.newsletter.model.Product;
-import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.RegistrationDAO;
 import cz.antik.newsletter.repository.RegistrationRepository;

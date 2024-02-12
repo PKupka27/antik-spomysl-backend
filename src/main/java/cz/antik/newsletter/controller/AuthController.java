@@ -34,7 +34,7 @@ public class AuthController extends BaseController {
 
     @PostMapping("/refreshtoken")
     public ResponseEntity<?> refreshtoken(@Valid @RequestBody TokenRefreshRequest request) {
-       return authService.refreshtoken(request);
+        return authService.refreshtoken(request);
     }
 
     @PostMapping("/signup")

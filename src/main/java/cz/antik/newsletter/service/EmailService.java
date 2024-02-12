@@ -4,6 +4,7 @@ import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.SubscriberDTO;
+
 import jakarta.mail.MessagingException;
 
 public interface EmailService {

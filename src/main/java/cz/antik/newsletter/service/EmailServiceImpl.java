@@ -1,16 +1,5 @@
 package cz.antik.newsletter.service;
 
-import cz.antik.newsletter.exception.ApiException;
-import cz.antik.newsletter.model.Product;
-import cz.antik.newsletter.model.Question;
-import cz.antik.newsletter.model.Registration;
-import cz.antik.newsletter.model.Reservation;
-import cz.antik.newsletter.model.SubscriberDAO;
-import cz.antik.newsletter.model.SubscriberDTO;
-import cz.antik.newsletter.repository.SubscriberRepository;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.InternetAddress;
-import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,7 +13,26 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import static cz.antik.newsletter.configuration.Constants.*;
+import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.Question;
+import cz.antik.newsletter.model.Registration;
+import cz.antik.newsletter.model.Reservation;
+import cz.antik.newsletter.model.SubscriberDAO;
+import cz.antik.newsletter.model.SubscriberDTO;
+import cz.antik.newsletter.repository.SubscriberRepository;
+
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+
+import static cz.antik.newsletter.configuration.Constants.buttonStyling;
+import static cz.antik.newsletter.configuration.Constants.email;
+import static cz.antik.newsletter.configuration.Constants.email2;
+import static cz.antik.newsletter.configuration.Constants.endOfButton;
+import static cz.antik.newsletter.configuration.Constants.middleButton;
+import static cz.antik.newsletter.configuration.Constants.noNewProducts;
+import static cz.antik.newsletter.configuration.Constants.simpleProduct;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -51,7 +59,8 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.domain}")
     public String domain;
 
-    public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository, ReservationService reservationService) {
+    public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository,
+                            ReservationService reservationService) {
         this.emailSender = emailSender;
         this.productService = productService;
         this.subscriberRepository = subscriberRepository;
@@ -59,6 +68,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     public void sendQuestionEmail(Question question) {
+        logger.info(String.format("Question sent for product %s from %s", question.getProduct().getCustomId(), question.getEmail()));
         SimpleMailMessage questionMessage = new SimpleMailMessage();
         questionMessage.setFrom("noreply@baeldung.com");
         questionMessage.setTo(emailToSend);
@@ -73,6 +83,10 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendReservationEmail(Reservation reservation) {
+        logger.info(String.format("Reservation sent for products %s from %s",
+                                  reservation.getProducts().stream().map(product -> product.getCustomId()).collect(Collectors.joining(",")),
+                                  reservation.getEmail()));
+
         SimpleMailMessage questionMessage = new SimpleMailMessage();
         questionMessage.setFrom("noreply@baeldung.com");
         questionMessage.setTo(emailToSend);
@@ -114,20 +128,19 @@ public class EmailServiceImpl implements EmailService {
         registrationForCustomer.setTo(registration.getEmail());
         registrationForCustomer.setSubject("ANTIK - Půjčovna - Registrace");
         registrationForCustomer.setText("""
-                                     Registrace byla úspěšně zaslána administrátorovi na schválení.
-                                     Jakmile bude registracce schválena budeme vás informovat emailem
-                                     """);
+                                            Registrace byla úspěšně zaslána administrátorovi na schválení.
+                                            Jakmile bude registracce schválena budeme vás informovat emailem
+                                            """);
 
         emailSender.send(registrationForAdmin);
         emailSender.send(registrationForCustomer);
     }
 
     public void sendEmails() {
-
+        logger.info("Newsletter started");
         sendEmailsToReducedCategories();
 
         List<SubscriberDAO> allSubscribers = subscriberRepository.findAll();
-
         List<List<SubscriberDAO>> dividedLists = new ArrayList<>();
 
         for (int i = 0; i < allSubscribers.size(); i = i + 100) {
@@ -148,17 +161,20 @@ public class EmailServiceImpl implements EmailService {
             if (!nonFilteredAdresses.isEmpty()) {
                 try {
                     nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
+                    logger.info("Sending newsletter for " + nonFilteredAdresses);
                     emailSender.send(nonFilteredMessage);
                 } catch (MessagingException exception) {
                     exception.printStackTrace();
                 }
+            } else {
+                logger.info("Addresses are empty");
             }
         });
     }
 
     private void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
         List<Product> products = subscriberDAO.getSubscribedCategories().stream()
-                .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
+            .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
             .collect(Collectors.toList());
 
         MimeMessage filteredMessage = createMessage(products);
@@ -170,14 +186,14 @@ public class EmailServiceImpl implements EmailService {
 
     private void sendEmailsToReducedCategories() {
         subscriberRepository.findAll().stream()
-                .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
-                .forEach(subscriberDAO -> {
-                    try {
-                        sendCategorizedEmail(subscriberDAO);
-                    } catch (MessagingException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+            .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
+            .forEach(subscriberDAO -> {
+                try {
+                    sendCategorizedEmail(subscriberDAO);
+                } catch (MessagingException e) {
+                    throw new RuntimeException(e);
+                }
+            });
     }
 
     private MimeMessage createMessage(List<Product> products) {
@@ -212,6 +228,7 @@ public class EmailServiceImpl implements EmailService {
         return emailContent.toString();
     }
 
+    // TODO convert to better string building and better design
     @Override
     public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException {
         if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {

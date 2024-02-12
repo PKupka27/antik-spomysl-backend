@@ -21,23 +21,23 @@ import java.util.Optional;
 @EnableMongoRepositories("cz.antik.newsletter.repository")
 public class NewsletterApplication {
 
-	@Bean(name = "auditingDateTimeProvider")
-	public DateTimeProvider dateTimeProvider() {
-		return () -> Optional.of(OffsetDateTime.now());
-	}
+    @Bean(name = "auditingDateTimeProvider")
+    public DateTimeProvider dateTimeProvider() {
+        return () -> Optional.of(OffsetDateTime.now());
+    }
 
-	public static void main(String[] args) {
-		SpringApplication.run(NewsletterApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(NewsletterApplication.class, args);
+    }
 
-	@Bean
-	public RestTemplate restTemplate() {
-		return new RestTemplate();
-	}
+    @Bean
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
+    }
 
-	@Bean
-	public ModelMapper modelMaper() {
-		return new ModelMapper();
-	}
+    @Bean
+    public ModelMapper modelMaper() {
+        return new ModelMapper();
+    }
 
 }

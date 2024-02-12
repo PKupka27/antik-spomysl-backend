@@ -1,6 +1,8 @@
 package cz.antik.newsletter.service;
 
 import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +31,8 @@ import static java.lang.Long.parseLong;
 
 @Service
 public class ProductServiceImpl implements ProductService {
+
+    Logger logger = LoggerFactory.getLogger(ProductServiceImpl.class);
 
     ProductRepository productRepository;
 
@@ -66,11 +70,12 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Product findByCustomId(String customId) {
+        logger.info("Finding product by custom id " + customId);
         ProductDAO productDAO = productRepository.findByCustomId(customId);
         Product resultProduct = convertEntityToDTO(productDAO);
         if (!resultProduct.getCategories().isEmpty()) {
-        resultProduct.setSimilarproducts(productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(resultProduct.getCategories().get(0), 6).stream()
-                                             .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
+            resultProduct.setSimilarproducts(productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(resultProduct.getCategories().get(0), 6).stream()
+                                                 .map(productDAO1 -> convertEntityToDTO(productDAO1)).collect(Collectors.toList()));
         }
         return resultProduct;
     }
@@ -138,8 +143,9 @@ public class ProductServiceImpl implements ProductService {
 
             case "status":
                 return fromAdmin ? productRepository.findByStatusOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue), paging)
-                                 : productRepository.findByStatusAndPlacementNotInOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue), List.of(ProductPlacement.RENTAL),
-                                                                                   paging);
+                                 : productRepository.findByStatusAndPlacementNotInOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue),
+                                                                                                         List.of(ProductPlacement.RENTAL),
+                                                                                                         paging);
             default:
                 return fromAdmin ? productRepository.findByOrderByDateCreatedDesc(paging)
                                  : productRepository.findByStatusNotInAndPlacementNotInOrderByDateCreatedDesc(List.of(ProductStatus.DRAFT),

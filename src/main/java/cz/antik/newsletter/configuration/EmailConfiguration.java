@@ -8,7 +8,7 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 import java.util.Properties;
 
-@PropertySource(value={"classpath:application.yml"})
+@PropertySource(value = {"classpath:application.yml"})
 public class EmailConfiguration {
 
     @Value("${spring.mail.host}")

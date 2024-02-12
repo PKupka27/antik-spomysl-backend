@@ -31,7 +31,7 @@ public class SubscriberServiceImpl implements SubscriberService {
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
-        if(subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
+        if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
             SubscriberDAO subscriberDAO = new SubscriberDAO();
             subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
             subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
@@ -46,7 +46,7 @@ public class SubscriberServiceImpl implements SubscriberService {
     @Override
     public SubscriberDTO setCategories(String email, List<String> categories) {
         Optional<SubscriberDAO> subscriberDAO = subscriberRepository.findByEmail(email);
-        if(subscriberDAO.isPresent()) {
+        if (subscriberDAO.isPresent()) {
             subscriberDAO.get().setSubscribedCategories(categories);
             subscriberRepository.save(subscriberDAO.get());
         } else {
@@ -58,7 +58,7 @@ public class SubscriberServiceImpl implements SubscriberService {
     @Override
     public void deleteSubscriberByEmail(String email) {
         Optional<SubscriberDAO> subscriberDAO = subscriberRepository.findByEmail(email);
-        if(subscriberDAO.isPresent()) {
+        if (subscriberDAO.isPresent()) {
             subscriberRepository.delete(subscriberDAO.get());
         } else {
             throw new ApiException(HttpStatus.NOT_FOUND, "Subscriber with this email not found");

@@ -11,7 +11,7 @@ import cz.antik.newsletter.service.RegistrationService;
 
 @RestController
 @RequestMapping("/registration")
-public class RegistrationController extends BaseController{
+public class RegistrationController extends BaseController {
 
     private RegistrationService registrationService;
 
