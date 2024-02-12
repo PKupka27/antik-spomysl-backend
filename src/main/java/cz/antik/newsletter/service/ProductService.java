@@ -11,8 +11,6 @@ import java.util.Map;
 
 public interface ProductService {
 
-    List<Product> getNewProducts();
-
     List<Product> addNewProducts(List<Product> products);
 
     List<Product> findProductByCategory(String category);
@@ -27,8 +25,6 @@ public interface ProductService {
     List<Product> getSimilarProducts(String category);
     List<Product> getProductForNews();
     List<Product> getProductForNewsByCategory(String category);
-
-
     Product saveProduct(Product product);
 
     List<Product> saveProducts(List<Product> products);

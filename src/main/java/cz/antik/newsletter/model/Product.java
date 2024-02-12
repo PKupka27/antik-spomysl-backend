@@ -53,21 +53,11 @@ public class Product {
 
     private String additionalInfo;
 
-    private Boolean rotateImage;
-
-
-    public Product(String title, Double price, String linkToProduct, String productImageUrl, String category, String customId) {
-        this.title = title;
-        this.price = price;
-        this.linkToProduct = linkToProduct;
-        this.productImageUrl = productImageUrl;
-        this.category = category;
-        this.customId = customId;
+    public Product() {
     }
 
     public Product(String id, String title, Double price, Double priceEur, String linkToProduct, String productImageUrl, List<String> otherImagesUrl,
-                   String category,
-                   String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
+                   String category, String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
                    List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
                    String usernameUpdate,
                    List<Product> similarproducts, ProductPlacement placement, String additionalInfo) {
@@ -94,40 +84,6 @@ public class Product {
         this.similarproducts = similarproducts;
         this.placement = placement;
         this.additionalInfo = additionalInfo;
-    }
-
-    public Product(String id, String title, Double price, Double priceEur, String linkToProduct, String productImageUrl, List<String> otherImagesUrl,
-                   String category, String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
-                   List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
-                   String usernameUpdate,
-                   List<Product> similarproducts, ProductPlacement placement, String additionalInfo, Boolean rotateImage) {
-        this.id = id;
-        this.title = title;
-        this.price = price;
-        this.priceEur = priceEur;
-        this.linkToProduct = linkToProduct;
-        this.productImageUrl = productImageUrl;
-        this.otherImagesUrl = otherImagesUrl;
-        this.category = category;
-        this.customId = customId;
-        this.dimension = dimension;
-        this.description = description;
-        this.status = status;
-        this.usageStatus = usageStatus;
-        this.countryOfOrigin = countryOfOrigin;
-        this.categories = categories;
-        this.subcategories = subcategories;
-        this.dateCreated = dateCreated;
-        this.lastUpdated = lastUpdated;
-        this.usernameCreation = usernameCreation;
-        this.usernameUpdate = usernameUpdate;
-        this.similarproducts = similarproducts;
-        this.placement = placement;
-        this.additionalInfo = additionalInfo;
-        this.rotateImage = rotateImage;
-    }
-
-    public Product() {
     }
 
     public String getTitle() {
@@ -314,11 +270,4 @@ public class Product {
         this.priceEur = priceEur;
     }
 
-    public Boolean getRotateImage() {
-        return rotateImage;
-    }
-
-    public void setRotateImage(Boolean rotateImage) {
-        this.rotateImage = rotateImage;
-    }
 }

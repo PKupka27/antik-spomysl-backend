@@ -9,7 +9,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.antik.newsletter.model.Category;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
-import cz.antik.newsletter.model.ProductImportDTO;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 
@@ -109,30 +108,23 @@ public class ImportService {
     }
 
     public List<Product> importProducts() throws JsonProcessingException {
-//        updateProducts();
-//        return Collections.emptyList();
         AtomicInteger index = new AtomicInteger();
 
         productService.deleteAll();
-//        https://www.antik-spomysl.cz/kt-get-products.php?page=6
         List<String> urls = new ArrayList<>();
         for (int i = 6; i > 1; i--) {
             urls.add("https://www.antik-spomysl.cz/kt-get-products.php?page=" + i);
         }
         String fooResourceUrl
                 = "https://www.antik-spomysl.cz/kt-get-products.php";
-
-//        String fooResourceUrl1
-//                = "https://www.antik-spomysl.cz/kt-get-products.php?page=6";
         urls.add(fooResourceUrl);
-//        urls.add(fooResourceUrl1);
         HttpHeaders headers = new HttpHeaders();
         headers.add("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/54.0.2840.99 Safari/537.36");
         HttpEntity<String> entity = new HttpEntity<String>("parameters", headers);
 
 
         urls.forEach(s -> {
-            List<ProductImportDTO> products = new ArrayList<>();
+            List<Product> products = new ArrayList<>();
             ResponseEntity<String> rateResponse =
                     restTemplate.exchange(s,
                             HttpMethod.GET, entity, new ParameterizedTypeReference<String>() {
@@ -143,11 +135,11 @@ public class ImportService {
                     .replace("&#8211;", "-")
                     .replace("\\/", "/");
             ObjectMapper objectMapper = new ObjectMapper();
-            TypeReference<List<ProductImportDTO>> listType = new TypeReference<List<ProductImportDTO>>() {
+            TypeReference<List<Product>> listType = new TypeReference<List<Product>>() {
             };
 
             try {
-                List<ProductImportDTO> productsTemp = objectMapper.readValue(response, listType);
+                List<Product> productsTemp = objectMapper.readValue(response, listType);
                 products.addAll(productsTemp);
             } catch (JsonProcessingException e) {
                 e.printStackTrace();
@@ -162,14 +154,6 @@ public class ImportService {
 
                         productImportDTO.setUsernameCreation("import");
                         productImportDTO.setUsernameUpdate("import");
-
-                        String[] parts = productImportDTO.getDateCreatedFormat().split("\\.");
-
-                        Instant instant = LocalDateTime.parse("00:00 PM, " + parts[1] + "/" + parts[0] + "/" + parts[2],
-                                DateTimeFormatter.ofPattern("hh:mm a, M/d/uuuu", Locale.GERMANY))
-                                .atZone(ZoneId.of("Europe/Berlin")).toInstant();
-
-                        productImportDTO.setDateCreated(instant);
                         productImportDTO.setLastUpdated(Instant.now());
                         productImportDTO.setCategories(productImportDTO.getCategories().stream().map(vcategory -> {
                             String output = vcategory.substring(0, 1).toUpperCase() + vcategory.substring(1);
@@ -273,7 +257,7 @@ public class ImportService {
         return null;
     }
 
-    private Product convertEntityToDTO(ProductImportDTO productDAO) {
+    private Product convertEntityToDTO(Product productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
         return dto;
     }

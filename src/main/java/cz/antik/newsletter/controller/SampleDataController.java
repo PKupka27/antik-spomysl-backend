@@ -35,30 +35,13 @@ public class SampleDataController {
     @Autowired
     ProductRepository productRepository;
 
-    @GetMapping
-    public void createSampleData() {
-//        sampleDataService.createThousandsOfProducts();
-    }
-
     @GetMapping("/import")
     public List<Product> importData() throws JsonProcessingException {
-//        importService.importProducts();
-//        importService.updateProducts();
-//        sampleDataService.transferSubscribers();
         return Collections.emptyList();
     }
 
     @GetMapping("/play")
     public List<ProductDAO> importData1() throws JsonProcessingException {
-//        sampleDataService.test();
-//        List<ProductDAO> p = productRepository.findByCustomId("s36017");
-
-//        productRepository.deleteAll(p);
         return List.of();
     }
-
-//    @GetMapping("/download")
-//    public String test() throws IOException {
-//        return service.downloadImage("");
-//    }
 }

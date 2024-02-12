@@ -2,18 +2,6 @@ package cz.antik.newsletter.configuration;
 
 public class Constants {
 
-    public static String tutorial = """
-        <p>Zboží si lze u nás na stránkách rezervovat a osobně prohlédnout na naší prodejně nebo prodejním skladu a poté hned odvézt, případně vám, po předchozí dohodě, dopravu zajistíme my.
-                    
-        Rezervace platí po dobu 3 dnů, pak bude rezervace zrušena.
-                    
-        Dopravu na zboží přepravními společnostmi nezajišťujeme, ale je možné se na dopravě dohodnout přímo s námi.
-                    
-        Platba je možná pouze hotově na místě.
-                    
-        Lze platit i převodem na účet, ale pouze v momentě, kdy si zákazník produkt osobně prohlédne na prodejně či skladu.</p>
-        """;
-
     public static String buttonStyling = """
         <div style="width: 25%; margin: 30px; border: 1px darkolivegreen; color: black; background: #a6b1ac; cursor: pointer; padding: 20px; text-align: center;">
             <a href="
@@ -23,7 +11,7 @@ public class Constants {
 
     public static String endOfButton = "</h3></a>\n</div>";
 
-    public static String simpleProduct2 = """
+    public static String simpleProduct = """
         <div style="padding:20px 20px 20px 20px;float:left;
         margin:20px 20px 20px 20px;
         background-color:#ebebeb;

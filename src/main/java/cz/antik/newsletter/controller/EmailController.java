@@ -1,28 +1,19 @@
 package cz.antik.newsletter.controller;
 
-import cz.antik.newsletter.model.Product;
-import cz.antik.newsletter.model.ProductDAO;
-import cz.antik.newsletter.model.Question;
-import cz.antik.newsletter.model.Reservation;
-import cz.antik.newsletter.model.SubscriberDAO;
-import cz.antik.newsletter.model.SubscriberDTO;
-import cz.antik.newsletter.repository.ProductRepository;
-import cz.antik.newsletter.repository.SubscriberRepository;
-import cz.antik.newsletter.service.EmailService;
-import cz.antik.newsletter.service.ProductService;
-import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.stream.Collectors;
+
+import cz.antik.newsletter.model.Question;
+import cz.antik.newsletter.model.Reservation;
+import cz.antik.newsletter.service.EmailService;
+
+import jakarta.mail.MessagingException;
 
 @RestController
 public class EmailController extends BaseController {

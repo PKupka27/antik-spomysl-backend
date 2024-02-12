@@ -5,15 +5,11 @@ import org.springframework.data.annotation.Id;
 import java.util.List;
 
 public class Category {
-
     @Id
     private String id;
-
     private String parentId;
     private String title;
-
     private String className;
-
     private List<Category> subcategories;
 
     public Category(String title) {

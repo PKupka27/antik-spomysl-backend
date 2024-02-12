@@ -25,9 +25,7 @@ import jakarta.mail.MessagingException;
 public class SubscriberController extends BaseController {
 
     ProductService productService;
-
     EmailService emailService;
-
     SubscriberService subscriberService;
 
     public SubscriberController(ProductService productService, EmailService emailService, SubscriberService subscriberService) {

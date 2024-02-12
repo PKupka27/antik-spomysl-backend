@@ -18,6 +18,12 @@ public class SubscriberDAO {
         this.email = email;
     }
 
+    public SubscriberDAO(String id, String email, List<String> subscribedCategories) {
+        this.id = id;
+        this.email = email;
+        this.subscribedCategories = subscribedCategories;
+    }
+
     public SubscriberDAO() {
     }
 

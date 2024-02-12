@@ -1,7 +1,6 @@
 package cz.antik.newsletter.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,13 +11,13 @@ import cz.antik.newsletter.service.CategoryService;
 
 @RestController
 @RequestMapping("/categories")
-public class CategoryControrller extends BaseController {
+public class CategoryController extends BaseController {
 
     @Autowired
     CategoryService categoryService;
 
     @GetMapping
-    public List<Category> getAllCategoires() {
+    public List<Category> getAllCategories() {
         return categoryService.getAllCategories();
     }
 }

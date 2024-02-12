@@ -13,7 +13,6 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
@@ -198,7 +197,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private String getProduct(Product p) {
-        return String.format(simpleProduct2, domain, p.getCustomId(), p.getProductImageUrl(), p.getTitle());
+        return String.format(simpleProduct, domain, p.getCustomId(), p.getProductImageUrl(), p.getTitle());
     }
 
     private String getProducts(List<Product> products) {

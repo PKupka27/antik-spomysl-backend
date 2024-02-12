@@ -51,21 +51,6 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public List<Product> getNewProducts() {
-        return productRepository.findAll()
-            .stream()
-            .map(productDAO ->
-                     new Product(
-                         productDAO.getTitle(),
-                         productDAO.getPrice(),
-                         productDAO.getLinkToProduct(),
-                         productDAO.getProductImageUrl(),
-                         productDAO.getCategory(),
-                         productDAO.getCustomId()))
-            .collect(Collectors.toList());
-    }
-
-    @Override
     public List<Product> addNewProducts(List<Product> products) {
         List<ProductDAO> productDAOS = products.stream().map(product -> convertDTOtoEntity(product)).collect(Collectors.toList());
         productRepository.saveAll(productDAOS);
