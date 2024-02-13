@@ -20,7 +20,9 @@ public class S3BucketStorageController extends BaseController {
 
     @PostMapping("/file")
     public ResponseEntity<FileUploadResponse> uploadFile(@RequestParam("fileName") String fileName,
-                                                         @RequestParam("file") MultipartFile file) {
-        return new ResponseEntity<>(service.uploadFile(fileName, file), HttpStatus.OK);
+                                                         @RequestParam("file") MultipartFile file,
+                                                         @RequestParam("customId") String customId
+    ) {
+        return new ResponseEntity<>(service.uploadFile(fileName, file, customId), HttpStatus.OK);
     }
 }

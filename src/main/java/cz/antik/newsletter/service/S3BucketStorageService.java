@@ -46,7 +46,7 @@ public class S3BucketStorageService {
      *
      * @return String
      */
-    public FileUploadResponse uploadFile(String keyName, MultipartFile file) {
+    public FileUploadResponse uploadFile(String keyName, MultipartFile file, String customId) {
         try {
             // Rotate image based on EXIF orientation
             InputStream rotatedImage = ImageUtil.rotateImage(file);
@@ -55,8 +55,9 @@ public class S3BucketStorageService {
             ObjectMetadata metadata = new ObjectMetadata();
             metadata.setContentLength(size);
 
-            PutObjectResult putObjectResult = amazonS3Client.putObject(bucketName, keyName, img, metadata);
-            return new FileUploadResponse(keyName);
+            String fileName = customId + keyName;
+            PutObjectResult putObjectResult = amazonS3Client.putObject(bucketName, fileName, img, metadata);
+            return new FileUploadResponse(fileName);
         } catch (IOException ioe) {
             logger.error("IOException: " + ioe.getMessage());
         } catch (AmazonServiceException serviceException) {
