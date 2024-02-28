@@ -144,4 +144,11 @@ public class Constants {
         <p>Navštivte naši stránku <a href="http://www.antik-spomysl.cz">antik-spomysl.cz</a> pro zobrazení nových produktů v jiných kategoriích</p>";
         """;
 
+    public static String subscriptionConfirmationEmail = """
+        <div style="width: 100%; max-width: 400px; margin: 30px auto; border: 1px solid darkolivegreen; color: black; background-color: #a6b1ac; padding: 20px; text-align: center;">
+            <p>Prosíme potvrďte odběr kliknutím na tlačítko níže</p>
+            <a href="https://www.antik-spomysl.cz/subscription-confirm/%s" target="_blank" style="display: inline-block; background-color: darkolivegreen; color: white; text-decoration: none; padding: 10px 20px; border-radius: 5px; transition: background-color 0.3s ease;">Potvrdit odběr</a>
+        </div>
+        """;
+
 }

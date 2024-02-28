@@ -33,6 +33,7 @@ import static cz.antik.newsletter.configuration.Constants.endOfButton;
 import static cz.antik.newsletter.configuration.Constants.middleButton;
 import static cz.antik.newsletter.configuration.Constants.noNewProducts;
 import static cz.antik.newsletter.configuration.Constants.simpleProduct;
+import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -233,10 +234,7 @@ public class EmailServiceImpl implements EmailService {
     public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException {
         if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
 
-            String htmlContent = "<p> Prosíme potvrďte odběr kliknutím na tlačítko níže </p>";
-            htmlContent =
-                htmlContent + buildButton("Potvrdit odběr", "https://www.antik-spomysl.cz/subscription-confirm",
-                                          subscriberDTO.getEmail());
+            String htmlContent = String.format(subscriptionConfirmationEmail, subscriberDTO.getEmail());
 
             MimeMessage message = emailSender.createMimeMessage();
             message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));

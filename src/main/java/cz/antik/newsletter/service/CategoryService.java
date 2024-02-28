@@ -6,4 +6,8 @@ import cz.antik.newsletter.model.Category;
 
 public interface CategoryService {
     List<Category> getAllCategories();
+
+    Category createCategory(Category category);
+
+    Category updateCategory(Category category, String id);
 }
