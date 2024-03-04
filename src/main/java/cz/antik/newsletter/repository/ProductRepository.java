@@ -78,11 +78,12 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     @Query(sort = "{'dateCreated': 1}")
     Page<ProductDAO> findByStatusNotInAndPlacementNotInOrderByCustomIdDesc(List<ProductStatus> statuses, List<ProductPlacement> placements, Pageable pageable);
 
-    @Query("{'dateCreated': {'$gte': ?0, '$lt': ?1} }")
+    @Query("{'dateCreated': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}}")
     List<ProductDAO> findNewsProducts(Instant weekBefore, Instant now);
 
-    @Query("{'$and': [{'dateCreated': {'$gte': ?0, '$lt': ?1} }, {'categories': ?2 }]}")
+    @Query("{'$and': [{'dateCreated': {'$gte': ?0, '$lt': ?1}}, {'categories': ?2}, {'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}}]}")
     List<ProductDAO> findNewsProductsByCategory(Instant weekBefore, Instant now, String category);
+
 
     void deleteByCustomId(String customId);
 
