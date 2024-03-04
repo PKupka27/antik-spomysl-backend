@@ -259,4 +259,36 @@ public class ProductDAO {
     public void setAdditionalInfo(String additionalInfo) {
         this.additionalInfo = additionalInfo;
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+
+        ProductDAO that = (ProductDAO) o;
+
+        if (getId() != null ? !getId().equals(that.getId()) : that.getId() != null) {
+            return false;
+        }
+        if (getTitle() != null ? !getTitle().equals(that.getTitle()) : that.getTitle() != null) {
+            return false;
+        }
+        if (getCategory() != null ? !getCategory().equals(that.getCategory()) : that.getCategory() != null) {
+            return false;
+        }
+        return getCustomId() != null ? getCustomId().equals(that.getCustomId()) : that.getCustomId() == null;
+    }
+
+    @Override
+    public int hashCode() {
+        int result = getId() != null ? getId().hashCode() : 0;
+        result = 31 * result + (getTitle() != null ? getTitle().hashCode() : 0);
+        result = 31 * result + (getCategory() != null ? getCategory().hashCode() : 0);
+        result = 31 * result + (getCustomId() != null ? getCustomId().hashCode() : 0);
+        return result;
+    }
 }

@@ -83,9 +83,9 @@ public class ProductController extends BaseController {
         return productService.getNewestProducts();
     }
 
-    @GetMapping("/similar/{category}")
-    public List<Product> getSimilarProduct(@PathVariable String category) {
-        return productService.getSimilarProducts(category);
+    @GetMapping("/similar/{category}/{customId}")
+    public List<Product> getSimilarProduct(@PathVariable String category, @PathVariable String customId) {
+        return productService.getSimilarProducts(category,customId);
     }
 
 }

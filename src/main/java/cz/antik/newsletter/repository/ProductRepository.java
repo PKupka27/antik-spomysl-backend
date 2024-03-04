@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.repository.Query;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ProductPlacement;
@@ -17,6 +18,8 @@ import cz.antik.newsletter.model.ProductStatus;
 public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     List<ProductDAO> findByCategory(String category);
+
+    Set<ProductDAO> findByPlacement(ProductPlacement productPlacement);
 
     ProductDAO findByCustomId(String customId);
 
@@ -61,11 +64,11 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     List<ProductDAO> findFirst6ByOrderByDateCreatedDesc();
 
     @Aggregation(pipeline = {
-        "{'$match': {'categories': ?0 }}",
+        "{'$match': {'categories': ?0, 'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}, 'customId': {'$ne': ?2 }}}",
         "{'$sort': {'dateCreated':  -1}}",
         "{'$limit':  ?1}"
     })
-    List<ProductDAO> findFirst6ByCategoryOrderByDateCreatedDesc(String category, int limit);
+    List<ProductDAO> findFirst6ByCategoryOrderByDateCreatedDesc(String category, int limit,  String excludedProductId);
 
     Page<ProductDAO> findByOrderByDateCreatedDesc(Pageable pageable);
 

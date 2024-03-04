@@ -23,7 +23,7 @@ public interface ProductService {
 
     List<Product> getNewestProducts();
 
-    List<Product> getSimilarProducts(String category);
+    List<Product> getSimilarProducts(String category, String customId);
 
     List<Product> getProductForNews();
 

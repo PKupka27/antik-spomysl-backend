@@ -88,22 +88,32 @@ public class EmailServiceImpl implements EmailService {
                                   reservation.getProducts().stream().map(product -> product.getCustomId()).collect(Collectors.joining(",")),
                                   reservation.getEmail()));
 
-        SimpleMailMessage questionMessage = new SimpleMailMessage();
-        questionMessage.setFrom("noreply@baeldung.com");
-        questionMessage.setTo(emailToSend);
-        questionMessage.setSubject("ANTIK - SPOMYŠL - rezervace");
-        questionMessage.setText("Jméno: " + reservation.getName()
-                                + "\nPříjmení: " + reservation.getSurname()
-                                + "\nEmail: " + reservation.getEmail()
-                                + "\nTelefon: " + reservation.getPhone()
-                                + "\nZpráva: " + reservation.getMessage()
-                                + "\nProdukt: " + reservation.getProducts()
-                                    .stream()
-                                    .map(product -> product.getTitle() + " " + product.getCustomId())
-                                    .collect(Collectors.joining(","))
-        );
-        reservationService.saveReservation(reservation);
-        emailSender.send(questionMessage);
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+
+            String htmlContent = "Jméno: " + reservation.getName()
+                                 + "<br>Příjmení: " + reservation.getSurname()
+                                 + "<br>Email: " + reservation.getEmail()
+                                 + "<br>Telefon: " + reservation.getPhone()
+                                 + "<br>Zpráva: " + reservation.getMessage()
+                                 + "<br>Produkt: " + reservation.getProducts()
+                                     .stream()
+                                     .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " " + product.getCustomId() + "</a>")
+                                     .collect(Collectors.joining(","));
+
+            message.setContent(htmlContent, "text/html; charset=utf-8");
+
+            message.setSubject("ANTIK - SPOMYŠL - rezervace");
+
+            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
+            emailSender.send(message);
+
+            reservationService.saveReservation(reservation);
+
+        } catch (MessagingException e) {
+            logger.info("Error when sending reservation for products to admin");
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+        }
     }
 
     @Override
@@ -229,7 +239,6 @@ public class EmailServiceImpl implements EmailService {
         return emailContent.toString();
     }
 
-    // TODO convert to better string building and better design
     @Override
     public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException {
         if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
@@ -250,19 +259,6 @@ public class EmailServiceImpl implements EmailService {
         } else {
             throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
         }
-    }
-
-    private String buildButton(String title, String url, String email) {
-        StringBuilder button = new StringBuilder(buttonStyling);
-        button.append(url);
-        if (Objects.nonNull(email)) {
-            button.append("/");
-            button.append(email);
-        }
-        button.append(middleButton);
-        button.append(title);
-        button.append(endOfButton);
-        return button.toString();
     }
 
 }

@@ -47,8 +47,6 @@ public class Product {
 
     private String usernameUpdate;
 
-    private List<Product> similarproducts;
-
     private ProductPlacement placement;
 
     private String additionalInfo;
@@ -59,8 +57,7 @@ public class Product {
     public Product(String id, String title, Double price, Double priceEur, String linkToProduct, String productImageUrl, List<String> otherImagesUrl,
                    String category, String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
                    List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
-                   String usernameUpdate,
-                   List<Product> similarproducts, ProductPlacement placement, String additionalInfo) {
+                   String usernameUpdate, ProductPlacement placement, String additionalInfo) {
         this.id = id;
         this.title = title;
         this.price = price;
@@ -81,7 +78,6 @@ public class Product {
         this.lastUpdated = lastUpdated;
         this.usernameCreation = usernameCreation;
         this.usernameUpdate = usernameUpdate;
-        this.similarproducts = similarproducts;
         this.placement = placement;
         this.additionalInfo = additionalInfo;
     }
@@ -236,14 +232,6 @@ public class Product {
 
     public void setUsernameUpdate(String usernameUpdate) {
         this.usernameUpdate = usernameUpdate;
-    }
-
-    public List<Product> getSimilarproducts() {
-        return similarproducts;
-    }
-
-    public void setSimilarproducts(List<Product> similarproducts) {
-        this.similarproducts = similarproducts;
     }
 
     public ProductPlacement getPlacement() {
