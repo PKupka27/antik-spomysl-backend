@@ -26,11 +26,8 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 
-import static cz.antik.newsletter.configuration.Constants.buttonStyling;
 import static cz.antik.newsletter.configuration.Constants.email;
 import static cz.antik.newsletter.configuration.Constants.email2;
-import static cz.antik.newsletter.configuration.Constants.endOfButton;
-import static cz.antik.newsletter.configuration.Constants.middleButton;
 import static cz.antik.newsletter.configuration.Constants.noNewProducts;
 import static cz.antik.newsletter.configuration.Constants.simpleProduct;
 import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail;
@@ -69,17 +66,32 @@ public class EmailServiceImpl implements EmailService {
     }
 
     public void sendQuestionEmail(Question question) {
-        logger.info(String.format("Question sent for product %s from %s", question.getProduct().getCustomId(), question.getEmail()));
-        SimpleMailMessage questionMessage = new SimpleMailMessage();
-        questionMessage.setFrom("noreply@baeldung.com");
-        questionMessage.setTo(emailToSend);
-        questionMessage.setSubject("ANTIK - SPOMYŠL - vzkaz");
-        questionMessage.setText("Jméno: " + question.getName()
-                                + "\nEmail: " + question.getEmail()
-                                + "\nTelefon: " + question.getPhone()
-                                + "\nZpráva: " + question.getMessage()
-                                + "\nProdukt: " + question.getProduct().getTitle() + " " + question.getProduct().getCustomId());
-        emailSender.send(questionMessage);
+        try {
+            logger.info(String.format("Question sent for product %s from %s", question.getProduct().getCustomId(), question.getEmail()));
+
+            MimeMessage message = emailSender.createMimeMessage();
+
+            String htmlContent = "Jméno: " + question.getName()
+                                 + "<br>Email: " + question.getEmail()
+                                 + "<br>Telefon: " + question.getPhone()
+                                 + "<br>Zpráva: " + question.getMessage()
+                                 + "<br>Produkt: "
+                                 + "<br><a href=\"" + this.domain
+                                 + question.getProduct().getCustomId() + "\" >"
+                                 + question.getProduct().getTitle() + " "
+                                 + question.getProduct().getCustomId() + "</a>";
+
+            message.setContent(htmlContent, "text/html; charset=utf-8");
+
+            message.setSubject("ANTIK - SPOMYŠL - vzkaz");
+
+            message.setRecipients(MimeMessage.RecipientType.TO, emailToSend);
+            emailSender.send(message);
+
+        } catch (MessagingException e) {
+            logger.info("Error when sending reservation for products to admin");
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+        }
     }
 
     @Override
@@ -98,7 +110,8 @@ public class EmailServiceImpl implements EmailService {
                                  + "<br>Zpráva: " + reservation.getMessage()
                                  + "<br>Produkt: " + reservation.getProducts()
                                      .stream()
-                                     .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " " + product.getCustomId() + "</a>")
+                                     .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " "
+                                                     + product.getCustomId() + "</a>")
                                      .collect(Collectors.joining(","));
 
             message.setContent(htmlContent, "text/html; charset=utf-8");
