@@ -26,8 +26,8 @@ public class EmailController extends BaseController {
     }
 
     @GetMapping("/email")
-    public String sendEmail() throws MessagingException {
-        emailService.sendEmails();
+    public String sendEmail() {
+        emailService.sendSoldProductsEmail();
         return LocalDateTime.now().toString();
     }
 

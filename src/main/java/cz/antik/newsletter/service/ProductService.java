@@ -27,6 +27,8 @@ public interface ProductService {
 
     List<Product> getProductForNews();
 
+    List<Product> getSoldProductsForLastWeek();
+
     List<Product> getProductForNewsByCategory(String category);
 
     Product saveProduct(Product product);

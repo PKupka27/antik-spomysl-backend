@@ -197,6 +197,12 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public List<Product> getSoldProductsForLastWeek() {
+        return productRepository.findSoldProductsForLastWeek(Instant.now().minus(7L, ChronoUnit.DAYS), Instant.now()).stream()
+            .map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+    }
+
+    @Override
     public List<Product> getProductForNewsByCategory(String category) {
         return productRepository.findNewsProductsByCategory(Instant.now().minus(7L, ChronoUnit.DAYS), Instant.now(), category).stream()
             .map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());

@@ -81,6 +81,9 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     @Query("{'dateCreated': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}}")
     List<ProductDAO> findNewsProducts(Instant weekBefore, Instant now);
 
+    @Query("{'lastUpdated': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['SOLD']}}")
+    List<ProductDAO> findSoldProductsForLastWeek(Instant weekBefore, Instant now);
+
     @Query("{'$and': [{'dateCreated': {'$gte': ?0, '$lt': ?1}}, {'categories': ?2}, {'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}}]}")
     List<ProductDAO> findNewsProductsByCategory(Instant weekBefore, Instant now, String category);
 

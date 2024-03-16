@@ -2,15 +2,6 @@ package cz.antik.newsletter.configuration;
 
 public class Constants {
 
-    public static String buttonStyling = """
-        <div style="width: 25%; margin: 30px; border: 1px darkolivegreen; color: black; background: #a6b1ac; cursor: pointer; padding: 20px; text-align: center;">
-            <a href="
-        """;
-
-    public static String middleButton = "\" target=\"_blank\"><h3>";
-
-    public static String endOfButton = "</h3></a>\n</div>";
-
     public static String simpleProduct = """
         <div style="padding:20px 20px 20px 20px;float:left;
         margin:20px 20px 20px 20px;
@@ -19,6 +10,19 @@ public class Constants {
         <a href="%s%s" target="_blank" style="text-decoration: none; color: #333;">
             <img src="%s" alt="alternatetext" width="150" height="150" style="border-radius: 8px;">
             <h3 style="max-width:150px;height:40px">%s</h3>
+        </a>
+        </div>
+        """;
+
+    public static String simpleProductWithPrice = """
+        <div style="padding:20px 20px 20px 20px;float:left;
+        margin:20px 20px 20px 20px;
+        background-color:#ebebeb;
+        color:grey;text-align:center">
+        <a href="%s%s" target="_blank" style="text-decoration: none; color: #333;">
+            <img src="%s" alt="alternatetext" width="150" height="150" style="border-radius: 8px;">
+            <h3 style="max-width:150px;height:40px">%s</h3>
+            <h3 style="max-width:150px;height:40px">%s Kč</h3>
         </a>
         </div>
         """;
@@ -150,5 +154,22 @@ public class Constants {
             <a href="https://www.antik-spomysl.cz/subscription-confirm/%s" target="_blank" style="display: inline-block; background-color: darkolivegreen; color: white; text-decoration: none; padding: 10px 20px; border-radius: 5px; transition: background-color 0.3s ease;">Potvrdit odběr</a>
         </div>
         """;
+
+    public static String emailWithoutButtons = """
+        <div id=":nt" style="font-family: Inter, sans-serif ;
+         text-decoration: none ;
+          margin: 0 auto ;
+          ">
+            <div style="background-color: #f2f2f2 ;
+             text-align: center ;
+              padding: 20px ;
+              ">
+                <h1 style="color: #333 ;
+                ">Prodané produkty za minulý týden</h1>
+            </div>
+            <div style="display:flex">
+                    <div>
+                        <div style="padding:20px 20px 20px 20px">
+               """;
 
 }

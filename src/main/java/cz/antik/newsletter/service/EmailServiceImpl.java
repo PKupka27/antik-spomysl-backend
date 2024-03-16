@@ -28,12 +28,21 @@ import jakarta.mail.internet.MimeMessage;
 
 import static cz.antik.newsletter.configuration.Constants.email;
 import static cz.antik.newsletter.configuration.Constants.email2;
+import static cz.antik.newsletter.configuration.Constants.emailWithoutButtons;
 import static cz.antik.newsletter.configuration.Constants.noNewProducts;
 import static cz.antik.newsletter.configuration.Constants.simpleProduct;
+import static cz.antik.newsletter.configuration.Constants.simpleProductWithPrice;
 import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail;
 
 @Service
 public class EmailServiceImpl implements EmailService {
+
+    private static String NEWSLETTER_TITLE = "Antik Spomyšl Novinky";
+    private static String CONTENT_TYPE = "text/html; charset=utf-8";
+    private static String RESERVATION_SUBJECT = "ANTIK - SPOMYŠL - rezervace";
+    private static String SOLD_PROUCTS_EMAIL_SUBJECT = "Prodané produkty za minulý týden";
+    private static String SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT = "Potvrzení odběru novinek";
+
 
     Logger logger = LoggerFactory.getLogger(EmailServiceImpl.class);
 
@@ -81,7 +90,7 @@ public class EmailServiceImpl implements EmailService {
                                  + question.getProduct().getTitle() + " "
                                  + question.getProduct().getCustomId() + "</a>";
 
-            message.setContent(htmlContent, "text/html; charset=utf-8");
+            message.setContent(htmlContent, CONTENT_TYPE);
 
             message.setSubject("ANTIK - SPOMYŠL - vzkaz");
 
@@ -114,9 +123,9 @@ public class EmailServiceImpl implements EmailService {
                                                      + product.getCustomId() + "</a>")
                                      .collect(Collectors.joining(","));
 
-            message.setContent(htmlContent, "text/html; charset=utf-8");
+            message.setContent(htmlContent, CONTENT_TYPE);
 
-            message.setSubject("ANTIK - SPOMYŠL - rezervace");
+            message.setSubject(RESERVATION_SUBJECT);
 
             message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
             emailSender.send(message);
@@ -160,6 +169,20 @@ public class EmailServiceImpl implements EmailService {
         emailSender.send(registrationForCustomer);
     }
 
+    @Override
+    public void sendSoldProductsEmail() {
+        MimeMessage nonFilteredMessage = createMessage(productService.getSoldProductsForLastWeek(), SOLD_PROUCTS_EMAIL_SUBJECT, false, true);
+        try {
+            nonFilteredMessage.setRecipients(MimeMessage.RecipientType.TO, emailToSend);
+        } catch (MessagingException e) {
+            logger.info("Error when sending sold products email");
+            logger.info(e.getMessage());
+        }
+        logger.info("Sending sold products email");
+        emailSender.send(nonFilteredMessage);
+
+    }
+
     public void sendEmails() {
         logger.info("Newsletter started");
         sendEmailsToReducedCategories();
@@ -180,7 +203,7 @@ public class EmailServiceImpl implements EmailService {
                 .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
                 .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
-            MimeMessage nonFilteredMessage = createMessage(productService.getProductForNews());
+            MimeMessage nonFilteredMessage = createMessage(productService.getProductForNews(), NEWSLETTER_TITLE, true, false);
 
             if (!nonFilteredAdresses.isEmpty()) {
                 try {
@@ -201,7 +224,7 @@ public class EmailServiceImpl implements EmailService {
             .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
             .collect(Collectors.toList());
 
-        MimeMessage filteredMessage = createMessage(products);
+        MimeMessage filteredMessage = createMessage(products, NEWSLETTER_TITLE, true, false);
 
         filteredMessage.setRecipients(MimeMessage.RecipientType.TO, subscriberDAO.getEmail());
 
@@ -220,15 +243,15 @@ public class EmailServiceImpl implements EmailService {
             });
     }
 
-    private MimeMessage createMessage(List<Product> products) {
+    private MimeMessage createMessage(List<Product> products, String subject, boolean withButtons, boolean withPrice) {
         try {
             MimeMessage message = emailSender.createMimeMessage();
 
-            message.setSubject("Antik Spomyšl Novinky");
+            message.setSubject(subject);
 
-            String htmlContent = getEmail(products);
+            String htmlContent = getProductsEmail(products, withButtons, withPrice);
 
-            message.setContent(htmlContent, "text/html; charset=utf-8");
+            message.setContent(htmlContent, CONTENT_TYPE);
             return message;
         } catch (Exception e) {
             logger.error(e.getMessage());
@@ -236,17 +259,17 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-    private String getProduct(Product p) {
-        return String.format(simpleProduct, domain, p.getCustomId(), p.getProductImageUrl(), p.getTitle());
+    private String getProduct(Product p, boolean withPrice) {
+        return String.format(withPrice ? simpleProductWithPrice : simpleProduct, domain, p.getCustomId(), p.getProductImageUrl(), p.getTitle(), withPrice ? p.getPrice() : null);
     }
 
-    private String getProducts(List<Product> products) {
-        return products.stream().map(product -> getProduct(product)).collect(Collectors.joining(""));
+    private String getProducts(List<Product> products, boolean withPrice) {
+        return products.stream().map(product -> getProduct(product, withPrice)).collect(Collectors.joining(""));
     }
 
-    private String getEmail(List<Product> products) {
-        StringBuilder emailContent = new StringBuilder(email);
-        emailContent.append(!products.isEmpty() ? getProducts(products) : noNewProducts);
+    private String getProductsEmail(List<Product> products, boolean withButtons, boolean withPrice) {
+        StringBuilder emailContent = new StringBuilder(withButtons ? email : emailWithoutButtons);
+        emailContent.append(!products.isEmpty() ? getProducts(products, withPrice) : noNewProducts);
         emailContent.append(email2);
 
         return emailContent.toString();
@@ -259,11 +282,11 @@ public class EmailServiceImpl implements EmailService {
             String htmlContent = String.format(subscriptionConfirmationEmail, subscriberDTO.getEmail());
 
             MimeMessage message = emailSender.createMimeMessage();
-            message.setFrom(new InternetAddress("obchod@antik-spomysl.cz"));
+            message.setFrom(new InternetAddress(emailToSend));
 
-            message.setSubject("Potvrzení odběru novinek");
+            message.setSubject(SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT);
 
-            message.setContent(htmlContent.toString(), "text/html; charset=utf-8");
+            message.setContent(htmlContent.toString(), CONTENT_TYPE);
 
             message.setRecipients(MimeMessage.RecipientType.TO, subscriberDTO.getEmail());
 

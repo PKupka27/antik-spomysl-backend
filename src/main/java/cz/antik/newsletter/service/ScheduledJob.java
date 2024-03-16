@@ -15,4 +15,9 @@ public class ScheduledJob {
     public void scheduleTaskUsingCronExpression() throws MessagingException {
         emailService.sendEmails();
     }
+
+    @Scheduled(cron = "0 0 8 * * FRI")
+    public void scheduleSendSoldProducts() {
+        emailService.sendSoldProductsEmail();
+    }
 }

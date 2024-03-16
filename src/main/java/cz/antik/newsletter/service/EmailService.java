@@ -16,5 +16,7 @@ public interface EmailService {
 
     void sendRegistrationEmail(Registration registration);
 
+    void sendSoldProductsEmail();
+
     SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException;
 }
