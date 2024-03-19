@@ -26,6 +26,7 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 
+import cz.antik.newsletter.model.CompressFileResult;
 import cz.antik.newsletter.model.FileUploadResponse;
 
 @Service
@@ -39,8 +40,6 @@ public class S3BucketStorageService {
     @Value("${application.bucket.name}")
     private String bucketName;
 
-    private int size = 0;
-
     /**
      * Upload file into AWS S3
      *
@@ -50,10 +49,12 @@ public class S3BucketStorageService {
         try {
             // Rotate image based on EXIF orientation
             InputStream rotatedImage = ImageUtil.rotateImage(file);
-            InputStream img = compressImage(rotatedImage);
+
+            CompressFileResult compressFileResult = compressImage(rotatedImage);
+            InputStream img = compressFileResult.getResult();
 
             ObjectMetadata metadata = new ObjectMetadata();
-            metadata.setContentLength(size);
+            metadata.setContentLength(compressFileResult.getSizeOfFile());
 
             String fileName = customId + keyName;
             PutObjectResult putObjectResult = amazonS3Client.putObject(bucketName, fileName, img, metadata);
@@ -70,7 +71,7 @@ public class S3BucketStorageService {
         return new FileUploadResponse(keyName);
     }
 
-    private InputStream compressImage(InputStream inputStream) throws IOException {
+    private CompressFileResult compressImage(InputStream inputStream) throws IOException {
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 
@@ -100,7 +101,6 @@ public class S3BucketStorageService {
         imageWriter.write(null, new IIOImage(bufferedImage, null, null), imageWriteParam);
 
         InputStream is = new ByteArrayInputStream(outputStream.toByteArray());
-        size = outputStream.size();
 
         // close all streams
         inputStream.close();
@@ -108,7 +108,7 @@ public class S3BucketStorageService {
         imageOutputStream.close();
         imageWriter.dispose();
 
-        return is;
+        return new CompressFileResult(is, outputStream.size());
     }
 
 }
