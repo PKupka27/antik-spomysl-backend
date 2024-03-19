@@ -46,6 +46,10 @@ public class S3BucketStorageService {
      * @return String
      */
     public FileUploadResponse uploadFile(String keyName, MultipartFile file, String customId) {
+        System.gc();
+        logger.info("Total:" + Runtime.getRuntime().totalMemory());
+        logger.info("Max mmemory" + Runtime.getRuntime().maxMemory());
+        logger.info("Free memory" + Runtime.getRuntime().freeMemory());
         try {
             // Rotate image based on EXIF orientation
             InputStream rotatedImage = ImageUtil.rotateImage(file);
