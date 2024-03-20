@@ -60,9 +60,15 @@ public class S3BucketStorageService {
             ObjectMetadata metadata = new ObjectMetadata();
             metadata.setContentLength(compressFileResult.getSizeOfFile());
 
+            logger.info("Size of picture: " + metadata.getContentLength());
+
             String fileName = customId + keyName;
             PutObjectResult putObjectResult = amazonS3Client.putObject(bucketName, fileName, img, metadata);
             return new FileUploadResponse(fileName);
+        } catch (OutOfMemoryError ioe) {
+            logger.error("OutOfMemoryError: " + ioe.getMessage());
+            Runtime.getRuntime().gc();
+            this.uploadFile(keyName, file, customId);
         } catch (IOException ioe) {
             logger.error("IOException: " + ioe.getMessage());
         } catch (AmazonServiceException serviceException) {
