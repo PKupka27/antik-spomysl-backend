@@ -3,6 +3,7 @@ package cz.antik.newsletter.model;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.DBRef;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class Category {
@@ -13,7 +14,7 @@ public class Category {
     private String className;
 
     @DBRef
-    private List<Category> subcategories;
+    private List<Category> subcategories = new ArrayList<>();
 
     public Category(String title) {
         this.title = title;

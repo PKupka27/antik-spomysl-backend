@@ -30,7 +30,20 @@ public class CateogryServiceImpl implements CategoryService {
 
     @Override
     public Category createCategory(Category category) {
-        return null;
+        Optional<Category> parentCat = categoryRepository.findById(category.getParentId());
+        if (parentCat.isPresent()) {
+            Category newCat = new Category();
+            newCat.setTitle(category.getTitle());
+            newCat.setParentId(category.getParentId());
+            newCat = categoryRepository.save(newCat);
+
+            parentCat.get().getSubcategories().add(newCat);
+            categoryRepository.save(parentCat.get());
+            return newCat;
+        } else {
+            logger.info("Category with id: %s does not exist", category.getParentId());
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("Category with id: %s does not exist", category.getParentId()));
+        }
     }
 
     @Override
@@ -39,19 +52,17 @@ public class CateogryServiceImpl implements CategoryService {
     }
 
     @Override
-    public Category addNewSubcategory(String parentId, Category newSubcategory) {
-        Optional<Category> parentCat = categoryRepository.findById(parentId);
-        if (parentCat.isPresent()) {
-            Category newCat = new Category();
-            newCat.setTitle(newSubcategory.getTitle());
-            newCat.setParentId(parentCat.get().getId());
-
-            parentCat.get().getSubcategories().add(newCat);
-            categoryRepository.save(parentCat.get());
-            return categoryRepository.save(newCat);
+    public void deleteById(String id) {
+        Optional<Category> categoryToDelete = categoryRepository.findById(id);
+        if(categoryToDelete.isPresent()) {
+            Optional<Category> mainCategory = categoryRepository.findById(categoryToDelete.get().getParentId());
+            mainCategory.get().getSubcategories().removeIf(category -> category.getId().equals(categoryToDelete.get().getId()));
+            categoryRepository.save(mainCategory.get());
+            categoryRepository.deleteById(id);
         } else {
-            logger.info("Category with id: %s does not exist", parentId);
-            throw new ApiException(HttpStatus.NOT_FOUND, String.format("Category with id: %s does not exist", parentId));
+            logger.info("Category with id: %s does not exist", id);
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("Category with id: %s does not exist", id));
         }
+
     }
 }
