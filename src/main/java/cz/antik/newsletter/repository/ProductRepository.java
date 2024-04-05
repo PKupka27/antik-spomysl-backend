@@ -57,6 +57,8 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     Page<ProductDAO> findByStatusOrderByDateCreatedDesc(ProductStatus status, Pageable pageable);
 
+    Page<ProductDAO> findByUsernameCreationOrUsernameUpdateOrderByDateCreatedDesc(String usernameCreation, String usernameUpdate, Pageable pageable);
+
     Page<ProductDAO> findByStatusAndPlacementNotIn(ProductStatus status, List<ProductPlacement> placement, Pageable pageable);
 
     Page<ProductDAO> findByStatusAndPlacementNotInOrderByDateCreatedDesc(ProductStatus status, List<ProductPlacement> placement, Pageable pageable);

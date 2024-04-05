@@ -138,6 +138,8 @@ public class ProductServiceImpl implements ProductService {
                                  : productRepository.findByStatusAndPlacementNotInOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue),
                                                                                                          List.of(ProductPlacement.RENTAL),
                                                                                                          paging);
+            case "person":
+                return productRepository.findByUsernameCreationOrUsernameUpdateOrderByDateCreatedDesc(searchedValue,searchedValue, paging);
             default:
                 return fromAdmin ? productRepository.findByOrderByDateCreatedDesc(paging)
                                  : productRepository.findByStatusNotInAndPlacementNotInOrderByDateCreatedDesc(List.of(ProductStatus.DRAFT),
