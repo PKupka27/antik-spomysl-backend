@@ -36,4 +36,9 @@ public class CategoryController extends BaseController {
         return this.categoryService.createCategory(category);
     }
 
+    @PostMapping("/{parentId}")
+    public Category addNewCategory(@PathVariable String parentId, @RequestBody Category newCategory) {
+        return this.categoryService.addNewSubcategory(parentId, newCategory);
+    }
+
 }

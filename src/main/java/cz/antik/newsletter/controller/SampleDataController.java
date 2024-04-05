@@ -46,7 +46,20 @@ public class SampleDataController {
 
     @GetMapping("/play")
     public List<ProductDAO> importData1() throws JsonProcessingException {
-//        Category cat = categoryRepository.findByTitle("vázy").get(0);
+//        Category cat = categoryRepository.findByTitle("Porcelán, keramika, sklo").get(0);
+//
+//        // New category
+//        Category newCat = new Category();
+//        newCat.setTitle("Poháry");
+//        newCat.setParentId(cat.getId());
+//
+//        cat.getSubcategories().add(newCat);
+//        categoryRepository.save(newCat);
+//        categoryRepository.save(cat);
+
+        // Change of title
+//        Category cat = categoryRepository.findByTitle("Porcelán, keramika, sklo").get(0);
+
 //
 //        cat.setTitle("vázy, žardiniéry");
 //

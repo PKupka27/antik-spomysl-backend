@@ -10,4 +10,6 @@ public interface CategoryService {
     Category createCategory(Category category);
 
     Category updateCategory(Category category, String id);
+
+    Category addNewSubcategory(String parentId, Category subcategory);
 }
