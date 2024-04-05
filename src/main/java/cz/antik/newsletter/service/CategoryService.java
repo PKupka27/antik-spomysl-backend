@@ -11,5 +11,5 @@ public interface CategoryService {
 
     Category updateCategory(Category category, String id);
 
-    Category addNewSubcategory(String parentId, Category subcategory);
+    void deleteById(String id);
 }
