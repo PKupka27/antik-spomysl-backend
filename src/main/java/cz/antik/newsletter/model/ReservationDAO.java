@@ -1,5 +1,9 @@
 package cz.antik.newsletter.model;
 
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.mongodb.core.mapping.Field;
+
+import java.time.Instant;
 import java.util.List;
 
 public class ReservationDAO {
@@ -17,10 +21,24 @@ public class ReservationDAO {
 
     private ReservationStatus status;
 
+    @CreatedDate
+    @Field("dateCreated")
+    private Instant dateCreated;
+
+    @CreatedDate
+    @Field("dateConfirmed")
+    private Instant dateConfirmed;
+
+    @Field("endOfReservation")
+    private Instant endOfReservation;
+
     public ReservationDAO() {
     }
 
-    public ReservationDAO(String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid) {
+
+    public ReservationDAO(String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid,
+                          ReservationStatus status,
+                          Instant dateCreated, Instant dateConfirmed, Instant endOfReservation) {
         this.name = name;
         this.surname = surname;
         this.email = email;
@@ -28,6 +46,10 @@ public class ReservationDAO {
         this.message = message;
         this.products = products;
         this.paid = paid;
+        this.status = status;
+        this.dateCreated = dateCreated;
+        this.dateConfirmed = dateConfirmed;
+        this.endOfReservation = endOfReservation;
     }
 
     public String getName() {
@@ -84,5 +106,37 @@ public class ReservationDAO {
 
     public void setPaid(Boolean paid) {
         this.paid = paid;
+    }
+
+    public ReservationStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ReservationStatus status) {
+        this.status = status;
+    }
+
+    public Instant getDateCreated() {
+        return dateCreated;
+    }
+
+    public void setDateCreated(Instant dateCreated) {
+        this.dateCreated = dateCreated;
+    }
+
+    public Instant getDateConfirmed() {
+        return dateConfirmed;
+    }
+
+    public void setDateConfirmed(Instant dateConfirmed) {
+        this.dateConfirmed = dateConfirmed;
+    }
+
+    public Instant getEndOfReservation() {
+        return endOfReservation;
+    }
+
+    public void setEndOfReservation(Instant endOfReservation) {
+        this.endOfReservation = endOfReservation;
     }
 }

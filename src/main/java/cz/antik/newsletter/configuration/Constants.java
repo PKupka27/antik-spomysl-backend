@@ -149,27 +149,159 @@ public class Constants {
         """;
 
     public static String subscriptionConfirmationEmail = """
-        <div style="width: 100%; max-width: 400px; margin: 30px auto; border: 1px solid darkolivegreen; color: black; background-color: #a6b1ac; padding: 20px; text-align: center;">
-            <p>Prosíme potvrďte odběr kliknutím na tlačítko níže</p>
-            <a href="https://www.antik-spomysl.cz/subscription-confirm/%s" target="_blank" style="display: inline-block; background-color: darkolivegreen; color: white; text-decoration: none; padding: 10px 20px; border-radius: 5px; transition: background-color 0.3s ease;">Potvrdit odběr</a>
-        </div>
-        """;
+         <div style="width: 100%; max-width: 400px; margin: 30px auto; border: 1px solid darkolivegreen; color: black; background-color: #a6b1ac; padding: 20px; text-align: center;">
+         <p>Prosíme potvrďte odběr kliknutím na tlačítko níže</p>
+        <a href="https://www.antik-spomysl.cz/subscription-confirm/""";
+    public static String subscriptionConfirmationEmail2 = """
+         " target="_blank" style=\"display: inline-block; background-color: darkolivegreen; color: white; text-decoration: none; padding: 10px 20px; border-radius: 5px; transition: background-color 0.3s ease;\">Potvrdit odběr</a>
+               </div>""";
 
     public static String emailWithoutButtons = """
-        <div id=":nt" style="font-family: Inter, sans-serif ;
-         text-decoration: none ;
-          margin: 0 auto ;
+        <div id=":nt"style="font-family: Inter, sans-serif ;
+    text-decoration:none;
+    margin:0auto;
           ">
             <div style="background-color: #f2f2f2 ;
-             text-align: center ;
-              padding: 20px ;
+    text-align:center;
+    padding:20px;
               ">
                 <h1 style="color: #333 ;
-                ">Prodané produkty za minulý týden</h1>
+        ">Prodané produkty za minulý týden</h1>
             </div>
             <div style="display:flex">
                     <div>
                         <div style="padding:20px 20px 20px 20px">
-               """;
+        """;
+
+    public static String reservationConfirmationEmail = """
+        <!
+    DOCTYPE html>
+        <html lang="cs">
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport"content="width=device-width, initial-scale=1.0">
+    <title> Potvrzení rezervace</title>
+        </head>
+        <body>
+                
+        <p>
+    <strong> Vážený pane/
+    Vážená paní,</strong></p>
+
+    <p> Děkujeme za
+    Vaši rezervaci
+    našich produktů!</p>
+
+    <p> Váš požadavek
+    na rezervaci
+    byl úspěšně
+    odeslán.Rezervace vyřizujeme
+    každý všední
+    den ráno.
+    Potvrzovací email
+    s podrobnostmi
+    o Vaší
+    rezervaci obdržíte
+    v nejbližší
+    pracovní den. </p>
+                
+        <p>Prosím,
+    vyčkejte na
+    potvrzovací email, než
+    si vyzvednete
+    na Vaši
+    rezervaci .</p>
+
+    <p> Nejste si
+    jistí,
+    jak vyzvednout
+    Vaši rezervaci, jak
+    probíhá platba, nebo
+    máte jiný
+    dotaz ohledně
+    Vašeho nákupu?
+    Navštivte náš
+    návod "Jak nakupovat",
+    který naleznete
+    na tomto
+    odkazu<a href = "https://www.antik-spomysl.cz/tutorial" > zde </a>,
+    kde najdete
+    odpovědi na
+    Vaše otázky.
+    Pokud i
+    přesto budete
+    potřebovat další
+    pomoc,
+    neváhejte se
+    nás obrátit.</p>
+
+    <p> V případě
+    jakýchkoliv dotazů
+    nás neváhejte
+    kontaktovat:</p>
+        <ul>
+          <li>
+    <strong> STARÁ PRODEJNA</strong>-Spomyšl 147,277 05,tel.číslo +420 315 691 252,e-
+    mail<a href = "mailto:obchod@antik-spomysl.cz" > obchod
+    @antik-spomysl.cz</a></li>
+          <li>
+    <strong> NOVÁ
+        PRODEJNA</strong>-Spomyšl 146,277 05,tel.číslo +420 736 275 595,e-mail: <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a></li>
+        </ul>
+
+    <p> Děkujeme za
+    pochopení a
+    těšíme se
+    na Vaši
+    návštěvu!</p>
+                
+        <!--<p><a href="#">
+    ZRUŠIT REZERVACI</a></p>-->
+
+    <p> S pozdravem, <br> Nábytek Spomyšl
+    s.r.o .</p>
+                
+        <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png"alt="Logo"></p>
+
+    <p> Toto je
+    automatický e-mail,
+    prosím neodpovídejte.</p>
+                
+        </body>
+        </html>
+
+        """;
+
+    public static String subscriptionAfterConfirmationEmail = """
+        <!DOCTYPE html>
+        <html lang="cs">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Registrace k odběru novinek</title>
+        </head>
+        <body>
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <p><strong>Vážený pane/Vážená paní,</strong></p>
+            <p>Srdečně Vám děkujeme za registraci k odběru novinek na našem webu <a href="http://www.antik-spomysl.cz">www.antik-spomysl.cz</a>.</p>
+            <p>Těší nás, že se zajímáte o naše produkty a novinky. Od této chvíle Vám budeme každý pátek ráno zasílat informační e-mail s přehledem nejnovějších produktů zařazených do prodeje.</p>
+            <p>V příštím emailu budete mít možnost si upravit odběr dle Vašich preferencí. Můžete si vybrat kategorie produktů, které Vás nejvíce zajímají, a budete tak dostávat pouze relevantní informace.</p>
+            <p>Nejste si jistí, jak vyzvednout Vaši rezervaci, jak probíhá platba, nebo máte jiný dotaz ohledně Vašeho nákupu? Navštivte náš <a href="http://www.antik-spomysl.cz/tutorial">návod "Jak nakupovat"</a>, který naleznete na tomto odkazu, kde najdete odpovědi na Vaše otázky. Pokud i přesto budete potřebovat další pomoc, neváhejte a kontaktujte nás.</p>
+            <p>Chcete vědět více?</p>
+            <p>Sledujte nás na sociálních sítích:</p>
+            <ul>
+                <li>Instagram: <a href="https://www.instagram.com/antik_spomysl/">ZDE</a></li>
+                <li>Facebook: <a href="https://www.facebook.com/Antik-Spomy%C5%A1l-278740845651/?fref=ts">ZDE</a></li>
+            </ul>
+            <p>S pozdravem,<br>Nábytek Spomyšl s.r.o.</p>
+            <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png" alt="Logo"></p>
+            <p><strong>STARÁ PRODEJNA</strong> - Spomyšl 147, 277 05<br>tel. číslo: +420 315 691 252, e-mail: <a href="mailto:obchod@antik-spomysl.cz">obchod@antik-spomysl.cz</a></p>
+            <p><strong>NOVÁ PRODEJNA</strong> - Spomyšl 146, 277 05<br>tel. číslo: +420 736 275 595, e-mail: <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a></p>
+            <p style="font-size: 80%; color: #999;">Toto je automatický e-mail, prosím neodpovídejte.</p>
+        </div>
+        </body>
+        </html>
+                
+        """;
 
 }
