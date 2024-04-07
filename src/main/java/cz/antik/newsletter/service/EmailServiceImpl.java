@@ -18,6 +18,7 @@ import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.Reservation;
+import cz.antik.newsletter.model.ReservationStatus;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.SubscriberRepository;
@@ -30,9 +31,12 @@ import static cz.antik.newsletter.configuration.Constants.email;
 import static cz.antik.newsletter.configuration.Constants.email2;
 import static cz.antik.newsletter.configuration.Constants.emailWithoutButtons;
 import static cz.antik.newsletter.configuration.Constants.noNewProducts;
+import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail;
 import static cz.antik.newsletter.configuration.Constants.simpleProduct;
 import static cz.antik.newsletter.configuration.Constants.simpleProductWithPrice;
+import static cz.antik.newsletter.configuration.Constants.subscriptionAfterConfirmationEmail;
 import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail;
+import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail2;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -40,6 +44,8 @@ public class EmailServiceImpl implements EmailService {
     private static String NEWSLETTER_TITLE = "Antik Spomyšl Novinky";
     private static String CONTENT_TYPE = "text/html; charset=utf-8";
     private static String RESERVATION_SUBJECT = "ANTIK - SPOMYŠL - rezervace";
+    private static String RESERVATION_CONFIRMATION_SUBJECT = "Potvrzení o vytvořené rezervace";
+    private static String SUBSCRIPTION_CONFIRMATION_SUBJECT = "Děkujeme za registraci k odběru novinek!";
     private static String SOLD_PROUCTS_EMAIL_SUBJECT = "Prodané produkty za minulý týden";
     private static String SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT = "Potvrzení odběru novinek";
 
@@ -59,6 +65,9 @@ public class EmailServiceImpl implements EmailService {
 
     @Value("${app.email.sendRegistrationFrom}")
     public String sendRegistrationFrom;
+
+    @Value("${app.email.suskaEmail}")
+    public String suskaEmail;
 
     @Value("${app.email.sendRegistrationForAdminTo}")
     public String sendRegistrationForAdminTo;
@@ -128,8 +137,13 @@ public class EmailServiceImpl implements EmailService {
             message.setSubject(RESERVATION_SUBJECT);
 
             message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
+            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
+
             emailSender.send(message);
 
+            this.sendReservationConfirmationEmail(reservation.getEmail());
+
+            reservation.setStatus(ReservationStatus.NEW);
             reservationService.saveReservation(reservation);
 
         } catch (MessagingException e) {
@@ -181,6 +195,44 @@ public class EmailServiceImpl implements EmailService {
         logger.info("Sending sold products email");
         emailSender.send(nonFilteredMessage);
 
+    }
+
+    @Override
+    public void sendReservationConfirmationEmail(String email) {
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+
+            String htmlContent = reservationConfirmationEmail;
+
+            message.setContent(htmlContent, CONTENT_TYPE);
+
+            message.setSubject(RESERVATION_CONFIRMATION_SUBJECT);
+
+            message.setRecipients(MimeMessage.RecipientType.TO, email);
+
+            emailSender.send(message);
+        } catch (MessagingException e) {
+            logger.info("Error when sending confirmation email to client");
+        }
+    }
+
+    @Override
+    public void sendSubscriptionConfirmationEmail(String email) {
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+
+            String htmlContent = subscriptionAfterConfirmationEmail;
+
+            message.setContent(htmlContent, CONTENT_TYPE);
+
+            message.setSubject(SUBSCRIPTION_CONFIRMATION_SUBJECT);
+
+            message.setRecipients(MimeMessage.RecipientType.TO, email);
+
+            emailSender.send(message);
+        } catch (MessagingException e) {
+            logger.info("Error when sending confirmation email to client");
+        }
     }
 
     public void sendEmails() {
@@ -279,7 +331,9 @@ public class EmailServiceImpl implements EmailService {
     public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException {
         if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
 
-            String htmlContent = String.format(subscriptionConfirmationEmail, subscriberDTO.getEmail());
+            String email = subscriptionConfirmationEmail + subscriberDTO.getEmail() + subscriptionConfirmationEmail2;
+
+            String htmlContent = email;
 
             MimeMessage message = emailSender.createMimeMessage();
             message.setFrom(new InternetAddress(emailToSend));

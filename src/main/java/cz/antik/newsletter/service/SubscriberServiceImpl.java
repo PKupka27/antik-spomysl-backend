@@ -23,10 +23,13 @@ public class SubscriberServiceImpl implements SubscriberService {
 
     private ModelMapper modelMapper;
 
-    public SubscriberServiceImpl(SubscriberRepository subscriberRepository, ProductService productService, ModelMapper modelMapper) {
+    private EmailService emailService;
+
+    public SubscriberServiceImpl(SubscriberRepository subscriberRepository, ProductService productService, ModelMapper modelMapper, EmailService emailService) {
         this.subscriberRepository = subscriberRepository;
         this.productService = productService;
         this.modelMapper = modelMapper;
+        this.emailService = emailService;
     }
 
     @Override
@@ -36,6 +39,7 @@ public class SubscriberServiceImpl implements SubscriberService {
             subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
             subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
             subscriberDAO = subscriberRepository.save(subscriberDAO);
+            emailService.sendSubscriptionConfirmationEmail(subscriberDAO.getEmail());
             subscriberDTO.setEmail(subscriberDAO.getEmail());
             return subscriberDTO;
         } else {

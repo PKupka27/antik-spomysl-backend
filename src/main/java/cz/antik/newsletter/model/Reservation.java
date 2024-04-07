@@ -1,10 +1,10 @@
 package cz.antik.newsletter.model;
 
+import java.time.Instant;
 import java.util.List;
 
 public class Reservation {
     String name;
-
     String surname;
     String email;
     String phone;
@@ -14,10 +14,18 @@ public class Reservation {
 
     private Boolean paid;
 
+    private ReservationStatus status;
+
+    private Instant dateCreated;
+    private Instant dateConfirmed;
+
+    private Instant endOfReservation;
+
     public Reservation() {
     }
 
-    public Reservation(String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid) {
+    public Reservation(String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid, ReservationStatus status,
+                       Instant dateCreated, Instant dateConfirmed, Instant endOfReservation) {
         this.name = name;
         this.surname = surname;
         this.email = email;
@@ -25,6 +33,10 @@ public class Reservation {
         this.message = message;
         this.products = products;
         this.paid = paid;
+        this.status = status;
+        this.dateCreated = dateCreated;
+        this.dateConfirmed = dateConfirmed;
+        this.endOfReservation = endOfReservation;
     }
 
     public String getName() {
@@ -81,5 +93,37 @@ public class Reservation {
 
     public void setPaid(Boolean paid) {
         this.paid = paid;
+    }
+
+    public ReservationStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ReservationStatus status) {
+        this.status = status;
+    }
+
+    public Instant getDateCreated() {
+        return dateCreated;
+    }
+
+    public void setDateCreated(Instant dateCreated) {
+        this.dateCreated = dateCreated;
+    }
+
+    public Instant getDateConfirmed() {
+        return dateConfirmed;
+    }
+
+    public void setDateConfirmed(Instant dateConfirmed) {
+        this.dateConfirmed = dateConfirmed;
+    }
+
+    public Instant getEndOfReservation() {
+        return endOfReservation;
+    }
+
+    public void setEndOfReservation(Instant endOfReservation) {
+        this.endOfReservation = endOfReservation;
     }
 }
