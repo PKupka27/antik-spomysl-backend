@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 
 public class Reservation {
+
+    String id;
     String name;
     String surname;
     String email;
@@ -21,11 +23,14 @@ public class Reservation {
 
     private Instant endOfReservation;
 
+    private String note;
+
     public Reservation() {
     }
 
-    public Reservation(String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid, ReservationStatus status,
-                       Instant dateCreated, Instant dateConfirmed, Instant endOfReservation) {
+    public Reservation(String id, String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid,
+                       ReservationStatus status, Instant dateCreated, Instant dateConfirmed, Instant endOfReservation, String note) {
+        this.id = id;
         this.name = name;
         this.surname = surname;
         this.email = email;
@@ -37,6 +42,7 @@ public class Reservation {
         this.dateCreated = dateCreated;
         this.dateConfirmed = dateConfirmed;
         this.endOfReservation = endOfReservation;
+        this.note = note;
     }
 
     public String getName() {
@@ -125,5 +131,21 @@ public class Reservation {
 
     public void setEndOfReservation(Instant endOfReservation) {
         this.endOfReservation = endOfReservation;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
     }
 }

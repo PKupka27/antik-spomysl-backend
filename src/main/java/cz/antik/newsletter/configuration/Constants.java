@@ -173,7 +173,7 @@ public class Constants {
                         <div style="padding:20px 20px 20px 20px">
         """;
 
-    public static String reservationConfirmationEmail = """
+    public static String reservationCreationConfirmationEmail = """
         <!
     DOCTYPE html>
         <html lang="cs">
@@ -209,7 +209,7 @@ public class Constants {
     vyčkejte na
     potvrzovací email, než
     si vyzvednete
-    na Vaši
+    Vaši
     rezervaci .</p>
 
     <p> Nejste si
@@ -302,6 +302,67 @@ public class Constants {
         </body>
         </html>
                 
+        """;
+
+    public static String reservationConfirmationEmail1 = """
+        <!DOCTYPE html>
+        <html lang="cs">
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Potvrzení rezervace</title>
+        </head>
+        <body>
+                
+        <p>Vážený pane/Vážená paní,</p>
+        <p>Tímto e-mailem Vám potvrzujeme Vaši rezervaci:</p>
+        <ul>
+          <li>Produkty: 
+        """;
+
+    public static String reservationConfirmationEmail2 = "</li><li>Platnost Vaší rezervace: %s</li>";
+
+    public static String reservationConfirmationEmail3 = """
+        </ul>
+        <p>Vaši rezervaci si můžete vyzvednout na adrese Spomyšl 147, 277 05 v provozní době:</p>
+        <ul>
+          <li>Po-Pá: 9:00 - 16:45</li>
+          <li>So: 13:00 - 16:45</li>
+        </ul>
+        <p>V neděli a o státních svátcích máme zavřeno. Při rozměrnějším zboží doporučujeme, abyste přijeli s někým, kdo nám pomůže s naložením.</p>
+        <p>Mezi 12:00 a 13:00 prosím počítejte s možným čekáním při výdeji z důvodu oběda.</p>
+        <p>V případě jakýchkoliv dotazů nás neváhejte kontaktovat.</p>
+        """;
+
+    public static String reservationConfirmationEmail4OldStore = """
+        <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
+        <p>S pozdravem,</p>
+        <p>Ilona Horáčková</p>
+        <p>Nábytek Spomyšl s.r.o.</p>
+                
+        <p><strong>STARÁ PRODEJNA</strong> - Spomyšl 147, 277 05, tel. číslo +420 315 691 252, e-mail <a href="mailto:obchod@antik-spomysl.cz">obchod@antik-spomysl.cz</a></p>
+                
+        <img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png" alt="Logo" width="100">
+                
+        </body>
+        </html>
+        """;
+
+    public static String reservationConfirmationEmail4NewStore = """
+        <p>V případě jakýchkoliv dotazů nás neváhejte kontaktovat.</p>
+        <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
+        <p>S pozdravem,</p>
+        <p>Jakub Klempíř</p>
+        <p>Nábytek Spomyšl s.r.o.</p>
+                
+        <p><strong>NOVÁ PRODEJNA</strong> - Spomyšl 146, 277 05, tel. číslo +420 736 275 595, e-mail: <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a></p>
+                
+        <img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png" alt="Logo" width="100">
+                
+        <p>Toto je automatický e-mail, prosím neodpovídejte.</p>
+                
+        </body>
+        </html>
         """;
 
 }

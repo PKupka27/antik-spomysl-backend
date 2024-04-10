@@ -3,11 +3,15 @@ package cz.antik.newsletter.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -15,6 +19,7 @@ import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.Reservation;
@@ -27,16 +32,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 
-import static cz.antik.newsletter.configuration.Constants.email;
-import static cz.antik.newsletter.configuration.Constants.email2;
-import static cz.antik.newsletter.configuration.Constants.emailWithoutButtons;
-import static cz.antik.newsletter.configuration.Constants.noNewProducts;
-import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail;
-import static cz.antik.newsletter.configuration.Constants.simpleProduct;
-import static cz.antik.newsletter.configuration.Constants.simpleProductWithPrice;
-import static cz.antik.newsletter.configuration.Constants.subscriptionAfterConfirmationEmail;
-import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail;
-import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail2;
+import static cz.antik.newsletter.configuration.Constants.*;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -44,10 +40,13 @@ public class EmailServiceImpl implements EmailService {
     private static String NEWSLETTER_TITLE = "Antik Spomyšl Novinky";
     private static String CONTENT_TYPE = "text/html; charset=utf-8";
     private static String RESERVATION_SUBJECT = "ANTIK - SPOMYŠL - rezervace";
-    private static String RESERVATION_CONFIRMATION_SUBJECT = "Potvrzení o vytvořené rezervace";
+    private static String RESERVATION_CREATION_CONFIRMATION_SUBJECT = "Potvrzení o vytvořené rezervace";
     private static String SUBSCRIPTION_CONFIRMATION_SUBJECT = "Děkujeme za registraci k odběru novinek!";
+    private static String RESERVATION_CONFIRMATION_SUBJECT = "Potvrzení rezervace";
     private static String SOLD_PROUCTS_EMAIL_SUBJECT = "Prodané produkty za minulý týden";
     private static String SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT = "Potvrzení odběru novinek";
+
+    private static final String PATTERN_FORMAT = "dd.MM.yyyy";
 
 
     Logger logger = LoggerFactory.getLogger(EmailServiceImpl.class);
@@ -58,7 +57,7 @@ public class EmailServiceImpl implements EmailService {
 
     private SubscriberRepository subscriberRepository;
 
-    private ReservationService reservationService;
+    private ReservationRepository reservationRepository;
 
     @Value("${app.email.sendTo}")
     public String emailToSend;
@@ -76,11 +75,11 @@ public class EmailServiceImpl implements EmailService {
     public String domain;
 
     public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository,
-                            ReservationService reservationService) {
+                            @Lazy ReservationRepository reservationRepository) {
         this.emailSender = emailSender;
         this.productService = productService;
         this.subscriberRepository = subscriberRepository;
-        this.reservationService = reservationService;
+        this.reservationRepository = reservationRepository;
     }
 
     public void sendQuestionEmail(Question question) {
@@ -141,10 +140,10 @@ public class EmailServiceImpl implements EmailService {
 
             emailSender.send(message);
 
-            this.sendReservationConfirmationEmail(reservation.getEmail());
+            this.sendReservationCreationConfirmationEmail(reservation.getEmail());
 
             reservation.setStatus(ReservationStatus.NEW);
-            reservationService.saveReservation(reservation);
+            reservationRepository.saveReservation(reservation);
 
         } catch (MessagingException e) {
             logger.info("Error when sending reservation for products to admin");
@@ -198,15 +197,15 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public void sendReservationConfirmationEmail(String email) {
+    public void sendReservationCreationConfirmationEmail(String email) {
         try {
             MimeMessage message = emailSender.createMimeMessage();
 
-            String htmlContent = reservationConfirmationEmail;
+            String htmlContent = reservationCreationConfirmationEmail;
 
             message.setContent(htmlContent, CONTENT_TYPE);
 
-            message.setSubject(RESERVATION_CONFIRMATION_SUBJECT);
+            message.setSubject(RESERVATION_CREATION_CONFIRMATION_SUBJECT);
 
             message.setRecipients(MimeMessage.RecipientType.TO, email);
 
@@ -233,6 +232,58 @@ public class EmailServiceImpl implements EmailService {
         } catch (MessagingException e) {
             logger.info("Error when sending confirmation email to client");
         }
+    }
+
+    @Override
+    public void sendReservationConfirmationEmail(Reservation reservation) {
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+
+            List<Product> newStoreProducts = reservation.getProducts().stream()
+                .filter(product -> product.getPlacement() == ProductPlacement.NEW_STORE).collect(Collectors.toList());
+            List<Product> oldStoreProducts = reservation.getProducts().stream()
+                .filter(product -> product.getPlacement() == ProductPlacement.OLD_STORE).collect(Collectors.toList());
+
+            message.setSubject(RESERVATION_CONFIRMATION_SUBJECT);
+
+            message.setRecipients(MimeMessage.RecipientType.TO, reservation.getEmail());
+
+            if(!newStoreProducts.isEmpty()) {
+                String htmlContent = createHtmlContentForReservationConfirmation(newStoreProducts, reservation.getEndOfReservation(), false);
+
+                message.setContent(htmlContent, CONTENT_TYPE);
+
+                emailSender.send(message);
+            }
+
+            if(!oldStoreProducts.isEmpty()) {
+                String htmlContent = createHtmlContentForReservationConfirmation(oldStoreProducts, reservation.getEndOfReservation(), true);
+
+                message.setContent(htmlContent, CONTENT_TYPE);
+
+                emailSender.send(message);
+            }
+
+        } catch (MessagingException e) {
+            logger.info("Error when sending confirmation email to client");
+        }
+    }
+
+    private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, boolean forOldStore) {
+        StringBuilder result = new StringBuilder(reservationConfirmationEmail1);
+        result.append(products
+                          .stream()
+                          .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " - "
+                                          + product.getCustomId() + "</a>").collect(Collectors.joining()));
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(PATTERN_FORMAT)
+            .withZone(ZoneId.systemDefault());
+        String formattedInstant = formatter.format(date);
+
+        result.append(String.format(reservationConfirmationEmail2, formattedInstant));
+        result.append(reservationConfirmationEmail3);
+        result.append(forOldStore ? reservationConfirmationEmail4OldStore : reservationConfirmationEmail4NewStore);
+
+        return result.toString();
     }
 
     public void sendEmails() {
