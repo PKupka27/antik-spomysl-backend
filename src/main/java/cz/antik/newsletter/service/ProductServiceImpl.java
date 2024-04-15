@@ -23,9 +23,11 @@ import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.ProductStatus;
+import cz.antik.newsletter.model.SoldProduct;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
+import cz.antik.newsletter.repository.SoldProductRepository;
 
 import static java.lang.Long.parseLong;
 
@@ -44,14 +46,17 @@ public class ProductServiceImpl implements ProductService {
 
     private final S3BucketStorageService s3BucketStorageService;
 
+    private final SoldProductRepository soldProductRepository;
+
 
     public ProductServiceImpl(ProductRepository productRepository, CategoryRepository categoryRepository, ModelMapper modelMapper,
-                              CurrencyRatesRepository currencyRatesRepository, S3BucketStorageService s3BucketStorageService) {
+                              CurrencyRatesRepository currencyRatesRepository, S3BucketStorageService s3BucketStorageService, SoldProductRepository soldProductRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.modelMapper = modelMapper;
         this.currencyRatesRepository = currencyRatesRepository;
         this.s3BucketStorageService = s3BucketStorageService;
+        this.soldProductRepository = soldProductRepository;
     }
 
     @Override
@@ -247,6 +252,15 @@ public class ProductServiceImpl implements ProductService {
         this.productRepository.deleteAll();
     }
 
+    @Override
+    public void convertSoldProducts() {
+        Instant twoMonthsAgo = Instant.now().minus(60, ChronoUnit.DAYS);
+        List<ProductDAO> soldProducts = productRepository.findByStatusAndLastUpdatedBefore(ProductStatus.SOLD, twoMonthsAgo);
+        this.soldProductRepository.saveAll(soldProducts.stream()
+                                               .map(productDAO -> convertProductToSoldProduct(productDAO)).collect(Collectors.toList()));
+        this.productRepository.deleteAll(soldProducts);
+    }
+
 
     private Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
@@ -258,6 +272,11 @@ public class ProductServiceImpl implements ProductService {
 
     private ProductDAO convertDTOtoEntity(Product product) {
         ProductDAO dao = modelMapper.map(product, ProductDAO.class);
+        return dao;
+    }
+
+    private SoldProduct convertProductToSoldProduct(ProductDAO product) {
+        SoldProduct dao = modelMapper.map(product, SoldProduct.class);
         return dao;
     }
 

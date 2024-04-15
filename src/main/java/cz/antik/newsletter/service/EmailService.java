@@ -18,9 +18,13 @@ public interface EmailService {
 
     void sendSoldProductsEmail();
 
-    void sendReservationConfirmationEmail(String email);
+    void sendReservationCreationConfirmationEmail(String email);
 
     void sendSubscriptionConfirmationEmail(String email);
 
+    void sendReservationConfirmationEmail(Reservation reservation);
+
     SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException;
+
+
 }

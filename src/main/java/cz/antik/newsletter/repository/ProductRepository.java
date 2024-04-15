@@ -93,4 +93,7 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     void deleteByCustomId(String customId);
 
     ProductDAO findTopByOrderByDateCreatedDesc();
+
+    List<ProductDAO> findByStatusAndLastUpdatedBefore(ProductStatus status, Instant date);
+
 }

@@ -9,14 +9,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
-
-import cz.antik.newsletter.model.Category;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.service.ImportService;
+import cz.antik.newsletter.service.ProductService;
 import cz.antik.newsletter.service.S3BucketStorageService;
 import cz.antik.newsletter.service.SampleDataService;
 
@@ -35,6 +33,9 @@ public class SampleDataController {
 
     @Autowired
     ProductRepository productRepository;
+
+    @Autowired
+    ProductService productService;
 
     @Autowired
     CategoryRepository categoryRepository;

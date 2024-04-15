@@ -42,4 +42,6 @@ public interface ProductService {
     void deleteProducts(List<Product> products);
 
     void deleteAll();
+
+    void convertSoldProducts();
 }

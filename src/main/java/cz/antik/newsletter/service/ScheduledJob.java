@@ -8,8 +8,15 @@ import jakarta.mail.MessagingException;
 
 @Component
 public class ScheduledJob {
+    private final EmailService emailService;
+
+    private final ProductService productService;
+
     @Autowired
-    EmailService emailService;
+    public ScheduledJob(EmailService emailService, ProductService productService) {
+        this.emailService = emailService;
+        this.productService = productService;
+    }
 
     @Scheduled(cron = "0 0 7 * * FRI")
     public void scheduleTaskUsingCronExpression() throws MessagingException {
@@ -20,4 +27,10 @@ public class ScheduledJob {
     public void scheduleSendSoldProducts() {
         emailService.sendSoldProductsEmail();
     }
+
+    @Scheduled(cron = "0 0 8 * * SUN")
+    public void scheduleConvertingSoldProducts() {
+        productService.convertSoldProducts();
+    }
+
 }
