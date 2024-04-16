@@ -258,4 +258,27 @@ public class Product {
         this.priceEur = priceEur;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+
+        Product product = (Product) o;
+
+        if (!getId().equals(product.getId())) {
+            return false;
+        }
+        return getCustomId().equals(product.getCustomId());
+    }
+
+    @Override
+    public int hashCode() {
+        int result = getId().hashCode();
+        result = 31 * result + getCustomId().hashCode();
+        return result;
+    }
 }

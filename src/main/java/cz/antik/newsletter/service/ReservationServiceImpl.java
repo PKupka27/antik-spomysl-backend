@@ -10,16 +10,20 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.ERole;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductStatus;
 import cz.antik.newsletter.model.Reservation;
+import cz.antik.newsletter.model.ReservationAction;
 import cz.antik.newsletter.model.ReservationDAO;
 import cz.antik.newsletter.model.ReservationStatus;
+import cz.antik.newsletter.model.Role;
+import cz.antik.newsletter.repository.ReservationRepository;
 
 @Service
-public class ReservationServiceImpl implements ReservationRepository {
+public class ReservationServiceImpl implements ReservationService {
 
-    private final cz.antik.newsletter.repository.ReservationRepository reservationRepository;
+    private final ReservationRepository reservationRepository;
 
     private ProductService productService;
 
@@ -48,52 +52,79 @@ public class ReservationServiceImpl implements ReservationRepository {
     }
 
     @Override
-    public Reservation confirmReservation(Reservation reservation) {
-        Optional<ReservationDAO> res = reservationRepository.findById(reservation.getId());
+    public Reservation changeReservationStatus(Reservation reservation, ReservationAction action) {
+        Optional<ReservationDAO> reservationDAO = reservationRepository.findById(reservation.getId());
 
-        if (res.isPresent()) {
-            if(res.get().getStatus() != ReservationStatus.NEW) {
+        if (reservationDAO.isPresent()) {
+            ReservationDAO dao = reservationDAO.get();
+
+            if(action == ReservationAction.EDIT) {
+                dao.setEndOfReservation(reservation.getEndOfReservation());
+                dao.setNote(reservation.getNote());
+                return convertEntityToDTO(reservationRepository.save(dao));
+            }
+
+            if(dao.getStatus() != ReservationStatus.NEW && action == ReservationAction.CONFIRM) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "Any other reservation than new cannot be confirmed");
             }
 
-            ReservationDAO updateRes = res.get();
+            if(action == ReservationAction.CONFIRM) {
+                dao.setNote(reservation.getNote());
+                dao.setEndOfReservation(reservation.getEndOfReservation());
+                dao.getProducts().removeAll(reservation.getUnavailableProducts());
+            }
 
-            updateRes.setEndOfReservation(reservation.getEndOfReservation());
+            if(action == ReservationAction.CONFIRM || action == ReservationAction.CANCEL || action == ReservationAction.COMPLETE) {
+                List<Product> updateProducts = productService.saveProducts(dao.getProducts().stream().map(product -> {
+                    product.setStatus(getProductStatusByReservationStatus(action));
+                    return product;
+                }).collect(Collectors.toList()));
+                dao.setProducts(updateProducts);
+            }
 
-            List<Product> updateProducts = reservation.getProducts().stream().map(productDAO -> {
-                productDAO.setStatus(ProductStatus.BOOKED);
-                return productDAO;
-            }).collect(Collectors.toList());
+            // get res status
+            dao.setStatus(getReservationStatusByReservationStatus(action));
 
-            updateRes.setProducts(productService.saveProducts(updateProducts));
+            Reservation resultRes = convertEntityToDTO(reservationRepository.save(dao));
 
-            updateRes.setStatus(ReservationStatus.CONFIRMED);
-
-            Reservation resultRes = convertEntityToDTO(reservationRepository.save(updateRes));
-            emailService.sendReservationConfirmationEmail(resultRes);
+            if(action == ReservationAction.CONFIRM) {
+                resultRes.setUnavailableProducts(reservation.getUnavailableProducts());
+                emailService.sendReservationConfirmationEmail(resultRes);
+            }
             return resultRes;
         } else {
             throw new ApiException(HttpStatus.NOT_FOUND, "Reservation not found");
         }
-
     }
 
-    @Override
-    public void cancelReservation(String id) {
-        Optional<ReservationDAO> reservationDAO = reservationRepository.findById(id);
-
-        if(reservationDAO.isPresent()) {
-            if(reservationDAO.get().getStatus() != ReservationStatus.NEW) {
-                productService.saveProducts(reservationDAO.get().getProducts().stream().map(product -> {
-                    product.setStatus(ProductStatus.FOR_SALE);
-                    return product;
-                }).collect(Collectors.toList()));
-            }
-            this.reservationRepository.deleteById(id);
-        } else {
-            throw new ApiException(HttpStatus.NOT_FOUND, "Reservation not found");
+    private ProductStatus getProductStatusByReservationStatus(ReservationAction reservationAction) {
+        switch (reservationAction) {
+            case CONFIRM:
+                return ProductStatus.BOOKED;
+            case CANCEL:
+                return ProductStatus.FOR_SALE;
+            case COMPLETE:
+                return ProductStatus.SOLD;
+            default:
+                throw new ApiException(HttpStatus.NOT_FOUND, "Only for specific action can be product changed");
         }
+    }
 
+    private ReservationStatus getReservationStatusByReservationStatus(ReservationAction reservationAction) {
+        switch (reservationAction) {
+            case CONFIRM:
+                return ReservationStatus.CONFIRMED;
+            case CANCEL:
+                return ReservationStatus.CANCELLED;
+            case COMPLETE:
+                return ReservationStatus.SOLD;
+            case WAIT_FOR_PAYMENT:
+                return ReservationStatus.WAITING_FOR_PAYMENT;
+            case ARCHIVE:
+                return ReservationStatus.RESOLVED;
+            default:
+                throw new ApiException(HttpStatus.NOT_FOUND, "Only for specific action can be reservaiton changed");
+        }
     }
 
     private Reservation convertEntityToDTO(ReservationDAO reservationDAO) {

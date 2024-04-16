@@ -57,7 +57,7 @@ public class EmailServiceImpl implements EmailService {
 
     private SubscriberRepository subscriberRepository;
 
-    private ReservationRepository reservationRepository;
+    private ReservationService reservationRepository;
 
     @Value("${app.email.sendTo}")
     public String emailToSend;
@@ -75,7 +75,7 @@ public class EmailServiceImpl implements EmailService {
     public String domain;
 
     public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository,
-                            @Lazy ReservationRepository reservationRepository) {
+                            @Lazy ReservationService reservationRepository) {
         this.emailSender = emailSender;
         this.productService = productService;
         this.subscriberRepository = subscriberRepository;
@@ -135,10 +135,10 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject(RESERVATION_SUBJECT);
 
-            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
+//            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
+//            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
 
-            emailSender.send(message);
+//            emailSender.send(message);
 
             this.sendReservationCreationConfirmationEmail(reservation.getEmail());
 
@@ -249,7 +249,7 @@ public class EmailServiceImpl implements EmailService {
             message.setRecipients(MimeMessage.RecipientType.TO, reservation.getEmail());
 
             if(!newStoreProducts.isEmpty()) {
-                String htmlContent = createHtmlContentForReservationConfirmation(newStoreProducts, reservation.getEndOfReservation(), false);
+                String htmlContent = createHtmlContentForReservationConfirmation(newStoreProducts, reservation.getEndOfReservation(), false, reservation.getUnavailableProducts());
 
                 message.setContent(htmlContent, CONTENT_TYPE);
 
@@ -257,7 +257,7 @@ public class EmailServiceImpl implements EmailService {
             }
 
             if(!oldStoreProducts.isEmpty()) {
-                String htmlContent = createHtmlContentForReservationConfirmation(oldStoreProducts, reservation.getEndOfReservation(), true);
+                String htmlContent = createHtmlContentForReservationConfirmation(oldStoreProducts, reservation.getEndOfReservation(), true, reservation.getUnavailableProducts());
 
                 message.setContent(htmlContent, CONTENT_TYPE);
 
@@ -269,7 +269,7 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-    private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, boolean forOldStore) {
+    private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, boolean forOldStore, List<Product> unavailableProducts) {
         StringBuilder result = new StringBuilder(reservationConfirmationEmail1);
         result.append(products
                           .stream()
@@ -280,8 +280,15 @@ public class EmailServiceImpl implements EmailService {
         String formattedInstant = formatter.format(date);
 
         result.append(String.format(reservationConfirmationEmail2, formattedInstant));
-        result.append(reservationConfirmationEmail3);
-        result.append(forOldStore ? reservationConfirmationEmail4OldStore : reservationConfirmationEmail4NewStore);
+        if(unavailableProducts != null && !unavailableProducts.isEmpty()) {
+            result.append(String.format(reservationConfirmationEmail3, unavailableProducts
+                .stream()
+                .map(product -> product.getTitle() + " - " + product.getCustomId())
+                .collect(Collectors.joining(","))
+            ));
+        }
+        result.append(reservationConfirmationEmail4);
+        result.append(forOldStore ? reservationConfirmationEmail5OldStore : reservationConfirmationEmail5NewStore);
 
         return result.toString();
     }
