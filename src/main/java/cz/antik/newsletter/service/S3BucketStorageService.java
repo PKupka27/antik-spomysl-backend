@@ -52,16 +52,26 @@ public class S3BucketStorageService {
         logger.info("Free memory" + Runtime.getRuntime().freeMemory());
         try {
             // Rotate image based on EXIF orientation
-            InputStream rotatedImage = ImageUtil.rotateImage(file);
 
-            CompressFileResult compressFileResult = compressImage(rotatedImage);
-            InputStream img = compressFileResult.getResult();
+            // trying to skip compressing
+//            InputStream rotatedImage = ImageUtil.rotateImage(file);
+//
+//            CompressFileResult compressFileResult = compressImage(rotatedImage);
+//            InputStream img = compressFileResult.getResult();
+//
+//            ObjectMetadata metadata = new ObjectMetadata();
+//            metadata.setContentLength(compressFileResult.getSizeOfFile());
+
+            InputStream img = ImageUtil.rotateImage(file);
 
             ObjectMetadata metadata = new ObjectMetadata();
-            metadata.setContentLength(compressFileResult.getSizeOfFile());
+            metadata.setContentLength(file.getSize());
+
+
 
             String fileName = customId + keyName;
-            PutObjectResult putObjectResult = amazonS3Client.putObject(bucketName, fileName, img, metadata);
+//            PutObjectResult putObjectResult =
+                amazonS3Client.putObject(bucketName, fileName, img, metadata);
             return new FileUploadResponse(fileName);
         } catch (IOException ioe) {
             logger.error("IOException: " + ioe.getMessage());
