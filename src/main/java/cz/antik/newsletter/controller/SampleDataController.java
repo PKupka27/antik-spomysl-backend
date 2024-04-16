@@ -13,6 +13,7 @@ import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
+import cz.antik.newsletter.repository.ReservationRepository;
 import cz.antik.newsletter.service.ImportService;
 import cz.antik.newsletter.service.ProductService;
 import cz.antik.newsletter.service.S3BucketStorageService;
@@ -39,6 +40,9 @@ public class SampleDataController {
 
     @Autowired
     CategoryRepository categoryRepository;
+
+    @Autowired
+    ReservationRepository reservationRepository;
 
     @GetMapping("/import")
     public List<Product> importData() throws JsonProcessingException {

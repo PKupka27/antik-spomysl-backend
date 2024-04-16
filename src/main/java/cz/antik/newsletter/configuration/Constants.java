@@ -320,10 +320,11 @@ public class Constants {
           <li>Produkty: 
         """;
 
-    public static String reservationConfirmationEmail2 = "</li><li>Platnost Vaší rezervace: %s</li>";
+    public static String reservationConfirmationEmail2 = "</li><li>Platnost Vaší rezervace: %s</li></ul>";
 
-    public static String reservationConfirmationEmail3 = """
-        </ul>
+    public static String reservationConfirmationEmail3 = "<p>Bohužel produkty %s již nejsou dostupné a nemohli jsme je pro vás rezervovat</p>";
+
+    public static String reservationConfirmationEmail4 = """
         <p>Vaši rezervaci si můžete vyzvednout na adrese Spomyšl 147, 277 05 v provozní době:</p>
         <ul>
           <li>Po-Pá: 9:00 - 16:45</li>
@@ -334,7 +335,7 @@ public class Constants {
         <p>V případě jakýchkoliv dotazů nás neváhejte kontaktovat.</p>
         """;
 
-    public static String reservationConfirmationEmail4OldStore = """
+    public static String reservationConfirmationEmail5OldStore = """
         <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
         <p>S pozdravem,</p>
         <p>Ilona Horáčková</p>
@@ -348,7 +349,7 @@ public class Constants {
         </html>
         """;
 
-    public static String reservationConfirmationEmail4NewStore = """
+    public static String reservationConfirmationEmail5NewStore = """
         <p>V případě jakýchkoliv dotazů nás neváhejte kontaktovat.</p>
         <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
         <p>S pozdravem,</p>

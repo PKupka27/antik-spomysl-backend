@@ -14,6 +14,8 @@ public class Reservation {
 
     List<Product> products;
 
+    List<Product> unavailableProducts;
+
     private Boolean paid;
 
     private ReservationStatus status;
@@ -28,8 +30,9 @@ public class Reservation {
     public Reservation() {
     }
 
-    public Reservation(String id, String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid,
-                       ReservationStatus status, Instant dateCreated, Instant dateConfirmed, Instant endOfReservation, String note) {
+    public Reservation(String id, String name, String surname, String email, String phone, String message, List<Product> products,
+                       List<Product> unavailableProducts, Boolean paid, ReservationStatus status, Instant dateCreated, Instant dateConfirmed,
+                       Instant endOfReservation, String note) {
         this.id = id;
         this.name = name;
         this.surname = surname;
@@ -37,6 +40,7 @@ public class Reservation {
         this.phone = phone;
         this.message = message;
         this.products = products;
+        this.unavailableProducts = unavailableProducts;
         this.paid = paid;
         this.status = status;
         this.dateCreated = dateCreated;
@@ -147,5 +151,13 @@ public class Reservation {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public List<Product> getUnavailableProducts() {
+        return unavailableProducts;
+    }
+
+    public void setUnavailableProducts(List<Product> unavailableProducts) {
+        this.unavailableProducts = unavailableProducts;
     }
 }
