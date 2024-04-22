@@ -54,20 +54,13 @@ public class S3BucketStorageService {
             // Rotate image based on EXIF orientation
 
             // trying to skip compressing
-//            InputStream rotatedImage = ImageUtil.rotateImage(file);
-//
-//            CompressFileResult compressFileResult = compressImage(rotatedImage);
-//            InputStream img = compressFileResult.getResult();
-//
-//            ObjectMetadata metadata = new ObjectMetadata();
-//            metadata.setContentLength(compressFileResult.getSizeOfFile());
+            InputStream rotatedImage = ImageUtil.rotateImage(file);
 
-            InputStream img = ImageUtil.rotateImage(file);
+            CompressFileResult compressFileResult = compressImage(rotatedImage);
+            InputStream img = compressFileResult.getResult();
 
             ObjectMetadata metadata = new ObjectMetadata();
-            metadata.setContentLength(file.getSize());
-
-
+            metadata.setContentLength(compressFileResult.getSizeOfFile());
 
             String fileName = customId + keyName;
 //            PutObjectResult putObjectResult =

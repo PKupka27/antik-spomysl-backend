@@ -87,6 +87,11 @@ public class AuthServiceImpl implements AuthService {
                             .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
                         roles.add(adminRole);
                         break;
+                    case "rental":
+                        Role rentalRole = roleRepository.findByName(ERole.ROLE_RENTAL)
+                            .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
+                        roles.add(rentalRole);
+                        break;
                     case "mod":
                         Role modRole = roleRepository.findByName(ERole.ROLE_MODERATOR)
                             .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
