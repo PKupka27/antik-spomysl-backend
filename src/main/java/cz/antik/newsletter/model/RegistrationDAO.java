@@ -8,67 +8,27 @@ public class RegistrationDAO {
 
     @Id
     private String id;
-
-    private String name;
-
-    private String surname;
-    private String email;
-    private String phone;
     private String message;
 
     private RegistrationStatus status = RegistrationStatus.NEW;
 
-    public RegistrationDAO(String id, String name, String surname, String email, String phone, String message, RegistrationStatus status) {
-        this.id = id;
-        this.name = name;
-        this.surname = surname;
-        this.email = email;
-        this.phone = phone;
-        this.message = message;
-        this.status = status;
-    }
+    private ContactPersonDAO contactPerson;
+
+    private CompanyDAO company;
+
+    private String password;
+
 
     public RegistrationDAO() {
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getSurname() {
-        return surname;
-    }
-
-    public void setSurname(String surname) {
-        this.surname = surname;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
+    public RegistrationDAO(String id, String message, RegistrationStatus status, ContactPersonDAO contactPerson, CompanyDAO company, String password) {
+        this.id = id;
         this.message = message;
+        this.status = status;
+        this.contactPerson = contactPerson;
+        this.company = company;
+        this.password = password;
     }
 
     public String getId() {
@@ -79,11 +39,43 @@ public class RegistrationDAO {
         this.id = id;
     }
 
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
     public RegistrationStatus getStatus() {
         return status;
     }
 
     public void setStatus(RegistrationStatus status) {
         this.status = status;
+    }
+
+    public ContactPersonDAO getContactPerson() {
+        return contactPerson;
+    }
+
+    public void setContactPerson(ContactPersonDAO contactPerson) {
+        this.contactPerson = contactPerson;
+    }
+
+    public CompanyDAO getCompany() {
+        return company;
+    }
+
+    public void setCompany(CompanyDAO company) {
+        this.company = company;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }

@@ -160,10 +160,10 @@ public class EmailServiceImpl implements EmailService {
         registrationForAdmin.setSubject("ANTIK - Půjčovna - Registrace");
 
         StringBuilder textBuilder = new StringBuilder();
-        textBuilder.append("Jméno: ").append(registration.getName())
-            .append("\nPříjmení: ").append(registration.getSurname())
-            .append("\nEmail: ").append(registration.getEmail())
-            .append("\nTelefon: ").append(registration.getPhone())
+        textBuilder.append("Jméno: ").append(registration.getContactPerson().getName())
+            .append("\nPříjmení: ").append(registration.getContactPerson().getSurname())
+            .append("\nEmail: ").append(registration.getContactPerson().getEmail())
+            .append("\nTelefon: ").append(registration.getContactPerson().getPhone())
             .append("\nZpráva: ").append(registration.getMessage());
 
         registrationForAdmin.setText(textBuilder.toString());
@@ -171,15 +171,15 @@ public class EmailServiceImpl implements EmailService {
         // prepare email for customer
         SimpleMailMessage registrationForCustomer = new SimpleMailMessage();
         registrationForCustomer.setFrom(sendRegistrationFrom);
-        registrationForCustomer.setTo(registration.getEmail());
+        registrationForCustomer.setTo(registration.getContactPerson().getEmail());
         registrationForCustomer.setSubject("ANTIK - Půjčovna - Registrace");
         registrationForCustomer.setText("""
                                             Registrace byla úspěšně zaslána administrátorovi na schválení.
                                             Jakmile bude registracce schválena budeme vás informovat emailem
                                             """);
 
-        emailSender.send(registrationForAdmin);
-        emailSender.send(registrationForCustomer);
+//        emailSender.send(registrationForAdmin);
+//        emailSender.send(registrationForCustomer);
     }
 
     @Override
