@@ -44,7 +44,7 @@ cloud:
 
 application:
   bucket:
-    name: antik-pictures
+    name: antik-pictures2
 
 logging:
   level:
