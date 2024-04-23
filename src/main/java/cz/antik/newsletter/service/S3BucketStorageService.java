@@ -62,6 +62,7 @@ public class S3BucketStorageService {
             ObjectMetadata metadata = new ObjectMetadata();
             metadata.setContentLength(compressFileResult.getSizeOfFile());
             metadata.setCacheControl("max-age=1864000");
+            metadata.setContentType("image/jpeg");
 
             logger.info("Size of picture: " + metadata.getContentLength());
 
