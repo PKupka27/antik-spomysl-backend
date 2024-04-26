@@ -29,7 +29,7 @@ public class RegistrationController extends BaseController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping
+    @PostMapping("/confirm")
     public ResponseEntity<Registration> confirmRegistration(@RequestBody Registration registration) {
         return ResponseEntity.ok(registrationService.confirmRegistration(registration));
     }

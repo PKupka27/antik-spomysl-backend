@@ -103,6 +103,7 @@ public class EmailServiceImpl implements EmailService {
             message.setSubject("ANTIK - SPOMYŠL - vzkaz");
 
             message.setRecipients(MimeMessage.RecipientType.TO, emailToSend);
+            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
             emailSender.send(message);
 
         } catch (MessagingException e) {
@@ -135,10 +136,10 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject(RESERVATION_SUBJECT);
 
-//            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
-//            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
+            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
+            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
 
-//            emailSender.send(message);
+            emailSender.send(message);
 
             this.sendReservationCreationConfirmationEmail(reservation.getEmail());
 
@@ -178,8 +179,8 @@ public class EmailServiceImpl implements EmailService {
                                             Jakmile bude registracce schválena budeme vás informovat emailem
                                             """);
 
-//        emailSender.send(registrationForAdmin);
-//        emailSender.send(registrationForCustomer);
+        emailSender.send(registrationForAdmin);
+        emailSender.send(registrationForCustomer);
     }
 
     @Override
