@@ -62,6 +62,7 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
                                            .requestMatchers(HttpMethod.POST, "/products/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.POST, "/text-editor").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/categories/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.PUT, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.DELETE, "/products/**").hasRole("ADMIN")
