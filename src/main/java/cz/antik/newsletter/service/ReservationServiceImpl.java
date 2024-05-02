@@ -5,6 +5,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -54,6 +57,7 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public Reservation changeReservationStatus(Reservation reservation, ReservationAction action) {
         Optional<ReservationDAO> reservationDAO = reservationRepository.findById(reservation.getId());
+        ReservationStatus lastStatus = reservationDAO.get().getStatus();
 
         if (reservationDAO.isPresent()) {
             ReservationDAO dao = reservationDAO.get();
@@ -76,7 +80,9 @@ public class ReservationServiceImpl implements ReservationService {
 
             if(action == ReservationAction.CONFIRM || action == ReservationAction.CANCEL || action == ReservationAction.COMPLETE) {
                 List<Product> updateProducts = productService.saveProducts(dao.getProducts().stream().map(product -> {
-                    product.setStatus(getProductStatusByReservationStatus(action));
+                    if (!product.getStatus().equals(ReservationStatus.SOLD)) {
+                        product.setStatus(getProductStatusByReservationStatus(action));
+                    }
                     return product;
                 }).collect(Collectors.toList()));
                 dao.setProducts(updateProducts);
@@ -85,7 +91,26 @@ public class ReservationServiceImpl implements ReservationService {
             // get res status
             dao.setStatus(getReservationStatusByReservationStatus(action));
 
+            if(action == ReservationAction.WAIT_FOR_PAYMENT) {
+                LocalDate newExpirationDate = LocalDate.now().plusDays(4);
+                dao.setEndOfReservation(newExpirationDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+            }
+
             Reservation resultRes = convertEntityToDTO(reservationRepository.save(dao));
+
+            // send email about cancellation
+            if(action == ReservationAction.CANCEL) {
+                if(lastStatus.equals(ReservationStatus.NEW)) {
+                    emailService.sendProductsNotAvailableEmail(resultRes);
+                } else {
+                    emailService.sendReservationCancelledEmail(resultRes.getEmail());
+                }
+            }
+
+            // send email about payment information
+            if(action == ReservationAction.WAIT_FOR_PAYMENT) {
+                emailService.sendPaymentInfoEmail(resultRes);
+            }
 
             if(action == ReservationAction.CONFIRM) {
                 resultRes.setUnavailableProducts(reservation.getUnavailableProducts());
@@ -95,6 +120,17 @@ public class ReservationServiceImpl implements ReservationService {
         } else {
             throw new ApiException(HttpStatus.NOT_FOUND, "Reservation not found");
         }
+    }
+
+    @Override
+    public void checkExpirationComingReservations() {
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        Instant startOfTomorrow = tomorrow.atStartOfDay(ZoneId.systemDefault()).toInstant();
+        Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
+
+        reservationRepository.findReservationsExpiringTomorow(startOfTomorrow, endOfTomorrow).forEach(reservationDAO -> {
+            emailService.sendReservationExpirationReminderEmail(reservationDAO.getEmail());
+        });
     }
 
     private ProductStatus getProductStatusByReservationStatus(ReservationAction reservationAction) {

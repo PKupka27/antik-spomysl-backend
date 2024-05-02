@@ -1,10 +1,18 @@
 package cz.antik.newsletter.repository;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
+import java.time.Instant;
+import java.util.List;
+
+import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ReservationDAO;
 
 public interface ReservationRepository extends MongoRepository<ReservationDAO, String> {
 
     void deleteBySurname(String surname);
+
+    @Query("{'endOfReservation': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['CONFIRMED', 'WAITING_FOR_PAYMENT']}}")
+    List<ReservationDAO> findReservationsExpiringTomorow(Instant start, Instant end);
 }

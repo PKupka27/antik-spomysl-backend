@@ -24,6 +24,11 @@ public interface EmailService {
 
     void sendReservationConfirmationEmail(Reservation reservation);
 
+    void sendReservationExpirationReminderEmail(String email);
+    void sendPaymentInfoEmail(Reservation reservation);
+    void sendReservationCancelledEmail(String email);
+    void sendProductsNotAvailableEmail(Reservation reservation);
+
     SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException;
 
 

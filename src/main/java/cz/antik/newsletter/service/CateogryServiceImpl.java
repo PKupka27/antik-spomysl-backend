@@ -48,7 +48,24 @@ public class CateogryServiceImpl implements CategoryService {
 
     @Override
     public Category updateCategory(Category category, String id) {
-        return null;
+        Optional<Category> categoryToEdit = categoryRepository.findById(id);
+        if(categoryToEdit.isPresent()) {
+            Category cat = categoryToEdit.get();
+
+            Category mainCat = categoryRepository.findById(cat.getParentId()).get();
+
+            cat.setTitle(category.getTitle());
+
+            mainCat.getSubcategories().stream()
+                .filter(c -> c.getId().equals(cat.getId()))
+                .forEach(c -> c.setTitle(category.getTitle()));
+
+            categoryRepository.save(mainCat);
+            return categoryRepository.save(cat);
+        } else {
+            logger.info("Category with id: %s does not exist", id);
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("Category with id: %s does not exist", id));
+        }
     }
 
     @Override

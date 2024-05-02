@@ -350,7 +350,6 @@ public class Constants {
         """;
 
     public static String reservationConfirmationEmail5NewStore = """
-        <p>V případě jakýchkoliv dotazů nás neváhejte kontaktovat.</p>
         <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
         <p>S pozdravem,</p>
         <p>Jakub Klempíř</p>
@@ -364,6 +363,133 @@ public class Constants {
                 
         </body>
         </html>
+        """;
+
+    public static String reservationEndsReminderEmail = """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Reservation Notice</title>
+            <meta charset="UTF-8">
+        </head>
+        <body>
+        <p>Vážený zákazníku,</p>
+        <p>chtěli bychom Vás upozornit, že platnost Vaší rezervace zítra končí a v případě, že si zboží nevyzvednete, bude Vaše rezervace následující pracovní den automaticky zrušena. Prodloužení rezervace je možné pouze po telefonické domluvě.</p>
+        <p>Děkujeme za Vaši pozornost.</p>
+        <p>S pozdravem,<br>
+            Nábytek Spomyšl s.r.o.</p>
+        <p>Otevírací doba STARÉ a NOVÉ PRODEJNY: pondělí až pátek 9:00 - 17:00, v sobotu 13:00 - 17:00. Všechny státní svátky máme zavřeno.</p>
+        <address>
+            STARÁ PRODEJNA - Spomyšl 147, 277 05, tel. číslo +420 315 691 252, e-mail <a href="mailto:obchod@antik-spomysl.cz">obchod@antik-spomysl.cz</a><br>
+        </address>
+        <address>
+            NOVÁ PRODEJNA - Spomyšl 146, 277 05, tel. číslo +420 736 275 595, e-mail: <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a>
+        </address>
+        <p>Toto je automatický e-mail, prosím neodpovídejte.</p>
+        </body>
+        </html>
+                
+        """;
+
+    public static String paymentInfoEmail1 = """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <title><!DOCTYPE html>
+                <html lang="en">
+                <head>
+                <meta charset="UTF-8">
+                <title>Payment Information</title>
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6;">
+        <div style="background-color: #f2f2f2; padding: 10px;">
+            <h2>Dobrý den,</h2>
+            <p>Zasílám Vám platební informace:</p>
+        </div>
+        <div style="margin-top: 20px;">
+            <strong>číslo účtu (account number):</strong> 2800144036/2010 Fio banka a.s.<br>
+            <strong>IBAN:</strong> SK0983300000002800144036<br>
+            <strong>SWIFT/BIC:</strong> FIOZSKBAXXX<br>
+        """;
+
+    public static String paymentInfoEmail2 = "<strong>celková částka (total amount):</strong> %s<br><strong>variabilní symbol (variable symbol):</strong> %s<br>";
+    public static String paymentInfoEmail3 = """
+        </div>
+        <p style="color: red;">Prosíme o včasné uhrazení, při neuhrazení do 4 pracovních dnů od přijetí tohoto e-mailu, se Vám rezervace automaticky stornuje.</p>
+        <div style="margin-top: 20px;">
+            <strong>Skladovací podmínky:</strong> 1 měsíc od přijetí tohoto emailu zdarma, každý další den po prvním měsíci 20Kč/kus. Děkujeme za pochopení<br>
+            <strong>Produkty (products):</strong>
+            <br>
+        """;
+    public static String paymentInfoEmail4 = """
+        <br>
+        </div>
+        <div style="margin-top: 20px;">
+        """;
+
+    public static String paymentInfoEmail5 = "<strong>Celkem k úhradě (total amount):</strong> %s";
+
+    public static String paymentInfoEmail6 = """
+        </div>
+        <p>Přeji příjemný zbytek dne<br>
+            S pozdravem</p>
+        <p>Jakub Klempíř, Nábytek Spomyšl s.r.o.<br>
+            TEL: +420 736 275 595</p>
+        """;
+
+    public static String cancelReservationEmail = """
+        <!DOCTYPE html>
+        <html lang="cs">
+        <head>
+            <meta charset="UTF-8">
+            <title>Rezervace Zrušena</title>
+        </head>
+        <body>
+            <p>Vážený zákazníku,</p>
+            <p>informujeme Vás, že Vaše rezervace byla zrušena, protože zboží nebylo vyzvednuto ve stanoveném termínu.</p>
+            <p>Děkujeme.</p>
+            <p>S pozdravem,</p>
+            <p>Nábytek Spomyšl s.r.o.</p>
+            <p><strong>STARÁ PRODEJNA</strong> - Spomyšl 147, 277 05, tel. číslo +420 315 691 252, e-mail: <a href="mailto:obchod@antik-spomysl.cz">obchod@antik-spomysl.cz</a></p>
+            <p><strong>NOVÁ PRODEJNA</strong> - Spomyšl 146, 277</p>
+        </body>
+        </html>
+        """;
+
+    public static String productNotAvailableEMail1 = """
+        <!DOCTYPE html>
+        <html lang="cs">
+        <head>
+            <meta charset="UTF-8">
+            <title>Oznámení o zrušení rezervace</title>
+        </head>
+        <body>
+        <p>Vážený pane/Vážená paní,</p>
+        <p>Omlouváme se, ale bohužel Vám musíme oznámit, že Vaše rezervace produktu\s
+        """;
+    public static String productNotAvailableEMail2 = "<strong>%s</strong>";
+
+    public static String productNotAvailableEMail3 = """
+        byla zrušena. Důvodem je, že Vaše vybrané zboží se již prodalo a bohužel se zapomněla smazat z webových stránek.</p>
+        <p>Věříme, že v naší nabídce najdete mnoho dalších produktů, které by se Vám mohly líbit. Neváhejte se podívat na naše webové stránky nebo navštívit jednu z našich prodejen.</p>
+        <p>Novinky můžete sledovat také na našich sociálních sítích:</p>
+        <ul>
+            <li>Instagram: <a href="https://www.instagram.com/">https://www.instagram.com/</a></li>
+            <li>Facebook: <a href="https://www.facebook.com/">https://www.facebook.com/</a></li>
+        </ul>
+        <p>Nebo si vytvořit odběr novinek na našich webových stránkách, kde si můžete zvolit i pouze určité kategorie. Navštivte naše webové stránky a přihlaste se k odběru novinek: <a href="https://www.antik-spomysl.cz/">https://www.antik-spomysl.cz/</a></p>
+        <p>Otevírací doba obou prodejen: pondělí až pátek od 9:00 do 16:45 a v sobotu od 13:00 do 16:45. Mezi 12:00 a 13:00 prosím počítejte s možným čekáním při výdeji z důvodu oběda. V neděli a o státních svátcích máme vždy zavřeno. Při rozměrnějším zboží doporučujeme, abyste přijeli s někým, kdo nám pomůže s naložením.</p>
+        <p>Omlouváme se za případné nepříjemnosti a děkujeme za pochopení.</p>
+        <p>S pozdravem,</p>
+        <p>Nábytek Spomyšl s.r.o.</p>
+        <p><strong>STARÁ PRODEJNA</strong> - Spomyšl 147, 277 05, tel. číslo +420 315 691 252, e-mail: <a href="mailto:obchod@antik-spomysl.cz">obchod@antik-spomysl.cz</a></p>
+        <p><strong>NOVÁ PRODEJNA</strong> - Spomyšl 146, 277</p>
+        <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png" alt="Logo" width="100">
+        </p>
+        </body>
+        </html>
+                
         """;
 
 }

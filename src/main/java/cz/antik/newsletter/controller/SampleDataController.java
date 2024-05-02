@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.model.Category;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.repository.CategoryRepository;
@@ -134,5 +135,6 @@ public class SampleDataController {
 
         return List.of();
     }
+
 
 }

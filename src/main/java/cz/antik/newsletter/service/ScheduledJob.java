@@ -12,10 +12,13 @@ public class ScheduledJob {
 
     private final ProductService productService;
 
+    private final ReservationService reservationService;
+
     @Autowired
-    public ScheduledJob(EmailService emailService, ProductService productService) {
+    public ScheduledJob(EmailService emailService, ProductService productService, ReservationService reservationService) {
         this.emailService = emailService;
         this.productService = productService;
+        this.reservationService = reservationService;
     }
 
     @Scheduled(cron = "0 0 7 * * FRI")
@@ -31,6 +34,11 @@ public class ScheduledJob {
     @Scheduled(cron = "0 0 8 * * SUN")
     public void scheduleConvertingSoldProducts() {
         productService.convertSoldProducts();
+    }
+
+    @Scheduled(cron = "0 0 8 * * *")
+    public void remindReservationExpiration() {
+        reservationService.checkExpirationComingReservations();
     }
 
 }
