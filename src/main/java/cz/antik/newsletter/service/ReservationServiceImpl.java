@@ -133,6 +133,11 @@ public class ReservationServiceImpl implements ReservationService {
         });
     }
 
+    @Override
+    public Reservation createNewReservation(Reservation reservation) {
+        return convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
+    }
+
     private ProductStatus getProductStatusByReservationStatus(ReservationAction reservationAction) {
         switch (reservationAction) {
             case CONFIRM:

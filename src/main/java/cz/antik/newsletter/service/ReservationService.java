@@ -14,4 +14,5 @@ public interface ReservationService {
     Reservation changeReservationStatus(Reservation reservation, ReservationAction action);
     void checkExpirationComingReservations();
 
+    Reservation createNewReservation(Reservation reservation);
 }

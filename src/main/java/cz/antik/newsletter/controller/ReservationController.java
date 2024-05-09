@@ -37,4 +37,9 @@ public class ReservationController extends BaseController {
     public Reservation changeReservationStatus(@RequestBody Reservation reservation, @PathVariable ReservationAction action) {
         return reservationService.changeReservationStatus(reservation, action);
     }
+
+    @PostMapping
+    public Reservation createReservation(@RequestBody Reservation reservation) {
+        return reservationService.createNewReservation(reservation);
+    }
 }
