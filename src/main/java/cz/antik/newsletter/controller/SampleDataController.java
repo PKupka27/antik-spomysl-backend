@@ -4,6 +4,7 @@ import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import cz.antik.newsletter.model.ReservationStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -107,34 +108,6 @@ public class SampleDataController {
 //
 //        return Collections.emptyList();
 //    }
-
-    @GetMapping("/play")
-    public List<ProductDAO> importData1() throws JsonProcessingException {
-//        Category cat = categoryRepository.findByTitle("Sochy").get(0);
-//
-//        // New category
-//        Category newCat = new Category();
-//        newCat.setTitle("Poháry");
-//        newCat.setParentId(cat.getId());
-//
-//        cat.getSubcategories().add(newCat);
-//        categoryRepository.save(newCat);
-//        categoryRepository.save(cat);
-
-        // Change of title
-//        Category cat = categoryRepository.findByTitle("Porcelán, keramika, sklo").get(0);
-
-//
-//        cat.setTitle("vázy, žardiniéry");
-//
-//        Category main = categoryRepository.findById(cat.getParentId()).get();
-//        main.getSubcategories().stream().filter(category -> category.getTitle().equals("vázy")).forEach(category -> category.setTitle("vázy, žardiniéry"));
-//
-//        categoryRepository.save(cat);
-//        categoryRepository.save(main);
-
-        return List.of();
-    }
 
 
 }
