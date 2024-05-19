@@ -135,7 +135,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public Reservation createNewReservation(Reservation reservation) {
-        Optional<ReservationDAO> existingReservation = reservationRepository.findByEmail(reservation.getEmail());
+        Optional<ReservationDAO> existingReservation = reservationRepository.findByEmailAndStatus(reservation.getEmail(), ReservationStatus.NEW);
         if(existingReservation.isPresent()) {
             ReservationDAO reservationDAO = existingReservation.get();
             reservationDAO.setMessage(reservationDAO.getMessage() + "\n" + reservation.getMessage());
