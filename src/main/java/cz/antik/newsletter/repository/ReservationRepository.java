@@ -5,6 +5,7 @@ import org.springframework.data.mongodb.repository.Query;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ReservationDAO;
@@ -12,6 +13,7 @@ import cz.antik.newsletter.model.ReservationDAO;
 public interface ReservationRepository extends MongoRepository<ReservationDAO, String> {
 
     void deleteBySurname(String surname);
+    Optional<ReservationDAO> findByEmail(String email);
 
     @Query("{'endOfReservation': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['CONFIRMED', 'WAITING_FOR_PAYMENT']}}")
     List<ReservationDAO> findReservationsExpiringTomorow(Instant start, Instant end);

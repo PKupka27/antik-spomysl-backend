@@ -62,7 +62,7 @@ public class EmailServiceImpl implements EmailService {
 
     private SubscriberRepository subscriberRepository;
 
-    private ReservationService reservationRepository;
+    private ReservationService reservationService;
 
     @Value("${app.email.sendTo}")
     public String emailToSend;
@@ -83,11 +83,11 @@ public class EmailServiceImpl implements EmailService {
     public String domain;
 
     public EmailServiceImpl(JavaMailSender emailSender, ProductService productService, SubscriberRepository subscriberRepository,
-                            @Lazy ReservationService reservationRepository) {
+                            @Lazy ReservationService reservationService) {
         this.emailSender = emailSender;
         this.productService = productService;
         this.subscriberRepository = subscriberRepository;
-        this.reservationRepository = reservationRepository;
+        this.reservationService = reservationService;
     }
 
     public void sendQuestionEmail(Question question) {
@@ -154,7 +154,7 @@ public class EmailServiceImpl implements EmailService {
             this.sendReservationCreationConfirmationEmail(reservation.getEmail());
 
             reservation.setStatus(ReservationStatus.NEW);
-            reservationRepository.saveReservation(reservation);
+            reservationService.createNewReservation(reservation);
 
         } catch (MessagingException e) {
             logger.info("Error when sending reservation for products to admin");
