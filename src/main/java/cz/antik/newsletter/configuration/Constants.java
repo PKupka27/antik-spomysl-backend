@@ -333,10 +333,10 @@ public class Constants {
         <p>V neděli a o státních svátcích máme zavřeno. Při rozměrnějším zboží doporučujeme, abyste přijeli s někým, kdo nám pomůže s naložením.</p>
         <p>Mezi 12:00 a 13:00 prosím počítejte s možným čekáním při výdeji z důvodu oběda.</p>
         <p>V případě jakýchkoliv dotazů nás neváhejte kontaktovat.</p>
+        <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
         """;
 
     public static String reservationConfirmationEmail5OldStore = """
-        <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
         <p>S pozdravem,</p>
         <p>Ilona Horáčková</p>
         <p>Nábytek Spomyšl s.r.o.</p>
@@ -350,7 +350,6 @@ public class Constants {
         """;
 
     public static String reservationConfirmationEmail5NewStore = """
-        <p>Děkujeme za Vaši rezervaci a těšíme se na Vaši návštěvu!</p>
         <p>S pozdravem,</p>
         <p>Jakub Klempíř</p>
         <p>Nábytek Spomyšl s.r.o.</p>
@@ -491,5 +490,70 @@ public class Constants {
         </html>
                 
         """;
+
+    public static String rentalRegistrationEmailContent  = """
+        <!DOCTYPE html>
+        <html lang="cs">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    line-height: 1.6;
+                }
+                .container {
+                    margin: 0 auto;
+                    max-width: 600px;
+                    padding: 20px;
+                }
+                .header, .footer {
+                    text-align: center;
+                    margin-bottom: 20px;
+                }
+                .content {
+                    margin-bottom: 20px;
+                }
+                .store-info {
+                    margin-top: 20px;
+                }
+                .store-info p {
+                    margin: 5px 0;
+                }
+            </style>
+        </head>
+        <body>
+        <div class="container">
+            <div class="header">
+                <h1>Vaše registracce do půjčovny byla schválena</h1>
+            </div>
+            <div class="content">
+                <p>Můžete se přihlásit  pomocí vašeho emailu a hesla které jste zadávali při registraci\s
+                    <a href="https://www.antik-spomysl.cz/rental" target="_blank">ZDE</a></p>
+                <p>Děkujeme za Vaši pozornost.</p>
+            </div>
+            <div class="footer">
+                <p>S pozdravem,</p>
+                <p><strong>Nábytek Spomyšl s.r.o.</strong></p>
+            </div>
+            <div class="store-info">
+                <h2>Otevírací doba STARÉ a NOVÉ PRODEJNY:</h2>
+                <p>pondělí až pátek 9:00 - 17:00, v sobotu 13:00 - 17:00</p>
+                <p>Všechny státní svátky máme zavřeno.</p>
+                <p><strong>STARÁ PRODEJNA</strong> - Spomyšl 147, 277 05, tel. číslo +420 315 691 252, e-mail <a href="mailto:obchod@antik-spomysl.cz">obchod@antik-spomysl.cz</a></p>
+                <p><strong>NOVÁ PRODEJNA</strong> - Spomyšl 146, 277 05, tel. číslo +420 736 275 595, e-mail <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a></p>
+            </div>
+            <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png" alt="Logo" width="100">
+                
+            <div class="footer">
+                <p><em>Toto je automatický e-mail, prosím neodpovídejte.</em></p>
+            </div>
+        </div>
+        </body>
+        </html>
+                
+        """;
+
+
 
 }

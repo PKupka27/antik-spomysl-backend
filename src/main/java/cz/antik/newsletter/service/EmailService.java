@@ -31,5 +31,7 @@ public interface EmailService {
 
     SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException;
 
+    void sendRentalReservationConfirmed(String email);
+
 
 }

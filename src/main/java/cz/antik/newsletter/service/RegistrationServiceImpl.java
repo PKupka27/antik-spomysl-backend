@@ -50,11 +50,14 @@ public class RegistrationServiceImpl implements RegistrationService {
 
         SignupRequest signupRequest = new SignupRequest();
         signupRequest.setEmail(registration.getContactPerson().getEmail());
+        signupRequest.setUsername(registration.getContactPerson().getEmail());
         signupRequest.setPassword(registration.getPassword());
         signupRequest.setRole(Set.of("rental"));
         this.authService.registerUser(signupRequest);
 
         // email o registraci s loginem a heslem přes které se dá přihlásit
+        emailService.sendRentalReservationConfirmed(registration.getContactPerson().getEmail());
+
         return convertEntityToDTO(registrationRepository.save(convertDTOtoEntity(registration)));
     }
 

@@ -42,6 +42,7 @@ public class EmailServiceImpl implements EmailService {
     private static String CONTENT_TYPE = "text/html; charset=utf-8";
     private static String RESERVATION_SUBJECT = "ANTIK - SPOMYŠL - rezervace";
     private static String RESERVATION_CREATION_CONFIRMATION_SUBJECT = "Potvrzení o vytvořené rezervaci";
+    private static String RENATL_REGISTRATINO_CONFIRMATION_SUBJECT = "Potvrzení o schválené registraci do půjčovny";
     private static String RESERVATION_EXPIRATION_REMINDER_SUBJECT = "Upozornění na brzy končící platnost Vaší rezervace - Nábytek Spomyšl s.r.o.";
     private static String PAYMENT_INFO_SUBJECT = "Platební informace (Payment information) - Nábytek Spomyšl s.r.o.";
     private static String CANCELLED_RESERVATION_SUBJECT = "Zrušení rezervace - Nábytek Spomyšl s.r.o.";
@@ -353,6 +354,29 @@ public class EmailServiceImpl implements EmailService {
             emailSender.send(message);
         } catch (MessagingException e) {
             logger.info("Error when sending products not available email to client");
+        }
+    }
+
+    @Override
+    public void sendRentalReservationConfirmed(String email) {
+        sendEmail(email, rentalRegistrationEmailContent, RENATL_REGISTRATINO_CONFIRMATION_SUBJECT);
+    }
+
+    private void sendEmail(String email, String content, String subject) {
+        try {
+            MimeMessage message = emailSender.createMimeMessage();
+
+            String htmlContent = content;
+
+            message.setContent(htmlContent, CONTENT_TYPE);
+
+            message.setSubject(subject);
+
+            message.setRecipients(MimeMessage.RecipientType.TO, email);
+
+            emailSender.send(message);
+        } catch (MessagingException e) {
+            logger.info("Error sending email to " + email);
         }
     }
 
