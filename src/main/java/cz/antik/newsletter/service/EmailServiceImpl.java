@@ -70,6 +70,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.sendRegistrationFrom}")
     public String sendRegistrationFrom;
 
+    @Value("${app.email.sendReservationsFrom}")
+    public String sendReservationsFrom;
+
     @Value("${app.email.suskaEmail}")
     public String suskaEmail;
 
@@ -140,6 +143,8 @@ public class EmailServiceImpl implements EmailService {
             message.setContent(htmlContent, CONTENT_TYPE);
 
             message.setSubject(RESERVATION_SUBJECT);
+
+            message.setFrom(sendReservationsFrom);
 
             message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
             message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
@@ -213,6 +218,8 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject(RESERVATION_CREATION_CONFIRMATION_SUBJECT);
 
+            message.setFrom(sendReservationsFrom);
+
             message.setRecipients(MimeMessage.RecipientType.TO, email);
 
             emailSender.send(message);
@@ -231,6 +238,8 @@ public class EmailServiceImpl implements EmailService {
             message.setContent(htmlContent, CONTENT_TYPE);
 
             message.setSubject(SUBSCRIPTION_CONFIRMATION_SUBJECT);
+
+            message.setFrom(sendReservationsFrom);
 
             message.setRecipients(MimeMessage.RecipientType.TO, email);
 
@@ -252,6 +261,7 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject(RESERVATION_CONFIRMATION_SUBJECT);
 
+            message.setFrom(sendReservationsFrom);
             message.setRecipients(MimeMessage.RecipientType.TO, reservation.getEmail());
             message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
 
@@ -287,6 +297,8 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject(RESERVATION_EXPIRATION_REMINDER_SUBJECT);
 
+            message.setFrom(sendReservationsFrom);
+
             message.setRecipients(MimeMessage.RecipientType.TO, email);
             message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
 
@@ -306,6 +318,7 @@ public class EmailServiceImpl implements EmailService {
             message.setContent(htmlContent, CONTENT_TYPE);
 
             message.setSubject(PAYMENT_INFO_SUBJECT);
+            message.setFrom(sendReservationsFrom);
 
             message.setRecipients(MimeMessage.RecipientType.TO, reservation.getEmail());
             message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
@@ -328,6 +341,8 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject(CANCELLED_RESERVATION_SUBJECT);
 
+            message.setFrom(sendReservationsFrom);
+
             message.setRecipients(MimeMessage.RecipientType.TO, email);
             message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
 
@@ -347,6 +362,8 @@ public class EmailServiceImpl implements EmailService {
             message.setContent(htmlContent, CONTENT_TYPE);
 
             message.setSubject(CANCELLED_RESERVATION_SUBJECT);
+
+            message.setFrom(sendReservationsFrom);
 
             message.setRecipients(MimeMessage.RecipientType.TO, email);
             message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
