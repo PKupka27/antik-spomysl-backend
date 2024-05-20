@@ -135,8 +135,16 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public Reservation createNewReservation(Reservation reservation) {
+        if(reservation.getStatus() == ReservationStatus.CONFIRMED) {
+            List<Product> updateProducts = productService.saveProducts(reservation.getProducts().stream().map(product -> {
+                product.setStatus(ProductStatus.BOOKED);
+                return product;
+            }).collect(Collectors.toList()));
+            reservation.setProducts(updateProducts);
+            return convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
+        }
         Optional<ReservationDAO> existingReservation = reservationRepository.findByEmailAndStatus(reservation.getEmail(), ReservationStatus.NEW);
-        if(existingReservation.isPresent()) {
+        if(existingReservation.isPresent() ) {
             ReservationDAO reservationDAO = existingReservation.get();
             reservationDAO.setMessage(reservationDAO.getMessage() + "\n" + reservation.getMessage());
             reservationDAO.getProducts().addAll(reservation.getProducts());
