@@ -147,7 +147,15 @@ public class ReservationServiceImpl implements ReservationService {
         if(existingReservation.isPresent() ) {
             ReservationDAO reservationDAO = existingReservation.get();
             reservationDAO.setMessage(reservationDAO.getMessage() + "\n" + reservation.getMessage());
-            reservationDAO.getProducts().addAll(reservation.getProducts());
+
+            List<String> productIds = reservationDAO.getProducts().stream()
+                .map(product -> product.getId()).collect(Collectors.toList());
+
+            List<Product> productsToAdd = reservation.getProducts().stream()
+                .filter(product -> !productIds.contains(product.getId())).collect(Collectors.toList());
+            if(!productsToAdd.isEmpty()) {
+                reservationDAO.getProducts().addAll(productsToAdd);
+            }
             return convertEntityToDTO(reservationRepository.save(reservationDAO));
         } else {
             return convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
