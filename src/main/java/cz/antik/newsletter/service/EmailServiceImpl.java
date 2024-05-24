@@ -73,6 +73,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.sendReservationsFrom}")
     public String sendReservationsFrom;
 
+    @Value("${app.email.sendNewsletterFrom}")
+    public String sendNewsletterFrom;
+
     @Value("${app.email.suskaEmail}")
     public String suskaEmail;
 
@@ -463,9 +466,9 @@ public class EmailServiceImpl implements EmailService {
         List<SubscriberDAO> allSubscribers = subscriberRepository.findAll();
         List<List<SubscriberDAO>> dividedLists = new ArrayList<>();
 
-        for (int i = 0; i < allSubscribers.size(); i = i + 100) {
-            if (i + 99 < allSubscribers.size()) {
-                dividedLists.add(allSubscribers.subList(i, i + 99));
+        for (int i = 0; i < allSubscribers.size(); i = i + 30) {
+            if (i + 29 < allSubscribers.size()) {
+                dividedLists.add(allSubscribers.subList(i, i + 29));
             } else {
                 dividedLists.add(allSubscribers.subList(i, allSubscribers.size()));
             }
@@ -481,6 +484,7 @@ public class EmailServiceImpl implements EmailService {
             if (!nonFilteredAdresses.isEmpty()) {
                 try {
                     nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
+                    nonFilteredMessage.setFrom(sendNewsletterFrom);
                     logger.info("Sending newsletter for " + nonFilteredAdresses);
                     emailSender.send(nonFilteredMessage);
                 } catch (MessagingException exception) {
@@ -561,7 +565,7 @@ public class EmailServiceImpl implements EmailService {
 
             message.setSubject(SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT);
 
-            message.setContent(htmlContent.toString(), CONTENT_TYPE);
+            message.setContent(htmlContent, CONTENT_TYPE);
 
             message.setRecipients(MimeMessage.RecipientType.TO, subscriberDTO.getEmail());
 

@@ -30,6 +30,7 @@ app:
     sendRegistrationFrom: obchod@antik-spomysl.cz
     sendRegistrationForAdminTo: obchod@antik-spomysl.cz
     sendReservationsFrom: antik.spomysl.no.reply@gmail.com
+    sendNewsletterFrom: antik-novinky@gmail.com
     suskaEmail: nabytekspomysl@gmail.com
     domain: https://www.antik-spomysl.cz/products/
 
