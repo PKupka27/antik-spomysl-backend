@@ -21,7 +21,7 @@ public class ScheduledJob {
         this.reservationService = reservationService;
     }
 
-    @Scheduled(cron = "0 0 7 * * FRI")
+    @Scheduled(cron = "0 0 8 * * FRI")
     public void scheduleTaskUsingCronExpression() throws MessagingException {
         emailService.sendEmails();
     }
