@@ -1,24 +1,16 @@
 package cz.antik.newsletter.controller;
 
 import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.model.*;
-import com.fasterxml.jackson.core.JsonProcessingException;
 
-import cz.antik.newsletter.model.ReservationStatus;
+import cz.antik.newsletter.model.ReservationDAO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
-import cz.antik.newsletter.model.Category;
-import cz.antik.newsletter.model.Product;
-import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
@@ -57,6 +49,13 @@ public class SampleDataController {
 
     @Value("${application.bucket.name}")
     private String bucketName;
+
+    @GetMapping
+    public Object importData() {
+       List<ReservationDAO> dao = reservationRepository.findByEmail("pkupka27@gmail.com");
+       reservationRepository.deleteAll(dao);
+       return null;
+    }
 
 //    @GetMapping("/import")
 //    public List<Product> importData() throws JsonProcessingException {

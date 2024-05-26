@@ -8,14 +8,17 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ReservationDAO;
 
 public interface ReservationRepository extends MongoRepository<ReservationDAO, String> {
 
     void deleteBySurname(String surname);
     Optional<ReservationDAO> findByEmailAndStatus(String email, ReservationStatus reservationStatus);
+    List<ReservationDAO> findByEmail(String email);
 
     @Query("{'endOfReservation': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['CONFIRMED', 'WAITING_FOR_PAYMENT']}}")
     List<ReservationDAO> findReservationsExpiringTomorow(Instant start, Instant end);
+
+    @Query("{'status': {'$in': ?0}}")
+    List<ReservationDAO> findBystatusesIn(List<ReservationStatus> statuses);
 }

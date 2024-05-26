@@ -4,10 +4,11 @@ import java.util.List;
 
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.ReservationAction;
+import cz.antik.newsletter.model.ReservationStatus;
 
 public interface ReservationService {
 
-    List<Reservation> getAllReservations();
+    List<Reservation> getAllReservations(List<ReservationStatus> isArchive);
 
     Reservation saveReservation(Reservation reservation);
 

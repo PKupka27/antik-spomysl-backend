@@ -44,8 +44,8 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public List<Reservation> getAllReservations() {
-        return reservationRepository.findAll().stream().map(reservationDAO -> convertEntityToDTO(reservationDAO)).collect(Collectors.toList());
+    public List<Reservation> getAllReservations(List<ReservationStatus> reservationStatuses) {
+        return reservationRepository.findBystatusesIn(reservationStatuses).stream().map(reservationDAO -> convertEntityToDTO(reservationDAO)).collect(Collectors.toList());
     }
 
     @Override
@@ -78,7 +78,7 @@ public class ReservationServiceImpl implements ReservationService {
                 dao.getProducts().removeAll(reservation.getUnavailableProducts());
             }
 
-            if(action == ReservationAction.CONFIRM || action == ReservationAction.CANCEL || action == ReservationAction.COMPLETE) {
+            if(action == ReservationAction.CONFIRM || action == ReservationAction.CANCEL || action == ReservationAction.COMPLETE || action == ReservationAction.PAID) {
                 List<Product> updateProducts = productService.saveProducts(dao.getProducts().stream().map(product -> {
                     if (!product.getStatus().equals(ReservationStatus.SOLD)) {
                         product.setStatus(getProductStatusByReservationStatus(action));
@@ -169,6 +169,7 @@ public class ReservationServiceImpl implements ReservationService {
             case CANCEL:
                 return ProductStatus.FOR_SALE;
             case COMPLETE:
+            case PAID:
                 return ProductStatus.SOLD;
             default:
                 throw new ApiException(HttpStatus.NOT_FOUND, "Only for specific action can be product changed");
@@ -185,6 +186,8 @@ public class ReservationServiceImpl implements ReservationService {
                 return ReservationStatus.SOLD;
             case WAIT_FOR_PAYMENT:
                 return ReservationStatus.WAITING_FOR_PAYMENT;
+            case PAID:
+                return ReservationStatus.PAID;
             case ARCHIVE:
                 return ReservationStatus.RESOLVED;
             default:

@@ -15,6 +15,7 @@ import java.util.List;
 
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.ReservationAction;
+import cz.antik.newsletter.model.ReservationStatus;
 import cz.antik.newsletter.service.ReservationService;
 
 @RestController
@@ -28,10 +29,11 @@ public class ReservationController extends BaseController {
         this.reservationService = reservationService;
     }
 
-    @GetMapping
-    public List<Reservation> getAllReservations() {
-        return reservationService.getAllReservations();
+    @PostMapping("/filter")
+    public List<Reservation> getAllReservations(@RequestBody List<ReservationStatus> statuses) {
+        return reservationService.getAllReservations(statuses);
     }
+
 
     @PutMapping("/{action}")
     public Reservation changeReservationStatus(@RequestBody Reservation reservation, @PathVariable ReservationAction action) {

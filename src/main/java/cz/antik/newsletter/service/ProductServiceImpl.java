@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
@@ -217,8 +218,12 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Product saveProduct(Product product) {
-        ProductDAO productDAO = productRepository.save(convertDTOtoEntity(product));
-        return convertEntityToDTO(productDAO);
+        if(product.getId() == null && productRepository.findByCustomId(product.getCustomId()) != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "Product already exists");
+        } else {
+            ProductDAO productDAO = productRepository.save(convertDTOtoEntity(product));
+            return convertEntityToDTO(productDAO);
+        }
     }
 
     @Override
