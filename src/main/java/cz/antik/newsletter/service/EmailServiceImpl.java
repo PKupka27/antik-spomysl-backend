@@ -291,6 +291,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendReservationExpirationReminderEmail(String email) {
+        logger.info("Sending reservation expirtaion to: {}" + email);
         try {
             MimeMessage message = emailSender.createMimeMessage();
 

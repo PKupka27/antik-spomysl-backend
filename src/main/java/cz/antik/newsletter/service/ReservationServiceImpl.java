@@ -1,6 +1,9 @@
 package cz.antik.newsletter.service;
 
+import cz.antik.newsletter.configuration.AuthEntryPointJwt;
 import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,8 @@ import cz.antik.newsletter.repository.ReservationRepository;
 
 @Service
 public class ReservationServiceImpl implements ReservationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(ReservationServiceImpl.class);
 
     private final ReservationRepository reservationRepository;
 
@@ -56,6 +61,8 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public Reservation changeReservationStatus(Reservation reservation, ReservationAction action) {
+        logger.info("Changin reservation status for reservation with id {}", reservation.getId());
+
         Optional<ReservationDAO> reservationDAO = reservationRepository.findById(reservation.getId());
         ReservationStatus lastStatus = reservationDAO.get().getStatus();
 
@@ -63,6 +70,7 @@ public class ReservationServiceImpl implements ReservationService {
             ReservationDAO dao = reservationDAO.get();
 
             if(action == ReservationAction.EDIT) {
+                logger.info("Changing note and ed of reservation date for reservation with id {}");
                 dao.setEndOfReservation(reservation.getEndOfReservation());
                 dao.setNote(reservation.getNote());
                 return convertEntityToDTO(reservationRepository.save(dao));
@@ -73,6 +81,7 @@ public class ReservationServiceImpl implements ReservationService {
             }
 
             if(action == ReservationAction.CONFIRM) {
+                logger.info("Confirming reservation with id {}");
                 dao.setNote(reservation.getNote());
                 dao.setEndOfReservation(reservation.getEndOfReservation());
                 dao.getProducts().removeAll(reservation.getUnavailableProducts());
@@ -88,18 +97,22 @@ public class ReservationServiceImpl implements ReservationService {
                 dao.setProducts(updateProducts);
             }
 
-            // get res status
+            logger.info("Changin status of reservation with id {}");
             dao.setStatus(getReservationStatusByReservationStatus(action));
 
             if(action == ReservationAction.WAIT_FOR_PAYMENT) {
+                logger.info("Setting expiration date for 4 more days reservation with id {}");
                 LocalDate newExpirationDate = LocalDate.now().plusDays(4);
                 dao.setEndOfReservation(newExpirationDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
             }
+
+            logger.info("Saving reservation with id {}");
 
             Reservation resultRes = convertEntityToDTO(reservationRepository.save(dao));
 
             // send email about cancellation
             if(action == ReservationAction.CANCEL) {
+                logger.info("Cancelling reservation with id {}");
                 if(lastStatus.equals(ReservationStatus.NEW)) {
                     emailService.sendProductsNotAvailableEmail(resultRes);
                 } else {
@@ -109,6 +122,7 @@ public class ReservationServiceImpl implements ReservationService {
 
             // send email about payment information
             if(action == ReservationAction.WAIT_FOR_PAYMENT) {
+                logger.info("Sending email with payment details to {}", resultRes.getEmail());
                 emailService.sendPaymentInfoEmail(resultRes);
             }
 
@@ -116,8 +130,10 @@ public class ReservationServiceImpl implements ReservationService {
                 resultRes.setUnavailableProducts(reservation.getUnavailableProducts());
                 emailService.sendReservationConfirmationEmail(resultRes);
             }
+            logger.info("Changin reservation status for reservation with id {} completed", reservation.getId());
             return resultRes;
         } else {
+            logger.info("Reservation with id {} does not exist", reservation.getId());
             throw new ApiException(HttpStatus.NOT_FOUND, "Reservation not found");
         }
     }
@@ -128,23 +144,35 @@ public class ReservationServiceImpl implements ReservationService {
         Instant startOfTomorrow = tomorrow.atStartOfDay(ZoneId.systemDefault()).toInstant();
         Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
 
-        reservationRepository.findReservationsExpiringTomorow(startOfTomorrow, endOfTomorrow).forEach(reservationDAO -> {
+        var expiringReservations = reservationRepository.findReservationsExpiringTomorow(startOfTomorrow, endOfTomorrow);
+        logger.info("Found expiring reservations:", expiringReservations.size());
+
+        expiringReservations.forEach(reservationDAO -> {
             emailService.sendReservationExpirationReminderEmail(reservationDAO.getEmail());
         });
     }
 
     @Override
     public Reservation createNewReservation(Reservation reservation) {
+        logger.info("Creating new reservation");
         if(reservation.getStatus() == ReservationStatus.CONFIRMED) {
+            logger.info("Reservation came as CONFIRMED already");
+            logger.info("Updating products");
             List<Product> updateProducts = productService.saveProducts(reservation.getProducts().stream().map(product -> {
+                logger.info("Setting product {} as booked", product.getCustomId());
                 product.setStatus(ProductStatus.BOOKED);
                 return product;
             }).collect(Collectors.toList()));
             reservation.setProducts(updateProducts);
-            return convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
+            var resultReservtaion = convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
+            logger.info("Sending email about confiramtion");
+            emailService.sendReservationConfirmationEmail(resultReservtaion);
+            return resultReservtaion;
         }
+        logger.info("Checking if reservation for email {} and status new is already created", reservation.getEmail());
         Optional<ReservationDAO> existingReservation = reservationRepository.findByEmailAndStatus(reservation.getEmail(), ReservationStatus.NEW);
         if(existingReservation.isPresent() ) {
+            logger.info("Reservation for email {} and status new is already created, adding products and message to existing reservation", reservation.getEmail());
             ReservationDAO reservationDAO = existingReservation.get();
             reservationDAO.setMessage(reservationDAO.getMessage() + "\n" + reservation.getMessage());
 
@@ -156,8 +184,10 @@ public class ReservationServiceImpl implements ReservationService {
             if(!productsToAdd.isEmpty()) {
                 reservationDAO.getProducts().addAll(productsToAdd);
             }
+            logger.info("Saving existing reservation");
             return convertEntityToDTO(reservationRepository.save(reservationDAO));
         } else {
+            logger.info("Saving new reservation");
             return convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
         }
     }
