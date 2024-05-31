@@ -41,6 +41,7 @@ public class EmailServiceImpl implements EmailService {
     private static String NEWSLETTER_TITLE = "Antik Spomyšl Novinky";
     private static String CONTENT_TYPE = "text/html; charset=utf-8";
     private static String RESERVATION_SUBJECT = "ANTIK - SPOMYŠL - rezervace";
+    private static String MESSAGE_SUBJECT = "ANTIK - SPOMYŠL - vzkaz";
     private static String RESERVATION_CREATION_CONFIRMATION_SUBJECT = "Potvrzení o vytvořené rezervaci";
     private static String RENATL_REGISTRATINO_CONFIRMATION_SUBJECT = "Potvrzení o schválené registraci do půjčovny";
     private static String RESERVATION_EXPIRATION_REMINDER_SUBJECT = "Upozornění na brzy končící platnost Vaší rezervace - Nábytek Spomyšl s.r.o.";
@@ -52,7 +53,6 @@ public class EmailServiceImpl implements EmailService {
     private static String SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT = "Potvrzení odběru novinek";
 
     private static final String PATTERN_FORMAT = "dd.MM.yyyy";
-
 
     Logger logger = LoggerFactory.getLogger(EmailServiceImpl.class);
 
@@ -94,54 +94,39 @@ public class EmailServiceImpl implements EmailService {
     }
 
     public void sendQuestionEmail(Question question) {
-        try {
-            logger.info(String.format("Question sent for product %s from %s", question.getProduct().getCustomId(), question.getEmail()));
+        logger.info(String.format("Question sent for product %s from %s", question.getProduct().getCustomId(), question.getEmail()));
 
-            MimeMessage message = emailSender.createMimeMessage();
-
-            String htmlContent = "Jméno: " + question.getName()
-                                 + "<br>Email: " + question.getEmail()
-                                 + "<br>Telefon: " + question.getPhone()
-                                 + "<br>Zpráva: " + question.getMessage()
-                                 + "<br>Produkt: "
-                                 + "<br><a href=\"" + this.domain
-                                 + question.getProduct().getCustomId() + "\" >"
-                                 + question.getProduct().getTitle() + " "
-                                 + question.getProduct().getCustomId() + "</a>";
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setSubject("ANTIK - SPOMYŠL - vzkaz");
-
-            message.setRecipients(MimeMessage.RecipientType.TO, emailToSend);
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
-            emailSender.send(message);
-
-        } catch (MessagingException e) {
-            logger.info("Error when sending reservation for products to admin");
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
-        }
+        String htmlContent = "Jméno: " + question.getName()
+                + "<br>Email: " + question.getEmail()
+                + "<br>Telefon: " + question.getPhone()
+                + "<br>Zpráva: " + question.getMessage()
+                + "<br>Produkt: "
+                + "<br><a href=\"" + this.domain
+                + question.getProduct().getCustomId() + "\" >"
+                + question.getProduct().getTitle() + " "
+                + question.getProduct().getCustomId() + "</a>";
+        sendEmail(emailToSend, htmlContent, MESSAGE_SUBJECT, suskaEmail, null);
     }
 
     @Override
     public void sendReservationEmail(Reservation reservation) {
         logger.info(String.format("Reservation sent for products %s from %s",
-                                  reservation.getProducts().stream().map(product -> product.getCustomId()).collect(Collectors.joining(",")),
-                                  reservation.getEmail()));
+                reservation.getProducts().stream().map(product -> product.getCustomId()).collect(Collectors.joining(",")),
+                reservation.getEmail()));
 
         try {
             MimeMessage message = emailSender.createMimeMessage();
 
             String htmlContent = "Jméno: " + reservation.getName()
-                                 + "<br>Příjmení: " + reservation.getSurname()
-                                 + "<br>Email: " + reservation.getEmail()
-                                 + "<br>Telefon: " + reservation.getPhone()
-                                 + "<br>Zpráva: " + reservation.getMessage()
-                                 + "<br>Produkt: " + reservation.getProducts()
-                                     .stream()
-                                     .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " "
-                                                     + product.getCustomId() + "</a>")
-                                     .collect(Collectors.joining(","));
+                    + "<br>Příjmení: " + reservation.getSurname()
+                    + "<br>Email: " + reservation.getEmail()
+                    + "<br>Telefon: " + reservation.getPhone()
+                    + "<br>Zpráva: " + reservation.getMessage()
+                    + "<br>Produkt: " + reservation.getProducts()
+                    .stream()
+                    .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " "
+                            + product.getCustomId() + "</a>")
+                    .collect(Collectors.joining(","));
 
             message.setContent(htmlContent, CONTENT_TYPE);
 
@@ -175,10 +160,10 @@ public class EmailServiceImpl implements EmailService {
 
         StringBuilder textBuilder = new StringBuilder();
         textBuilder.append("Jméno: ").append(registration.getContactPerson().getName())
-            .append("\nPříjmení: ").append(registration.getContactPerson().getSurname())
-            .append("\nEmail: ").append(registration.getContactPerson().getEmail())
-            .append("\nTelefon: ").append(registration.getContactPerson().getPhone())
-            .append("\nZpráva: ").append(registration.getMessage());
+                .append("\nPříjmení: ").append(registration.getContactPerson().getSurname())
+                .append("\nEmail: ").append(registration.getContactPerson().getEmail())
+                .append("\nTelefon: ").append(registration.getContactPerson().getPhone())
+                .append("\nZpráva: ").append(registration.getMessage());
 
         registrationForAdmin.setText(textBuilder.toString());
 
@@ -188,9 +173,9 @@ public class EmailServiceImpl implements EmailService {
         registrationForCustomer.setTo(registration.getContactPerson().getEmail());
         registrationForCustomer.setSubject("ANTIK - Půjčovna - Registrace");
         registrationForCustomer.setText("""
-                                            Registrace byla úspěšně zaslána administrátorovi na schválení.
-                                            Jakmile bude registracce schválena budeme vás informovat emailem
-                                            """);
+                Registrace byla úspěšně zaslána administrátorovi na schválení.
+                Jakmile bude registracce schválena budeme vás informovat emailem
+                """);
 
         emailSender.send(registrationForAdmin);
         emailSender.send(registrationForCustomer);
@@ -212,178 +197,59 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendReservationCreationConfirmationEmail(String email) {
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-
-            String htmlContent = reservationCreationConfirmationEmail;
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setSubject(RESERVATION_CREATION_CONFIRMATION_SUBJECT);
-
-            message.setFrom(sendReservationsFrom);
-
-            message.setRecipients(MimeMessage.RecipientType.TO, email);
-
-            emailSender.send(message);
-        } catch (MessagingException e) {
-            logger.info("Error when sending confirmation email to client");
-        }
+        sendEmail(email, reservationCreationConfirmationEmail, RESERVATION_CREATION_CONFIRMATION_SUBJECT, null, sendReservationsFrom);
     }
 
     @Override
     public void sendSubscriptionConfirmationEmail(String email) {
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-
-            String htmlContent = subscriptionAfterConfirmationEmail;
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setSubject(SUBSCRIPTION_CONFIRMATION_SUBJECT);
-
-            message.setFrom(sendReservationsFrom);
-
-            message.setRecipients(MimeMessage.RecipientType.TO, email);
-
-            emailSender.send(message);
-        } catch (MessagingException e) {
-            logger.info("Error when sending confirmation email to client");
-        }
+        sendEmail(email, subscriptionAfterConfirmationEmail, SUBSCRIPTION_CONFIRMATION_SUBJECT, null, sendReservationsFrom);
     }
 
     @Override
     public void sendReservationConfirmationEmail(Reservation reservation) {
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-
-            List<Product> newStoreProducts = reservation.getProducts().stream()
+        List<Product> newStoreProducts = reservation.getProducts().stream()
                 .filter(product -> product.getPlacement() == ProductPlacement.NEW_STORE).collect(Collectors.toList());
-            List<Product> oldStoreProducts = reservation.getProducts().stream()
+        List<Product> oldStoreProducts = reservation.getProducts().stream()
                 .filter(product -> product.getPlacement() == ProductPlacement.OLD_STORE).collect(Collectors.toList());
 
-            message.setSubject(RESERVATION_CONFIRMATION_SUBJECT);
-
-            message.setFrom(sendReservationsFrom);
-            message.setRecipients(MimeMessage.RecipientType.TO, reservation.getEmail());
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
-
-            if(!newStoreProducts.isEmpty()) {
-                String htmlContent = createHtmlContentForReservationConfirmation(newStoreProducts, reservation.getEndOfReservation(), false, reservation.getUnavailableProducts());
-
-                message.setContent(htmlContent, CONTENT_TYPE);
-
-                emailSender.send(message);
-            }
-
-            if(!oldStoreProducts.isEmpty()) {
-                String htmlContent = createHtmlContentForReservationConfirmation(oldStoreProducts, reservation.getEndOfReservation(), true, reservation.getUnavailableProducts());
-
-                message.setContent(htmlContent, CONTENT_TYPE);
-
-                emailSender.send(message);
-            }
-
-        } catch (MessagingException e) {
-            logger.info("Error when sending confirmation email to client");
+        String htmlContent = "";
+        if (!newStoreProducts.isEmpty()) {
+            htmlContent = createHtmlContentForReservationConfirmation(newStoreProducts, reservation.getEndOfReservation(), false, reservation.getUnavailableProducts());
         }
+
+        if (!oldStoreProducts.isEmpty()) {
+            htmlContent = createHtmlContentForReservationConfirmation(oldStoreProducts, reservation.getEndOfReservation(), true, reservation.getUnavailableProducts());
+        }
+        sendEmail(reservation.getEmail(), htmlContent, RESERVATION_CONFIRMATION_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom);
     }
 
     @Override
     public void sendReservationExpirationReminderEmail(String email) {
         logger.info("Sending reservation expirtaion to: {}" + email);
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-
-            String htmlContent = reservationEndsReminderEmail;
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setSubject(RESERVATION_EXPIRATION_REMINDER_SUBJECT);
-
-            message.setFrom(sendReservationsFrom);
-
-            message.setRecipients(MimeMessage.RecipientType.TO, email);
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
-
-            emailSender.send(message);
-        } catch (MessagingException e) {
-            logger.info("Error when sending expiration reminder email to client");
-        }
+        sendEmail(email, reservationEndsReminderEmail, RESERVATION_EXPIRATION_REMINDER_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom);
     }
 
     @Override
     public void sendPaymentInfoEmail(Reservation reservation) {
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-
-            String htmlContent = createPaymentInfoHtmlContent(reservation);
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setSubject(PAYMENT_INFO_SUBJECT);
-            message.setFrom(sendReservationsFrom);
-
-            message.setRecipients(MimeMessage.RecipientType.TO, reservation.getEmail());
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
-
-            emailSender.send(message);
-        } catch (MessagingException e) {
-            logger.info("Error when sending payment info email to client");
-        }
-
+        sendEmail(reservation.getEmail(), createPaymentInfoHtmlContent(reservation), PAYMENT_INFO_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom);
     }
 
     @Override
     public void sendReservationCancelledEmail(String email) {
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-
-            String htmlContent = cancelReservationEmail;
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setSubject(CANCELLED_RESERVATION_SUBJECT);
-
-            message.setFrom(sendReservationsFrom);
-
-            message.setRecipients(MimeMessage.RecipientType.TO, email);
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
-
-            emailSender.send(message);
-        } catch (MessagingException e) {
-            logger.info("Error when sending cancelled reservation email to client");
-        }
+        sendEmail(email, cancelReservationEmail, CANCELLED_RESERVATION_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom);
     }
 
     @Override
     public void sendProductsNotAvailableEmail(Reservation reservation) {
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-
-            String htmlContent = createProductNotAvailableEmailContent(reservation);
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setSubject(CANCELLED_RESERVATION_SUBJECT);
-
-            message.setFrom(sendReservationsFrom);
-
-            message.setRecipients(MimeMessage.RecipientType.TO, email);
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail + "," + sendRegistrationForAdminTo);
-
-            emailSender.send(message);
-        } catch (MessagingException e) {
-            logger.info("Error when sending products not available email to client");
-        }
+        sendEmail(email, createProductNotAvailableEmailContent(reservation), CANCELLED_RESERVATION_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom);
     }
 
     @Override
     public void sendRentalReservationConfirmed(String email) {
-        sendEmail(email, rentalRegistrationEmailContent, RENATL_REGISTRATINO_CONFIRMATION_SUBJECT);
+        sendEmail(email, rentalRegistrationEmailContent, RENATL_REGISTRATINO_CONFIRMATION_SUBJECT, null, null);
     }
 
-    private void sendEmail(String email, String content, String subject) {
+    private void sendEmail(String email, String content, String subject, String cc, String from) {
         try {
             MimeMessage message = emailSender.createMimeMessage();
 
@@ -395,6 +261,13 @@ public class EmailServiceImpl implements EmailService {
 
             message.setRecipients(MimeMessage.RecipientType.TO, email);
 
+            if (cc != null) {
+                message.setRecipients(MimeMessage.RecipientType.CC, cc);
+            }
+            if (cc != null) {
+                message.setFrom(from);
+            }
+
             emailSender.send(message);
         } catch (MessagingException e) {
             logger.info("Error sending email to " + email);
@@ -405,8 +278,8 @@ public class EmailServiceImpl implements EmailService {
         StringBuilder result = new StringBuilder(productNotAvailableEMail1);
 
         result.append(String.format(productNotAvailableEMail2, reservation.getProducts().stream()
-            .map(product -> product.getCustomId() + "-" + product.getTitle())
-            .collect(Collectors.joining(","))));
+                .map(product -> product.getCustomId() + "-" + product.getTitle())
+                .collect(Collectors.joining(","))));
 
         result.append(productNotAvailableEMail3);
 
@@ -417,21 +290,21 @@ public class EmailServiceImpl implements EmailService {
         StringBuilder result = new StringBuilder(paymentInfoEmail1);
 
         String totalAmount = reservation.getProducts().stream()
-            .filter(Objects::nonNull) // filtering null products if any
-            .map(Product::getPrice)  // or use mapToDouble(Product::getPrice)
-            .filter(Objects::nonNull) // ensuring that prices are not null
-            .reduce(0.0, Double::sum).toString();
+                .filter(Objects::nonNull) // filtering null products if any
+                .map(Product::getPrice)  // or use mapToDouble(Product::getPrice)
+                .filter(Objects::nonNull) // ensuring that prices are not null
+                .reduce(0.0, Double::sum).toString();
 
         result.append(String.format(paymentInfoEmail2, totalAmount, reservation.getProducts().get(0).getCustomId().replace("s", "")));
 
         result.append(paymentInfoEmail3);
 
         result.append(IntStream.range(0, reservation.getProducts().size())
-                          .mapToObj(i -> (i + 1) + ") " + reservation.getProducts().get(i).getTitle())
-                          .collect(Collectors.joining("<br>")));
+                .mapToObj(i -> (i + 1) + ") " + reservation.getProducts().get(i).getTitle())
+                .collect(Collectors.joining("<br>")));
 
         result.append(paymentInfoEmail4);
-        result.append(String.format(paymentInfoEmail5,totalAmount));
+        result.append(String.format(paymentInfoEmail5, totalAmount));
         result.append(paymentInfoEmail6);
         return result.toString();
     }
@@ -439,19 +312,19 @@ public class EmailServiceImpl implements EmailService {
     private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, boolean forOldStore, List<Product> unavailableProducts) {
         StringBuilder result = new StringBuilder(reservationConfirmationEmail1);
         result.append(products
-                          .stream()
-                          .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " - "
-                                          + product.getCustomId() + "</a>").collect(Collectors.joining()));
+                .stream()
+                .map(product -> "<br><a href=\"" + this.domain + product.getCustomId() + "\" >" + product.getTitle() + " - "
+                        + product.getCustomId() + "</a>").collect(Collectors.joining()));
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(PATTERN_FORMAT)
-            .withZone(ZoneId.systemDefault());
+                .withZone(ZoneId.systemDefault());
         String formattedInstant = formatter.format(date);
 
         result.append(String.format(reservationConfirmationEmail2, formattedInstant));
-        if(unavailableProducts != null && !unavailableProducts.isEmpty()) {
+        if (unavailableProducts != null && !unavailableProducts.isEmpty()) {
             result.append(String.format(reservationConfirmationEmail3, unavailableProducts
-                .stream()
-                .map(product -> product.getTitle() + " - " + product.getCustomId())
-                .collect(Collectors.joining(","))
+                    .stream()
+                    .map(product -> product.getTitle() + " - " + product.getCustomId())
+                    .collect(Collectors.joining(","))
             ));
         }
         result.append(reservationConfirmationEmail4);
@@ -477,8 +350,8 @@ public class EmailServiceImpl implements EmailService {
 
         dividedLists.forEach(subscriberDAOS -> {
             String nonFilteredAdresses = subscriberDAOS.stream()
-                .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
-                .map(s -> s.getEmail()).collect(Collectors.joining(","));
+                    .filter(subscriberDAO -> Objects.isNull(subscriberDAO.getSubscribedCategories()) || subscriberDAO.getSubscribedCategories().isEmpty())
+                    .map(s -> s.getEmail()).collect(Collectors.joining(","));
 
             MimeMessage nonFilteredMessage = createMessage(productService.getProductForNews(), NEWSLETTER_TITLE, true, false);
 
@@ -499,8 +372,8 @@ public class EmailServiceImpl implements EmailService {
 
     private void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
         List<Product> products = subscriberDAO.getSubscribedCategories().stream()
-            .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
-            .collect(Collectors.toList());
+                .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
+                .collect(Collectors.toList());
 
         MimeMessage filteredMessage = createMessage(products, NEWSLETTER_TITLE, true, false);
 
@@ -511,14 +384,14 @@ public class EmailServiceImpl implements EmailService {
 
     private void sendEmailsToReducedCategories() {
         subscriberRepository.findAll().stream()
-            .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
-            .forEach(subscriberDAO -> {
-                try {
-                    sendCategorizedEmail(subscriberDAO);
-                } catch (MessagingException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+                .filter(subscriberDAO -> Objects.nonNull(subscriberDAO.getSubscribedCategories()) && !subscriberDAO.getSubscribedCategories().isEmpty())
+                .forEach(subscriberDAO -> {
+                    try {
+                        sendCategorizedEmail(subscriberDAO);
+                    } catch (MessagingException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
     }
 
     private MimeMessage createMessage(List<Product> products, String subject, boolean withButtons, boolean withPrice) {
@@ -554,23 +427,10 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException {
+    public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) {
         if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
-
-            String email = subscriptionConfirmationEmail + subscriberDTO.getEmail() + subscriptionConfirmationEmail2;
-
-            String htmlContent = email;
-
-            MimeMessage message = emailSender.createMimeMessage();
-            message.setFrom(new InternetAddress(emailToSend));
-
-            message.setSubject(SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT);
-
-            message.setContent(htmlContent, CONTENT_TYPE);
-
-            message.setRecipients(MimeMessage.RecipientType.TO, subscriberDTO.getEmail());
-
-            emailSender.send(message);
+            String htmlContent = subscriptionConfirmationEmail + subscriberDTO.getEmail() + subscriptionConfirmationEmail2;
+            sendEmail(subscriberDTO.getEmail(), htmlContent, SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT, null, emailToSend);
             return subscriberDTO;
         } else {
             throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
