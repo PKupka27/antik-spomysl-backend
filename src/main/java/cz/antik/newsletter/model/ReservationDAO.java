@@ -35,14 +35,15 @@ public class ReservationDAO {
     private Instant endOfReservation;
 
     private String note;
+    private String customerNote;
 
     public ReservationDAO() {
     }
 
 
-    public ReservationDAO(String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid,
-                          ReservationStatus status,
-                          Instant dateCreated, Instant dateConfirmed, Instant endOfReservation) {
+    public ReservationDAO(String id, String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid,
+                          ReservationStatus status, Instant dateCreated, Instant dateConfirmed, Instant endOfReservation, String note, String customerNote) {
+        this.id = id;
         this.name = name;
         this.surname = surname;
         this.email = email;
@@ -55,6 +56,7 @@ public class ReservationDAO {
         this.dateConfirmed = dateConfirmed;
         this.endOfReservation = endOfReservation;
         this.note = note;
+        this.customerNote = customerNote;
     }
 
     public String getName() {
@@ -161,5 +163,11 @@ public class ReservationDAO {
         this.note = note;
     }
 
+    public String getCustomerNote() {
+        return customerNote;
+    }
 
+    public void setCustomerNote(String customerNote) {
+        this.customerNote = customerNote;
+    }
 }

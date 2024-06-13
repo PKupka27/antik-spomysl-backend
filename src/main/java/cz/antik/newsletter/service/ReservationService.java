@@ -2,6 +2,7 @@ package cz.antik.newsletter.service;
 
 import java.util.List;
 
+import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.ReservationAction;
 import cz.antik.newsletter.model.ReservationStatus;
@@ -16,4 +17,5 @@ public interface ReservationService {
     void checkExpirationComingReservations();
 
     Reservation createNewReservation(Reservation reservation);
+    Reservation addProducts(String id, List<Product> products);
 }

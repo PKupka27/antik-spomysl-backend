@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.ReservationAction;
 import cz.antik.newsletter.model.ReservationStatus;
@@ -43,5 +44,10 @@ public class ReservationController extends BaseController {
     @PostMapping
     public Reservation createReservation(@RequestBody Reservation reservation) {
         return reservationService.createNewReservation(reservation);
+    }
+
+    @PatchMapping("/{id}/products")
+    public Reservation addProducts(@PathVariable String id, @RequestBody List<Product> products) {
+        return reservationService.addProducts(id, products);
     }
 }

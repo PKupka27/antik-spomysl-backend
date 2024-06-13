@@ -214,11 +214,11 @@ public class EmailServiceImpl implements EmailService {
 
         String htmlContent = "";
         if (!newStoreProducts.isEmpty()) {
-            htmlContent = createHtmlContentForReservationConfirmation(newStoreProducts, reservation.getEndOfReservation(), false, reservation.getUnavailableProducts());
+            htmlContent = createHtmlContentForReservationConfirmation(newStoreProducts, reservation.getEndOfReservation(), false, reservation.getUnavailableProducts(), reservation.getCustomerNote());
         }
 
         if (!oldStoreProducts.isEmpty()) {
-            htmlContent = createHtmlContentForReservationConfirmation(oldStoreProducts, reservation.getEndOfReservation(), true, reservation.getUnavailableProducts());
+            htmlContent = createHtmlContentForReservationConfirmation(oldStoreProducts, reservation.getEndOfReservation(), true, reservation.getUnavailableProducts(), reservation.getCustomerNote());
         }
         sendEmail(reservation.getEmail(), htmlContent, RESERVATION_CONFIRMATION_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom);
     }
@@ -309,7 +309,7 @@ public class EmailServiceImpl implements EmailService {
         return result.toString();
     }
 
-    private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, boolean forOldStore, List<Product> unavailableProducts) {
+    private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, boolean forOldStore, List<Product> unavailableProducts, String customerNote) {
         StringBuilder result = new StringBuilder(reservationConfirmationEmail1);
         result.append(products
                 .stream()
@@ -326,6 +326,9 @@ public class EmailServiceImpl implements EmailService {
                     .map(product -> product.getTitle() + " - " + product.getCustomId())
                     .collect(Collectors.joining(","))
             ));
+        }
+        if(customerNote != null && !customerNote.isEmpty()) {
+            result.append(String.format(reservationConfirmationEmailCustomerNote, customerNote));
         }
         result.append(reservationConfirmationEmail4);
         result.append(forOldStore ? reservationConfirmationEmail5OldStore : reservationConfirmationEmail5NewStore);
