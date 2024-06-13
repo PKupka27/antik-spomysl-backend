@@ -83,6 +83,7 @@ public class ReservationServiceImpl implements ReservationService {
             if(action == ReservationAction.CONFIRM) {
                 logger.info("Confirming reservation with id {}");
                 dao.setNote(reservation.getNote());
+                dao.setCustomerNote(reservation.getCustomerNote());
                 dao.setEndOfReservation(reservation.getEndOfReservation());
                 dao.getProducts().removeAll(reservation.getUnavailableProducts());
             }
@@ -190,6 +191,14 @@ public class ReservationServiceImpl implements ReservationService {
             logger.info("Saving new reservation");
             return convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
         }
+    }
+
+    @Override
+    public Reservation addProducts(String id, List<Product> products) {
+        ReservationDAO reservation = reservationRepository.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
+        reservation.getProducts().addAll(products);
+        reservation = reservationRepository.save(reservation);
+        return convertEntityToDTO(reservation);
     }
 
     private ProductStatus getProductStatusByReservationStatus(ReservationAction reservationAction) {
