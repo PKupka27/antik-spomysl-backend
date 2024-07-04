@@ -7,6 +7,9 @@ build:
   script:
     - apt-get update && apt-get install -y maven
     - mvn clean install
+#  artifacts:
+#    paths:
+#      - target/spomysl-0.0.1-SNAPSHOT.zip.jar
 
 deploy:
   stage: deploy
