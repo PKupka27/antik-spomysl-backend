@@ -45,6 +45,8 @@ public class SoldProduct {
 
     private Instant lastUpdated;
 
+    private Instant publicated;
+
     private String usernameCreation;
 
     private String usernameUpdate;
@@ -57,10 +59,10 @@ public class SoldProduct {
     }
 
     public SoldProduct(String id, String title, Double price, String linkToProduct, String productImageUrl, List<String> otherImagesUrl, String category,
-                      String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
-                      List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, String usernameCreation,
-                      String usernameUpdate,
-                      ProductPlacement placement, String additionalInfo) {
+                       String customId, Dimension dimension, String description, ProductStatus status, String usageStatus, String countryOfOrigin,
+                       List<String> categories, List<String> subcategories, Instant dateCreated, Instant lastUpdated, Instant publicated,
+                       String usernameCreation,
+                       String usernameUpdate, ProductPlacement placement, String additionalInfo) {
         this.id = id;
         this.title = title;
         this.price = price;
@@ -78,6 +80,7 @@ public class SoldProduct {
         this.subcategories = subcategories;
         this.dateCreated = dateCreated;
         this.lastUpdated = lastUpdated;
+        this.publicated = publicated;
         this.usernameCreation = usernameCreation;
         this.usernameUpdate = usernameUpdate;
         this.placement = placement;
@@ -250,6 +253,14 @@ public class SoldProduct {
 
     public void setAdditionalInfo(String additionalInfo) {
         this.additionalInfo = additionalInfo;
+    }
+
+    public Instant getPublicated() {
+        return publicated;
+    }
+
+    public void setPublicated(Instant publicated) {
+        this.publicated = publicated;
     }
 
     @Override

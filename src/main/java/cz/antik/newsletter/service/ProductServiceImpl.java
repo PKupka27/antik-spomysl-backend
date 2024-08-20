@@ -97,9 +97,9 @@ public class ProductServiceImpl implements ProductService {
 
             Page<ProductDAO> pageTuts;
             if (searchedValue == null) {
-                pageTuts = fromAdmin ? productRepository.findByOrderByDateCreatedDesc(paging)
-                                     : productRepository.findByStatusNotInAndPlacementNotInOrderByDateCreatedDesc(List.of(ProductStatus.DRAFT),
-                                                                                                                  List.of(ProductPlacement.RENTAL), paging);
+                pageTuts = fromAdmin ? productRepository.findByOrderByPublicatedDesc(paging)
+                                     : productRepository.findByStatusNotInAndPlacementNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT),
+                                                                                                                 List.of(ProductPlacement.RENTAL), paging);
             } else {
                 pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
             }
@@ -132,24 +132,24 @@ public class ProductServiceImpl implements ProductService {
                                                                                                ProductPlacement.RENTAL, paging);
             case "category":
                 return fromAdmin ? productRepository.findByCategory(searchedValue, paging)
-                                 : productRepository.findByCategoryAndStatusNotAndPlacementNotOrderByDateCreatedDesc(searchedValue, ProductStatus.DRAFT,
-                                                                                                                     ProductPlacement.RENTAL, paging);
+                                 : productRepository.findByCategoryAndStatusNotAndPlacementNotOrderByPublicatedDesc(searchedValue, ProductStatus.DRAFT,
+                                                                                                                    ProductPlacement.RENTAL, paging);
             case "subcategory":
                 return fromAdmin ? productRepository.findBySubCategory(searchedValue, paging)
                                  : productRepository.findBySubCategoryAndStatusNotAndPlacementNot(searchedValue, ProductStatus.DRAFT,
                                                                                                   ProductPlacement.RENTAL, paging);
 
             case "status":
-                return fromAdmin ? productRepository.findByStatusOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue), paging)
-                                 : productRepository.findByStatusAndPlacementNotInOrderByDateCreatedDesc(ProductStatus.valueOf(searchedValue),
-                                                                                                         List.of(ProductPlacement.RENTAL),
-                                                                                                         paging);
+                return fromAdmin ? productRepository.findByStatusOrderByPublicatedDesc(ProductStatus.valueOf(searchedValue), paging)
+                                 : productRepository.findByStatusAndPlacementNotInOrderByPublicatedDesc(ProductStatus.valueOf(searchedValue),
+                                                                                                        List.of(ProductPlacement.RENTAL),
+                                                                                                        paging);
             case "person":
-                return productRepository.findByUsernameCreationOrUsernameUpdateOrderByDateCreatedDesc(searchedValue,searchedValue, paging);
+                return productRepository.findByUsernameCreationOrUsernameUpdateOrderByPublicatedDesc(searchedValue, searchedValue, paging);
             default:
-                return fromAdmin ? productRepository.findByOrderByDateCreatedDesc(paging)
-                                 : productRepository.findByStatusNotInAndPlacementNotInOrderByDateCreatedDesc(List.of(ProductStatus.DRAFT),
-                                                                                                              List.of(ProductPlacement.RENTAL), paging);
+                return fromAdmin ? productRepository.findByOrderByPublicatedDesc(paging)
+                                 : productRepository.findByStatusNotInAndPlacementNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT),
+                                                                                                             List.of(ProductPlacement.RENTAL), paging);
         }
     }
 
@@ -189,12 +189,12 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getNewestProducts() {
-        return productRepository.findFirst6ByOrderByDateCreatedDesc().stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+        return productRepository.findFirst6ByOrderByPublicatedDesc().stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
     }
 
     @Override
     public List<Product> getSimilarProducts(String category, String customId) {
-        return productRepository.findFirst6ByCategoryOrderByDateCreatedDesc(category, 6, customId).stream().map(productDAO -> convertEntityToDTO(productDAO))
+        return productRepository.findFirst6ByCategoryOrderByPublicatedDesc(category, 6, customId).stream().map(productDAO -> convertEntityToDTO(productDAO))
             .collect(Collectors.toList());
     }
 
@@ -240,7 +240,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public CustomIdResponse getLastCustomId() {
-        String lastUsedCustomId = productRepository.findTopByOrderByDateCreatedDesc().getCustomId();
+        String lastUsedCustomId = productRepository.findTopByOrderByPublicatedDesc().getCustomId();
         long newCustomId = parseLong(lastUsedCustomId.replace("s", ""));
         newCustomId++;
         CustomIdResponse customIdResponse = new CustomIdResponse("s" + newCustomId);
