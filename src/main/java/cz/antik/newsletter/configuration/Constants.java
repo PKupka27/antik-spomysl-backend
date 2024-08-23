@@ -413,7 +413,7 @@ public class Constants {
             <strong>SWIFT/BIC:</strong> FIOZSKBAXXX<br>
         """;
 
-    public static String paymentInfoEmail2 = "<strong>celková částka (total amount):</strong> %s<br><strong>variabilní symbol (variable symbol):</strong> %s<br>";
+    public static String paymentInfoEmail2 = "<strong>celková částka (total amount):</strong> %s CZK<br><strong>variabilní symbol (variable symbol):</strong> %s<br>";
     public static String paymentInfoEmail3 = """
         </div>
         <p style="color: red;">Prosíme o včasné uhrazení, při neuhrazení do 4 pracovních dnů od přijetí tohoto e-mailu, se Vám rezervace automaticky stornuje.</p>

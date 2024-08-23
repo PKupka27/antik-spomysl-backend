@@ -293,14 +293,15 @@ public class EmailServiceImpl implements EmailService {
                 .filter(Objects::nonNull) // filtering null products if any
                 .map(Product::getPrice)  // or use mapToDouble(Product::getPrice)
                 .filter(Objects::nonNull) // ensuring that prices are not null
-                .reduce(0.0, Double::sum).toString();
+                .reduce(0.0, Double::sum)
+            .toString();
 
         result.append(String.format(paymentInfoEmail2, totalAmount, reservation.getProducts().get(0).getCustomId().replace("s", "")));
 
         result.append(paymentInfoEmail3);
 
         result.append(IntStream.range(0, reservation.getProducts().size())
-                .mapToObj(i -> (i + 1) + ") " + reservation.getProducts().get(i).getTitle())
+                .mapToObj(i -> (i + 1) + ") " + reservation.getProducts().get(i).getTitle() + reservation.getProducts().get(i).getCustomId())
                 .collect(Collectors.joining("<br>")));
 
         result.append(paymentInfoEmail4);
