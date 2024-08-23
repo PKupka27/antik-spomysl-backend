@@ -1,7 +1,8 @@
 package cz.antik.newsletter.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -11,6 +12,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 @Component
 @ConditionalOnProperty(name = "application.environment", havingValue = "prod")
 public class ScheduledJob {
+
+    Logger logger = LoggerFactory.getLogger(ScheduledJob.class);
 
     private final EmailService emailService;
 
@@ -27,6 +30,7 @@ public class ScheduledJob {
 
     @Scheduled(fixedRate = 30000)
     public void performScheduledTask() {
+        logger.info("Test job");
         System.out.println("Test job");
     }
 

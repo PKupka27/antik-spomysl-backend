@@ -1,6 +1,6 @@
 stages:
   - build
-  - deploy
+  - deploy_web
   - deploy_admin
 
 build:
@@ -12,8 +12,8 @@ build:
     paths:
       - target/spomysl-0.0.1-SNAPSHOT.zip
 
-deploy:
-  stage: deploy
+deploy-web:
+  stage: deploy_web
   only:
     - new_from_release_security  # Deploy only on changes to the master branch
   script:
@@ -32,7 +32,14 @@ deploy-admin:
   script:
 #    - should map to application.enviroment we ll run jobs if the admin will be in the enviroment
 #    test it, make job which will log every second and check or ask AI how to make it work
-    - export APPLICATION_ENVIROMENT=prod
+    - export APPLICATION_ENVIRONMENT=prod
+  #
+    - echo "Installing yq..."
+    - wget https://github.com/mikefarah/yq/releases/download/v4.30.6/yq_linux_amd64 -O /usr/local/bin/yq
+    - chmod +x /usr/local/bin/yq
+    - echo "Modifying application.yml"
+    - yq e '.application.environment = "prod"' -i src/main/resources/application.yml
+#
     - apt-get update && apt-get install -y awscli
     - aws configure set aws_access_key_id "REMOVED_AWS_ACCESS_KEY_ID"
     - aws configure set aws_secret_access_key "REMOVED_AWS_SECRET_ACCESS_KEY"
