@@ -1,6 +1,7 @@
 stages:
   - build
   - deploy
+  - deploy_admin
 
 build:
   stage: build
@@ -11,7 +12,7 @@ build:
     paths:
       - target/spomysl-0.0.1-SNAPSHOT.zip
 
-deploy-web:
+deploy:
   stage: deploy
   only:
     - new_from_release_security  # Deploy only on changes to the master branch
@@ -25,7 +26,7 @@ deploy-web:
     - aws elasticbeanstalk update-environment --application-name antik-be.cz --environment-name Antik-becz-env --version-label $CI_COMMIT_SHORT_SHA
 
 deploy-admin:
-  stage: deploy
+  stage: deploy_admin
   only:
     - new_from_release_security
   script:

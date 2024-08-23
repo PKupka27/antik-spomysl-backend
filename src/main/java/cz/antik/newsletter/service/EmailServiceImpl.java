@@ -301,7 +301,7 @@ public class EmailServiceImpl implements EmailService {
         result.append(paymentInfoEmail3);
 
         result.append(IntStream.range(0, reservation.getProducts().size())
-                .mapToObj(i -> (i + 1) + ") " + reservation.getProducts().get(i).getTitle() + reservation.getProducts().get(i).getCustomId())
+                .mapToObj(i -> (i + 1) + ") " + reservation.getProducts().get(i).getTitle() + " - " + reservation.getProducts().get(i).getCustomId())
                 .collect(Collectors.joining("<br>")));
 
         result.append(paymentInfoEmail4);
