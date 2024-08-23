@@ -10,7 +10,7 @@ import jakarta.mail.MessagingException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Component
-@ConditionalOnProperty(name = "application.environment", havingValue = "prod")
+@ConditionalOnProperty(name = "environment", havingValue = "prod")
 public class ScheduledJob {
 
     Logger logger = LoggerFactory.getLogger(ScheduledJob.class);

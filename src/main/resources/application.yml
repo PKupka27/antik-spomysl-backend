@@ -47,7 +47,7 @@ cloud:
 application:
   bucket:
     name: antik-pictures2
-  environment: admin
+environment: admin
 
 logging:
   level:

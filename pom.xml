@@ -146,6 +146,19 @@
                 <version>1.8</version>
                 <executions>
                     <execution>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <tasks>
+                                <replaceregexp file="src/main/resources/application.yml"
+                                               match="environment: .*"
+                                               replace="environment: prod" />
+                            </tasks>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>prepare</id>
                         <phase>package</phase>
                         <configuration>
