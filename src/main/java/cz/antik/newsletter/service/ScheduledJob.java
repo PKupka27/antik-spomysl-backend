@@ -1,13 +1,17 @@
 package cz.antik.newsletter.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import jakarta.mail.MessagingException;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Component
+@ConditionalOnProperty(name = "application.environment", havingValue = "prod")
 public class ScheduledJob {
+
     private final EmailService emailService;
 
     private final ProductService productService;
@@ -19,6 +23,11 @@ public class ScheduledJob {
         this.emailService = emailService;
         this.productService = productService;
         this.reservationService = reservationService;
+    }
+
+    @Scheduled(fixedRate = 30000)
+    public void performScheduledTask() {
+        System.out.println("Test job");
     }
 
     @Scheduled(cron = "0 0 8 * * FRI")
