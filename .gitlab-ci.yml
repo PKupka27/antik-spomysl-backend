@@ -30,7 +30,7 @@ build-prod:
   stage: build_prod
   script:
     - apt-get update && apt-get install -y maven
-    - mvn clean install -Pprod
+    - mvn clean install -Penable-property-replacement
   artifacts:
     paths:
       - target/spomysl-0.0.1-SNAPSHOT.zip
