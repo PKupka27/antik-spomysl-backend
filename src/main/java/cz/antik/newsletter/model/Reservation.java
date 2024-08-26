@@ -23,6 +23,8 @@ public class Reservation {
     private Instant dateCreated;
     private Instant dateConfirmed;
 
+    private Instant lastUpdated;
+
     private Instant endOfReservation;
 
     private String note;
@@ -33,6 +35,7 @@ public class Reservation {
 
     public Reservation(String id, String name, String surname, String email, String phone, String message, List<Product> products,
                        List<Product> unavailableProducts, Boolean paid, ReservationStatus status, Instant dateCreated, Instant dateConfirmed,
+                       Instant lastUpdated,
                        Instant endOfReservation, String note, String customerNote) {
         this.id = id;
         this.name = name;
@@ -46,6 +49,7 @@ public class Reservation {
         this.status = status;
         this.dateCreated = dateCreated;
         this.dateConfirmed = dateConfirmed;
+        this.lastUpdated = lastUpdated;
         this.endOfReservation = endOfReservation;
         this.note = note;
         this.customerNote = customerNote;
@@ -169,5 +173,13 @@ public class Reservation {
 
     public void setCustomerNote(String customerNote) {
         this.customerNote = customerNote;
+    }
+
+    public Instant getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(Instant lastUpdated) {
+        this.lastUpdated = lastUpdated;
     }
 }

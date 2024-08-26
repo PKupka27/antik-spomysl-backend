@@ -2,6 +2,7 @@ package cz.antik.newsletter.model;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Field;
 
@@ -30,6 +31,9 @@ public class ReservationDAO {
     @Field("dateCreated")
     private Instant dateCreated;
 
+    @LastModifiedDate
+    private Instant lastUpdated;
+
     @Field("dateConfirmed")
     private Instant dateConfirmed;
     private Instant endOfReservation;
@@ -42,7 +46,8 @@ public class ReservationDAO {
 
 
     public ReservationDAO(String id, String name, String surname, String email, String phone, String message, List<Product> products, Boolean paid,
-                          ReservationStatus status, Instant dateCreated, Instant dateConfirmed, Instant endOfReservation, String note, String customerNote) {
+                          ReservationStatus status, Instant dateCreated, Instant lastUpdated, Instant dateConfirmed, Instant endOfReservation, String note,
+                          String customerNote) {
         this.id = id;
         this.name = name;
         this.surname = surname;
@@ -53,6 +58,7 @@ public class ReservationDAO {
         this.paid = paid;
         this.status = status;
         this.dateCreated = dateCreated;
+        this.lastUpdated = lastUpdated;
         this.dateConfirmed = dateConfirmed;
         this.endOfReservation = endOfReservation;
         this.note = note;
@@ -169,5 +175,13 @@ public class ReservationDAO {
 
     public void setCustomerNote(String customerNote) {
         this.customerNote = customerNote;
+    }
+
+    public Instant getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(Instant lastUpdated) {
+        this.lastUpdated = lastUpdated;
     }
 }

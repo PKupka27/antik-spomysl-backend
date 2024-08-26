@@ -88,7 +88,7 @@ public class ReservationServiceImpl implements ReservationService {
                 throw new ApiException(HttpStatus.NOT_FOUND, "Any other reservation than new cannot be confirmed");
             }
 
-            if(action == ReservationAction.CONFIRM) {
+            if(action == ReservationAction.CONFIRM || action == ReservationAction.RETURN) {
                 logger.info("Confirming reservation with id {}");
                 dao.setNote(reservation.getNote());
                 dao.setCustomerNote(reservation.getCustomerNote());
@@ -96,7 +96,11 @@ public class ReservationServiceImpl implements ReservationService {
                 dao.getProducts().removeAll(reservation.getUnavailableProducts());
             }
 
-            if(action == ReservationAction.CONFIRM || action == ReservationAction.CANCEL || action == ReservationAction.COMPLETE || action == ReservationAction.PAID) {
+            if(action == ReservationAction.CONFIRM
+               || action == ReservationAction.CANCEL
+               || action == ReservationAction.COMPLETE
+               || action == ReservationAction.RETURN
+               || action == ReservationAction.PAID) {
                 List<Product> updateProducts = productService.saveProducts(dao.getProducts().stream().map(product -> {
                     if (!product.getStatus().equals(ReservationStatus.SOLD)) {
                         product.setStatus(getProductStatusByReservationStatus(action));
@@ -135,7 +139,7 @@ public class ReservationServiceImpl implements ReservationService {
                 emailService.sendPaymentInfoEmail(resultRes);
             }
 
-            if(action == ReservationAction.CONFIRM) {
+            if(action == ReservationAction.CONFIRM || action == ReservationAction.RETURN) {
                 resultRes.setUnavailableProducts(reservation.getUnavailableProducts());
                 emailService.sendReservationConfirmationEmail(resultRes);
             }
@@ -219,6 +223,7 @@ public class ReservationServiceImpl implements ReservationService {
     private ProductStatus getProductStatusByReservationStatus(ReservationAction reservationAction) {
         switch (reservationAction) {
             case CONFIRM:
+            case RETURN:
                 return ProductStatus.BOOKED;
             case CANCEL:
                 return ProductStatus.FOR_SALE;
@@ -244,6 +249,8 @@ public class ReservationServiceImpl implements ReservationService {
                 return ReservationStatus.PAID;
             case ARCHIVE:
                 return ReservationStatus.RESOLVED;
+            case RETURN:
+                return ReservationStatus.CONFIRMED;
             default:
                 throw new ApiException(HttpStatus.NOT_FOUND, "Only for specific action can be reservaiton changed");
         }

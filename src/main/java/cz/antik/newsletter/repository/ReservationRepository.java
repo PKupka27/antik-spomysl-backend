@@ -19,6 +19,6 @@ public interface ReservationRepository extends MongoRepository<ReservationDAO, S
     @Query("{'endOfReservation': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['CONFIRMED', 'WAITING_FOR_PAYMENT']}}")
     List<ReservationDAO> findReservationsExpiringTomorow(Instant start, Instant end);
 
-    @Query("{'status': {'$in': ?0}}")
+    @Query(value = "{'status': {'$in': ?0}}", sort = "{'lastUpdated': -1}")
     List<ReservationDAO> findBystatusesIn(List<ReservationStatus> statuses);
 }

@@ -8,5 +8,6 @@ public enum ReservationAction {
     PAID,
     COMPLETE,
     ARCHIVE,
-    EDIT
+    EDIT,
+    RETURN,
 }
