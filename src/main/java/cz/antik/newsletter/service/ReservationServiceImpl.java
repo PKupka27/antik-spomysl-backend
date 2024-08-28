@@ -129,7 +129,7 @@ public class ReservationServiceImpl implements ReservationService {
                 if(lastStatus.equals(ReservationStatus.NEW)) {
                     emailService.sendProductsNotAvailableEmail(resultRes);
                 } else {
-                    emailService.sendReservationCancelledEmail(resultRes.getEmail());
+                    emailService.sendReservationCancelledEmail(resultRes.getEmail(),resultRes.getProducts());
                 }
             }
 
@@ -161,7 +161,7 @@ public class ReservationServiceImpl implements ReservationService {
         logger.info("Found expiring reservations:", expiringReservations.size());
 
         expiringReservations.forEach(reservationDAO -> {
-            emailService.sendReservationExpirationReminderEmail(reservationDAO.getEmail());
+            emailService.sendReservationExpirationReminderEmail(reservationDAO.getEmail(), reservationDAO.getProducts());
         });
     }
 

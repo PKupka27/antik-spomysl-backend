@@ -28,7 +28,7 @@ public class ScheduledJob {
         this.reservationService = reservationService;
     }
 
-    @Scheduled(fixedRate = 30000)
+    @Scheduled(fixedRate = 300000)
     public void performScheduledTask() {
         logger.info("Test job");
         System.out.println("Test job");

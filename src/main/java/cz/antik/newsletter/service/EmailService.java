@@ -1,5 +1,8 @@
 package cz.antik.newsletter.service;
 
+import java.util.List;
+
+import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.Reservation;
@@ -18,15 +21,14 @@ public interface EmailService {
 
     void sendSoldProductsEmail();
 
-    void sendReservationCreationConfirmationEmail(String email);
+    void sendReservationCreationConfirmationEmail(String email, List<Product> products);
 
     void sendSubscriptionConfirmationEmail(String email);
 
     void sendReservationConfirmationEmail(Reservation reservation);
-
-    void sendReservationExpirationReminderEmail(String email);
+    void sendReservationExpirationReminderEmail(String email, List<Product> products);
     void sendPaymentInfoEmail(Reservation reservation);
-    void sendReservationCancelledEmail(String email);
+    void sendReservationCancelledEmail(String email, List<Product> products);
     void sendProductsNotAvailableEmail(Reservation reservation);
 
     SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) throws MessagingException;
