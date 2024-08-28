@@ -3,14 +3,15 @@ package cz.antik.newsletter.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.mail.MessagingException;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Component
-@ConditionalOnProperty(name = "environment", havingValue = "prod")
+@Profile("admin")
 public class ScheduledJob {
 
     Logger logger = LoggerFactory.getLogger(ScheduledJob.class);
@@ -28,10 +29,9 @@ public class ScheduledJob {
         this.reservationService = reservationService;
     }
 
-    @Scheduled(fixedRate = 300000)
-    public void performScheduledTask() {
-        logger.info("Test job");
-        System.out.println("Test job");
+    @PostConstruct
+    public void init() {
+        logger.info("!!!!!!!! ScheduledJob initialized with profile: prod");
     }
 
     @Scheduled(cron = "0 0 8 * * FRI")

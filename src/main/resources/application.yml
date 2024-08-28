@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: web
   mail:
     properties:
       mail:
@@ -47,7 +49,6 @@ cloud:
 application:
   bucket:
     name: antik-pictures2
-environment: admin
 
 logging:
   level:
