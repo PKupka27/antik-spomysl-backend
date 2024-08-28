@@ -31,7 +31,13 @@ public class ScheduledJob {
 
     @PostConstruct
     public void init() {
-        logger.info("!!!!!!!! ScheduledJob initialized with profile: prod");
+        logger.info("ScheduledJob initialized with profile: prod");
+    }
+
+    @Scheduled(fixedRate = 300000)
+    public void performScheduledTask() {
+        logger.info("Test job");
+        System.out.println("Test job");
     }
 
     @Scheduled(cron = "0 0 8 * * FRI")
