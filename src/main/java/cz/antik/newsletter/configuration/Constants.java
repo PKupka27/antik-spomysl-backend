@@ -262,7 +262,7 @@ public class Constants {
     public static String reservationConfirmationEmailCustomerNote = "<p><strong>%s</strong></p>";
 
     public static String reservationConfirmationEmail4 = """
-        <p>Vaši rezervaci si můžete vyzvednout na adrese Spomyšl 147, 277 05 v provozní době:</p>
+        <p>Vaši rezervaci si můžete vyzvednout v provozní době:</p>
         <ul>
           <li>Po-Pá: 9:00 - 16:45</li>
           <li>So: 13:00 - 16:45</li>

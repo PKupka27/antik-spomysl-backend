@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.Reservation;
@@ -76,6 +77,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.suskaEmail}")
     public String suskaEmail;
 
+    @Value("${app.email.marie}")
+    public String marie;
+
     @Value("${app.email.sendRegistrationForAdminTo}")
     public String sendRegistrationForAdminTo;
 
@@ -131,8 +135,12 @@ public class EmailServiceImpl implements EmailService {
 
             message.setFrom(sendReservationsFrom);
 
+            var anyProductFromOldStore = reservation.getProducts().stream().filter(product -> product.getPlacement() == ProductPlacement.OLD_STORE).findAny();
+
+            var cc =  anyProductFromOldStore.isPresent() ? suskaEmail + "," + marie : suskaEmail;
+
             message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
-            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
+            message.setRecipients(MimeMessage.RecipientType.CC, cc);
 
             emailSender.send(message);
 
