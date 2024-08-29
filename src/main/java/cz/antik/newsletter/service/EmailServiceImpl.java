@@ -131,8 +131,8 @@ public class EmailServiceImpl implements EmailService {
 
             message.setFrom(sendReservationsFrom);
 
-            message.setRecipients(MimeMessage.RecipientType.TO, "pkupka27@gmail.com");
-//            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
+            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
+            message.setRecipients(MimeMessage.RecipientType.CC, suskaEmail);
 
             emailSender.send(message);
 
@@ -258,14 +258,12 @@ public class EmailServiceImpl implements EmailService {
 
             message.setRecipients(MimeMessage.RecipientType.TO, email);
 
-            message.setRecipients(MimeMessage.RecipientType.CC, "pkupka27@gmail.com");
-
-//            if (cc != null) {
-//                message.setRecipients(MimeMessage.RecipientType.CC, cc);
-//            }
-//            if (from != null) {
-//                message.setFrom(from);
-//            }
+            if (cc != null) {
+                message.setRecipients(MimeMessage.RecipientType.CC, cc);
+            }
+            if (from != null) {
+                message.setFrom(from);
+            }
 
             emailSender.send(message);
         } catch (MessagingException e) {
