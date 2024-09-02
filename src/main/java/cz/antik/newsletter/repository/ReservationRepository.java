@@ -13,7 +13,7 @@ import cz.antik.newsletter.model.ReservationDAO;
 public interface ReservationRepository extends MongoRepository<ReservationDAO, String> {
 
     void deleteBySurname(String surname);
-    Optional<ReservationDAO> findByEmailAndStatus(String email, ReservationStatus reservationStatus);
+    Optional<ReservationDAO> findByEmailIgnoreCaseAndStatus(String email, ReservationStatus reservationStatus);
     List<ReservationDAO> findByEmail(String email);
 
     @Query("{'endOfReservation': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['CONFIRMED', 'WAITING_FOR_PAYMENT']}}")

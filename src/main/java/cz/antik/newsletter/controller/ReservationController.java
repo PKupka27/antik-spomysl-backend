@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import cz.antik.newsletter.model.ChangeReservationRequest;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.ReservationAction;
@@ -37,8 +38,8 @@ public class ReservationController extends BaseController {
 
 
     @PutMapping("/{action}")
-    public Reservation changeReservationStatus(@RequestBody Reservation reservation, @PathVariable ReservationAction action) {
-        return reservationService.changeReservationStatus(reservation, action);
+    public Reservation changeReservationStatus(@RequestBody ChangeReservationRequest reservationRequest, @PathVariable ReservationAction action) {
+        return reservationService.changeReservationStatus(reservationRequest.getReservation(), action, reservationRequest.isSendConfirmationEmail());
     }
 
     @PostMapping

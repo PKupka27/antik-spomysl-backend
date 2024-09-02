@@ -1,6 +1,5 @@
 package cz.antik.newsletter.service;
 
-import cz.antik.newsletter.configuration.AuthEntryPointJwt;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,14 +15,12 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
-import cz.antik.newsletter.model.ERole;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductStatus;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.ReservationAction;
 import cz.antik.newsletter.model.ReservationDAO;
 import cz.antik.newsletter.model.ReservationStatus;
-import cz.antik.newsletter.model.Role;
 import cz.antik.newsletter.repository.ReservationRepository;
 
 @Service
@@ -60,7 +57,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public Reservation changeReservationStatus(Reservation reservation, ReservationAction action) {
+    public Reservation changeReservationStatus(Reservation reservation, ReservationAction action, boolean sendConfirmationEmail) {
         logger.info("Changin reservation status for reservation with id {}", reservation.getId());
 
         Optional<ReservationDAO> reservationDAO = reservationRepository.findById(reservation.getId());
@@ -123,25 +120,29 @@ public class ReservationServiceImpl implements ReservationService {
 
             Reservation resultRes = convertEntityToDTO(reservationRepository.save(dao));
 
-            // send email about cancellation
-            if(action == ReservationAction.CANCEL) {
-                logger.info("Cancelling reservation with id {}");
-                if(lastStatus.equals(ReservationStatus.NEW)) {
-                    emailService.sendProductsNotAvailableEmail(resultRes);
-                } else {
-                    emailService.sendReservationCancelledEmail(resultRes.getEmail(),resultRes.getProducts());
+            if(sendConfirmationEmail) {
+                // send email about cancellation
+                if(action == ReservationAction.CANCEL) {
+                    logger.info("Cancelling reservation with id {}");
+                    if(lastStatus.equals(ReservationStatus.NEW)) {
+                        emailService.sendProductsNotAvailableEmail(resultRes);
+                    } else {
+                        emailService.sendReservationCancelledEmail(resultRes.getEmail(),resultRes.getProducts());
+                    }
                 }
-            }
 
-            // send email about payment information
-            if(action == ReservationAction.WAIT_FOR_PAYMENT) {
-                logger.info("Sending email with payment details to {}", resultRes.getEmail());
-                emailService.sendPaymentInfoEmail(resultRes);
+                // send email about payment information
+                if(action == ReservationAction.WAIT_FOR_PAYMENT) {
+                    logger.info("Sending email with payment details to {}", resultRes.getEmail());
+                    emailService.sendPaymentInfoEmail(resultRes);
+                }
             }
 
             if(action == ReservationAction.CONFIRM || action == ReservationAction.RETURN) {
                 resultRes.setUnavailableProducts(reservation.getUnavailableProducts());
-                emailService.sendReservationConfirmationEmail(resultRes);
+                if(sendConfirmationEmail) {
+                    emailService.sendReservationConfirmationEmail(resultRes);
+                }
             }
             logger.info("Changin reservation status for reservation with id {} completed", reservation.getId());
             return resultRes;
@@ -183,7 +184,7 @@ public class ReservationServiceImpl implements ReservationService {
             return resultReservtaion;
         }
         logger.info("Checking if reservation for email {} and status new is already created", reservation.getEmail());
-        Optional<ReservationDAO> existingReservation = reservationRepository.findByEmailAndStatus(reservation.getEmail(), ReservationStatus.NEW);
+        Optional<ReservationDAO> existingReservation = reservationRepository.findByEmailIgnoreCaseAndStatus(reservation.getEmail(), ReservationStatus.NEW);
         if(existingReservation.isPresent() ) {
             logger.info("Reservation for email {} and status new is already created, adding products and message to existing reservation", reservation.getEmail());
             ReservationDAO reservationDAO = existingReservation.get();

@@ -13,7 +13,7 @@ public interface ReservationService {
 
     Reservation saveReservation(Reservation reservation);
 
-    Reservation changeReservationStatus(Reservation reservation, ReservationAction action);
+    Reservation changeReservationStatus(Reservation reservation, ReservationAction action, boolean sendConfirmationEmail);
     void checkExpirationComingReservations();
 
     Reservation createNewReservation(Reservation reservation);
