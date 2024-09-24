@@ -314,8 +314,9 @@ public class EmailServiceImpl implements EmailService {
     private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, List<Product> unavailableProducts, String customerNote) {
         StringBuilder result = new StringBuilder(reservationConfirmationEmail1);
         result.append(createProductListToEmail(products));
+        ZoneId pragueZI = ZoneId.of("Europe/Prague");
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(PATTERN_FORMAT)
-                .withZone(ZoneId.systemDefault());
+                .withZone(pragueZI);
         String formattedInstant = formatter.format(date);
 
         result.append(String.format(reservationConfirmationEmail2, formattedInstant));
