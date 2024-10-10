@@ -1,4 +1,4 @@
-package cz.antik.newsletter.model;
+package cz.antik.newsletter.model.common;
 
 public class Dimension {
 

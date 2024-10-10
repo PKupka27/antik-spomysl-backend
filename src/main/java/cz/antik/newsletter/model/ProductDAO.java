@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import cz.antik.newsletter.model.common.Dimension;
+
 public class ProductDAO {
 
     @Id
