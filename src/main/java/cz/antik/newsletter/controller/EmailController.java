@@ -9,11 +9,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
 
+import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.service.EmailService;
-
-import jakarta.mail.MessagingException;
 
 @RestController
 public class EmailController extends BaseController {

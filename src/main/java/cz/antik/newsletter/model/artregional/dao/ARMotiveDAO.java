@@ -1,4 +1,4 @@
-package cz.antik.newsletter.model.artregional;
+package cz.antik.newsletter.model.artregional.dao;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;

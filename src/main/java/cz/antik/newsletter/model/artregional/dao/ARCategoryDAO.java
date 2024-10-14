@@ -1,4 +1,4 @@
-package cz.antik.newsletter.model.artregional;
+package cz.antik.newsletter.model.artregional.dao;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.DBRef;
@@ -19,7 +19,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 @Document(collection = "arcategories")
-public class ARCategory {
+public class ARCategoryDAO {
 
     @Id
     private String id;
@@ -29,5 +29,5 @@ public class ARCategory {
     private Category parentCategory;
 
     @DBRef
-    private List<ARCategory> subcategories = new ArrayList<>();
+    private List<ARCategoryDAO> subcategories = new ArrayList<>();
 }

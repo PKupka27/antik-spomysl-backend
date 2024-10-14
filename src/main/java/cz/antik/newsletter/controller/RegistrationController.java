@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.Registration;
-import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.service.RegistrationService;
 
 @RestController

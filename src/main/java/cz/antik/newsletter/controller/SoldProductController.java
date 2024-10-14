@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.service.SoldProductService;
 
 @RestController

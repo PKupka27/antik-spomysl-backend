@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.TextEditor;
 import cz.antik.newsletter.service.TextEditorService;
 

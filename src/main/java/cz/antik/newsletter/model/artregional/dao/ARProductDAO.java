@@ -1,4 +1,4 @@
-package cz.antik.newsletter.model.artregional;
+package cz.antik.newsletter.model.artregional.dao;
 
 import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -6,18 +6,17 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.util.ArrayList;
 import java.util.List;
 
+import cz.antik.newsletter.model.artregional.ARProductStatus;
 import cz.antik.newsletter.model.common.BaseProduct;
 import cz.antik.newsletter.model.common.Dimension;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 @Data
 @EqualsAndHashCode(callSuper = true) // Ensures equals and hashCode consider parent fields
-@NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
 @Document(collection = "arproducts")
@@ -29,7 +28,7 @@ public class ARProductDAO extends BaseProduct {
     private List<String> categories = new ArrayList<>();
 
     @DBRef
-    private List<ARCategory> subcategories = new ArrayList<>();
+    private List<ARCategoryDAO> subcategories = new ArrayList<>();
 
     private ARProductStatus status;
 

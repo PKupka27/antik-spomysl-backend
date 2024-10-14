@@ -1,4 +1,4 @@
-package cz.antik.newsletter.controller;
+package cz.antik.newsletter.controller.common;
 
 import org.springframework.web.bind.annotation.CrossOrigin;
 

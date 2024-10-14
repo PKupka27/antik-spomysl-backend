@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.FileUploadResponse;
 import cz.antik.newsletter.service.S3BucketStorageService;
 
