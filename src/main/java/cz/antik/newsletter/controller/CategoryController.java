@@ -1,6 +1,5 @@
 package cz.antik.newsletter.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -16,12 +15,14 @@ import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.Category;
 import cz.antik.newsletter.service.CategoryService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/categories")
+@RequiredArgsConstructor
 public class CategoryController extends BaseController {
 
-    @Autowired
-    CategoryService categoryService;
+    private final CategoryService categoryService;
 
     @GetMapping
     public List<Category> getAllCategories() {

@@ -1,6 +1,7 @@
 package cz.antik.newsletter.model.artregional.dao;
 
 
+import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import lombok.AllArgsConstructor;
@@ -11,5 +12,13 @@ import lombok.Data;
 @Document(collection = "arauthors")
 public class ARAuthorDAO {
 
-    // name, signature
+    @Id
+    private String id;
+
+    private String name;
+
+    private String surname;
+
+    private String description;
+
 }
