@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
 
+import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
 import cz.antik.newsletter.model.artregional.dto.ARProductDTO;
+import cz.antik.newsletter.model.artregional.mappers.ARProductMapper;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,8 @@ import lombok.RequiredArgsConstructor;
 public class ARProductServiceImpl implements ARProductService {
 
     private final ARProductRepository arProductRepository;
+    private final ARProductMapper arProductMapper;
+
 
     @Override
     public List<ARProductDTO> findARProductByCategory(String category) {
@@ -42,5 +46,12 @@ public class ARProductServiceImpl implements ARProductService {
         return null;
     }
 
-    // mapconstruct
+
+    public ARProductDTO convertToDTO(ARProductDAO arProductDAO) {
+        return arProductMapper.toDTO(arProductDAO);
+    }
+
+    public ARProductDAO convertToDAO(ARProductDTO arProductDTO) {
+        return arProductMapper.toDAO(arProductDTO);
+    }
 }
