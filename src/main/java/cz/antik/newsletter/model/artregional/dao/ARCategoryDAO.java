@@ -26,7 +26,7 @@ public class ARCategoryDAO {
     private String title;
 
     @DBRef
-    private Category parentCategory;
+    private ARCategoryDAO parentCategory;
 
     @DBRef
     private List<ARCategoryDAO> subcategories = new ArrayList<>();
