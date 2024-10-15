@@ -2,6 +2,7 @@ package cz.antik.newsletter.service;
 
 import org.springframework.http.ResponseEntity;
 
+import cz.antik.newsletter.model.ERole;
 import cz.antik.newsletter.payload.request.LoginRequest;
 import cz.antik.newsletter.payload.request.SignupRequest;
 import cz.antik.newsletter.payload.request.TokenRefreshRequest;
@@ -13,4 +14,5 @@ public interface AuthService {
     ResponseEntity<?> refreshtoken(TokenRefreshRequest request);
 
     ResponseEntity<?> authenticateUser(LoginRequest loginRequest);
+    ResponseEntity<?> addRoleToUser(String username, ERole role);
 }

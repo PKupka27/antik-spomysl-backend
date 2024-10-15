@@ -61,6 +61,7 @@ public class WebSecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
+                                           .requestMatchers(HttpMethod.PUT, "/api/auth/role/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/text-editor").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/categories/**").hasRole("ADMIN")

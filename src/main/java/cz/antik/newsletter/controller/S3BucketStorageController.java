@@ -16,8 +16,11 @@ import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.FileUploadResponse;
 import cz.antik.newsletter.service.S3BucketStorageService;
 
+import lombok.extern.slf4j.Slf4j;
+
 @RestController
 @RequestMapping("/upload")
+@Slf4j
 public class S3BucketStorageController extends BaseController {
     @Autowired
     S3BucketStorageService service;
@@ -39,6 +42,7 @@ public class S3BucketStorageController extends BaseController {
             .map(file -> service.uploadFile(file.getOriginalFilename(), file, customId))
             .collect(Collectors.toList());
 
+        log.info("Uploading files: {}", responses);
         return new ResponseEntity<>(responses, HttpStatus.OK);
     }
 }

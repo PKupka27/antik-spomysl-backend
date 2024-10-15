@@ -145,4 +145,18 @@ public class AuthServiceImpl implements AuthService {
         return ResponseEntity.ok(new JwtResponse(jwt, refreshToken.getToken(), userDetails.getId(),
                                                  userDetails.getUsername(), userDetails.getEmail(), roles));
     }
+
+    @Override
+    public ResponseEntity<?> addRoleToUser(String username, ERole role) {
+
+        User user = userRepository.findByUsername(username).get();
+
+        Set<Role> roles = user.getRoles();
+
+        Role userRole = roleRepository.findByName(ERole.ROLE_ARTREGIONAL)
+            .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
+        roles.add(userRole);
+        user.setRoles(roles);
+        return ResponseEntity.ok(userRepository.save(user));
+    }
 }
