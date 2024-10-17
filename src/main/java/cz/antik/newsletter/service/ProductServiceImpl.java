@@ -274,6 +274,7 @@ public class ProductServiceImpl implements ProductService {
             product.setDiscountedPrice(Double.valueOf(Math.round(product.getPrice() - (product.getPrice() * (request.getDiscount() / 100)))));
             product.setLastDiscountValue(request.getDiscount().longValue());
             product.setStatus(ProductStatus.DISCOUNTED);
+            product.setPublicated(Instant.now());
             return convertDTOtoEntity(product);
         }).collect(Collectors.toList());
 
