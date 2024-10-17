@@ -272,7 +272,7 @@ public class ProductServiceImpl implements ProductService {
     public List<Product> discountProducts(DiscountProductsRequest request) {
         List<ProductDAO> discountedProducts = request.getProducts().stream().map(product -> {
             product.setDiscountedPrice(Double.valueOf(Math.round(product.getPrice() - (product.getPrice() * (request.getDiscount() / 100)))));
-            product.setLastDiscountValue(request.getDiscount().byteValue());
+            product.setLastDiscountValue(request.getDiscount().longValue());
             product.setStatus(ProductStatus.DISCOUNTED);
             return convertDTOtoEntity(product);
         }).collect(Collectors.toList());

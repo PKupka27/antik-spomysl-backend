@@ -25,7 +25,7 @@ public class Product {
 
     private Double discountedPrice;
 
-    private Byte lastDiscountValue;
+    private Long lastDiscountValue;
 
     private Double priceEur;
     private String linkToProduct;

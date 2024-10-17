@@ -31,7 +31,7 @@ public class ProductDAO {
 
     private Double discountedPrice;
 
-    private Byte lastDiscountValue;
+    private Long lastDiscountValue;
 
     private String linkToProduct;
 
