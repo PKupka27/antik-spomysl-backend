@@ -16,10 +16,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.CustomIdResponse;
+import cz.antik.newsletter.model.DiscountProductsRequest;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ProductPlacement;
@@ -266,11 +268,24 @@ public class ProductServiceImpl implements ProductService {
         this.productRepository.deleteAll(soldProducts);
     }
 
+    @Override
+    public List<Product> discountProducts(DiscountProductsRequest request) {
+        List<ProductDAO> discountedProducts = request.getProducts().stream().map(product -> {
+            product.setDiscountedPrice(Double.valueOf(Math.round(product.getPrice() - (product.getPrice() * (request.getDiscount() / 100)))));
+            product.setLastDiscountValue(request.getDiscount().byteValue());
+            product.setStatus(ProductStatus.DISCOUNTED);
+            return convertDTOtoEntity(product);
+        }).collect(Collectors.toList());
+
+        return productRepository.saveAll(discountedProducts).stream().map(this::convertEntityToDTO).collect(Collectors.toList());
+    }
+
 
     private Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = modelMapper.map(productDAO, Product.class);
         if (dto.getPrice() != null) {
-            dto.setPriceEur(dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
+            dto.setPriceEur(dto.getStatus() == ProductStatus.DISCOUNTED || Objects.nonNull(dto.getDiscountedPrice()) ?  dto.getDiscountedPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue()
+                                                                    : dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
         }
         return dto;
     }

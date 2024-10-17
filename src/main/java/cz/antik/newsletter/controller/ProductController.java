@@ -16,6 +16,7 @@ import java.util.Map;
 
 import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.CustomIdResponse;
+import cz.antik.newsletter.model.DiscountProductsRequest;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.service.ProductService;
 
@@ -87,6 +88,11 @@ public class ProductController extends BaseController {
     @GetMapping("/similar/{category}/{customId}")
     public List<Product> getSimilarProduct(@PathVariable String category, @PathVariable String customId) {
         return productService.getSimilarProducts(category,customId);
+    }
+
+    @PutMapping("/discount")
+    public List<Product> updateProducts(@RequestBody DiscountProductsRequest request) {
+        return productService.discountProducts(request);
     }
 
 }

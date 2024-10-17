@@ -6,6 +6,8 @@ public enum ProductStatus {
 
     FOR_SALE,
 
+    DISCOUNTED,
+
     BOOKED,
 
     SOLD,
