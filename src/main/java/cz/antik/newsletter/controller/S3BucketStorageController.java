@@ -39,7 +39,7 @@ public class S3BucketStorageController extends BaseController {
         @RequestParam("files") List<MultipartFile> files) {
 
         List<FileUploadResponse> responses = files.stream()
-            .map(file -> service.uploadFile(file.getOriginalFilename(), file, customId))
+            .map(file -> service.uploadFile(file.getName(), file, customId))
             .collect(Collectors.toList());
 
         log.info("Uploading files: {}", responses);
