@@ -167,7 +167,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public Reservation createNewReservation(Reservation reservation) {
+    public Reservation createNewReservation(Reservation reservation, boolean sendConfirmationEmail) {
         logger.info("Creating new reservation");
         if(reservation.getStatus() == ReservationStatus.CONFIRMED) {
             logger.info("Reservation came as CONFIRMED already");
@@ -179,8 +179,10 @@ public class ReservationServiceImpl implements ReservationService {
             }).collect(Collectors.toList()));
             reservation.setProducts(updateProducts);
             var resultReservtaion = convertEntityToDTO(reservationRepository.save(convertDTOtoEntity(reservation)));
-            logger.info("Sending email about confiramtion");
-            emailService.sendReservationConfirmationEmail(resultReservtaion);
+            logger.info("Sending email about confirmation");
+            if(sendConfirmationEmail) {
+                emailService.sendReservationConfirmationEmail(resultReservtaion);
+            }
             return resultReservtaion;
         }
         logger.info("Checking if reservation for email {} and status new is already created", reservation.getEmail());

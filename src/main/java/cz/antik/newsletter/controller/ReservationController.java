@@ -42,8 +42,8 @@ public class ReservationController extends BaseController {
     }
 
     @PostMapping
-    public Reservation createReservation(@RequestBody Reservation reservation) {
-        return reservationService.createNewReservation(reservation);
+    public Reservation createReservation(@RequestBody ChangeReservationRequest reservationRequest) {
+        return reservationService.createNewReservation(reservationRequest.getReservation(), reservationRequest.isSendConfirmationEmail());
     }
 
     @PatchMapping("/{id}/products")

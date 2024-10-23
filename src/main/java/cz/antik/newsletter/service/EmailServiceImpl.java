@@ -147,7 +147,7 @@ public class EmailServiceImpl implements EmailService {
             this.sendReservationCreationConfirmationEmail(reservation.getEmail(), reservation.getProducts());
 
             reservation.setStatus(ReservationStatus.NEW);
-            reservationService.createNewReservation(reservation);
+            reservationService.createNewReservation(reservation, false);
 
         } catch (MessagingException e) {
             logger.info("Error when sending reservation for products to admin");

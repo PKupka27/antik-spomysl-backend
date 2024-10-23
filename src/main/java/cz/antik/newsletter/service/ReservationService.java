@@ -16,6 +16,6 @@ public interface ReservationService {
     Reservation changeReservationStatus(Reservation reservation, ReservationAction action, boolean sendConfirmationEmail);
     void checkExpirationComingReservations();
 
-    Reservation createNewReservation(Reservation reservation);
+    Reservation createNewReservation(Reservation reservation, boolean sendConfirmationEmail);
     Reservation addProducts(String id, List<Product> products);
 }
