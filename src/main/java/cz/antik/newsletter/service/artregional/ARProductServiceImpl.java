@@ -1,11 +1,18 @@
 package cz.antik.newsletter.service.artregional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
+import java.util.stream.Collectors;
+import cz.antik.newsletter.model.ProductStatus;
 import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
 import cz.antik.newsletter.model.artregional.dto.ARProductDTO;
 import cz.antik.newsletter.model.artregional.mappers.ARProductMapper;
@@ -38,13 +45,65 @@ public class ARProductServiceImpl implements ARProductService {
 
     @Override
     public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin) {
-        return null;
+        try {
+            List<ARProductDTO> products = new ArrayList<ARProductDTO>();
+            Pageable paging = PageRequest.of(page, size);
+
+            Page<ARProductDAO> pageTuts = null;
+            if (searchedValue == null) {
+                pageTuts = fromAdmin ? arProductRepository.findByOrderByPublicatedDesc(paging)
+                                     : arProductRepository.findByStatusNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT), paging);
+            } else {
+//                pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
+            }
+            products = pageTuts.getContent().stream().map(productDAO -> convertToDTO(productDAO)).collect(Collectors.toList());
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("products", products);
+            response.put("currentPage", pageTuts.getNumber());
+            response.put("totalItems", pageTuts.getTotalElements());
+            response.put("totalPages", pageTuts.getTotalPages());
+
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        } catch (Exception e) {
+            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
     }
 
     @Override
     public ARProductDTO saveProduct(ARProductDTO product) {
         return null;
     }
+
+//    private Page<ARProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin) {
+//        switch (searchType) {
+//            case "fulltext":
+//                return fromAdmin ? arProductRepository.findByNameOrId(diacriticSensitiveRegex(searchedValue), searchedValue, paging)
+//                                 : arProductRepository.findByNameOrIdAndStatusNotAndPlacementNot(diacriticSensitiveRegex(searchedValue),
+//                                                                                               searchedValue, ProductStatus.DRAFT,
+//                                                                                               ProductPlacement.RENTAL, paging);
+//            case "category":
+//                return fromAdmin ? arProductRepository.findByCategory(searchedValue, paging)
+//                                 : arProductRepository.findByCategoryAndStatusNotAndPlacementNotOrderByPublicatedDesc(searchedValue, ProductStatus.DRAFT,
+//                                                                                                                    ProductPlacement.RENTAL, paging);
+//            case "subcategory":
+//                return fromAdmin ? arProductRepository.findBySubCategory(searchedValue, paging)
+//                                 : arProductRepository.findBySubCategoryAndStatusNotAndPlacementNot(searchedValue, ProductStatus.DRAFT,
+//                                                                                                  ProductPlacement.RENTAL, paging);
+//
+//            case "status":
+//                return fromAdmin ? arProductRepository.findByStatusOrderByPublicatedDesc(ProductStatus.valueOf(searchedValue), paging)
+//                                 : arProductRepository.findByStatusAndPlacementNotInOrderByPublicatedDesc(ProductStatus.valueOf(searchedValue),
+//                                                                                                        List.of(ProductPlacement.RENTAL),
+//                                                                                                        paging);
+//            case "person":
+//                return arProductRepository.findByUsernameCreationOrUsernameUpdateOrderByPublicatedDesc(searchedValue, searchedValue, paging);
+//            default:
+//                return fromAdmin ? arProductRepository.findByOrderByPublicatedDesc(paging)
+//                                 : arProductRepository.findByStatusNotInAndPlacementNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT),
+//                                                                                                             List.of(ProductPlacement.RENTAL), paging);
+//        }
+//    }
 
 
     public ARProductDTO convertToDTO(ARProductDAO arProductDAO) {
