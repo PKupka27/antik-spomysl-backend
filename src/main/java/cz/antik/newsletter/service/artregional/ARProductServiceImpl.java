@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,8 +52,8 @@ public class ARProductServiceImpl implements ARProductService {
 
             Page<ARProductDAO> pageTuts = null;
             if (searchedValue == null) {
-                pageTuts = fromAdmin ? arProductRepository.findByOrderByPublicatedDesc(paging)
-                                     : arProductRepository.findByStatusNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT), paging);
+                pageTuts = fromAdmin ? arProductRepository.findByOrderByPriceDesc(paging)
+                                     : arProductRepository.findByStatusNotInOrderByPublicatedDesc(Collections.emptyList(), paging);
             } else {
 //                pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
             }

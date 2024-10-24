@@ -13,12 +13,14 @@ import cz.antik.newsletter.model.common.Dimension;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 @Data
 @EqualsAndHashCode(callSuper = true) // Ensures equals and hashCode consider parent fields
 @AllArgsConstructor
 @SuperBuilder
+@NoArgsConstructor
 @Document(collection = "arproducts")
 public class ARProductDAO extends BaseProduct {
 
