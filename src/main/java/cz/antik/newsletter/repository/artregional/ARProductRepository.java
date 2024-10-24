@@ -14,9 +14,9 @@ import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
 
 public interface ARProductRepository extends MongoRepository<ARProductDAO, String> {
 
-    List<ARProductDAO> findByCategory(String category);
+//    List<ARProductDAO> findByCategory(String category);
 
-    Set<ARProductDAO> findByPlacement(ProductPlacement productPlacement);
+//    Set<ARProductDAO> findByPlacement(ProductPlacement productPlacement);
 
     ARProductDAO findByCustomId(String customId);
 
