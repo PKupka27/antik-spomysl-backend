@@ -70,6 +70,7 @@ public class ReservationServiceImpl implements ReservationService {
                 logger.info("Changing note and ed of reservation date for reservation with id {}");
                 dao.setEndOfReservation(reservation.getEndOfReservation());
                 dao.setNote(reservation.getNote());
+                dao.setCustomerNote(reservation.getCustomerNote());
                 if(reservation.getUnavailableProducts() != null && !reservation.getUnavailableProducts().isEmpty()) {
                     dao.getProducts().removeAll(reservation.getUnavailableProducts());
                     productService.saveProducts(reservation.getUnavailableProducts().stream()
