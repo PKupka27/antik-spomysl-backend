@@ -10,7 +10,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @AllArgsConstructor
 @Document(collection = "arimageinfos")
 public class ARImageInfo {
-    private int id;
+    private Integer id;
     private String url;
     private Integer productId;
+    private Boolean main;
 }

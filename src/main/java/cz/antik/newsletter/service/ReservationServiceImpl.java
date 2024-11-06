@@ -78,7 +78,12 @@ public class ReservationServiceImpl implements ReservationService {
                         return product;
                     }).collect(Collectors.toList()));
                 }
-                return convertEntityToDTO(reservationRepository.save(dao));
+                var resultRes = convertEntityToDTO(reservationRepository.save(dao));
+
+                if(sendConfirmationEmail) {
+                    emailService.sendReservationConfirmationEmail(resultRes);
+                }
+                return resultRes;
             }
 
             if(dao.getStatus() != ReservationStatus.NEW && action == ReservationAction.CONFIRM) {
