@@ -295,7 +295,7 @@ public class EmailServiceImpl implements EmailService {
 
         String totalAmount = reservation.getProducts().stream()
                 .filter(Objects::nonNull) // filtering null products if any
-                .map(Product::getPrice)  // or use mapToDouble(Product::getPrice)
+                .map(product -> product.getDiscountedPrice() != null ? product.getDiscountedPrice() : product.getPrice())  // or use mapToDouble(Product::getPrice)
                 .filter(Objects::nonNull) // ensuring that prices are not null
                 .reduce(0.0, Double::sum)
             .toString();

@@ -106,7 +106,11 @@ public class ReservationServiceImpl implements ReservationService {
                || action == ReservationAction.PAID) {
                 List<Product> updateProducts = productService.saveProducts(dao.getProducts().stream().map(product -> {
                     if (!product.getStatus().equals(ReservationStatus.SOLD)) {
-                        product.setStatus(getProductStatusByReservationStatus(action));
+                        if(product.getDiscountedPrice() != null) {
+                            product.setStatus(ProductStatus.DISCOUNTED);
+                        } else {
+                            product.setStatus(getProductStatusByReservationStatus(action));
+                        }
                     }
                     return product;
                 }).collect(Collectors.toList()));
