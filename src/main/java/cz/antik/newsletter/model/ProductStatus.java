@@ -12,6 +12,8 @@ public enum ProductStatus {
 
     SOLD,
 
+    TRAITORS,
+
     LENT;
 
 }
