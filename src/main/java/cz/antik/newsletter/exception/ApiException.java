@@ -2,6 +2,9 @@ package cz.antik.newsletter.exception;
 
 import org.springframework.http.HttpStatus;
 
+import lombok.Data;
+
+@Data
 public class ApiException extends RuntimeException {
     private final HttpStatus status;
     private final String message;
@@ -11,13 +14,4 @@ public class ApiException extends RuntimeException {
         this.message = message;
         this.status = status;
     }
-
-    public String getMessage() {
-        return this.message;
-    }
-
-    public HttpStatus getStatus() {
-        return this.status;
-    }
 }
-

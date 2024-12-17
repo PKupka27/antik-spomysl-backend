@@ -12,16 +12,15 @@ import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Category;
 import cz.antik.newsletter.repository.CategoryRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class CateogryServiceImpl implements CategoryService {
 
     Logger logger = LoggerFactory.getLogger(CateogryServiceImpl.class);
 
-    CategoryRepository categoryRepository;
-
-    public CateogryServiceImpl(CategoryRepository categoryRepository) {
-        this.categoryRepository = categoryRepository;
-    }
+    private final CategoryRepository categoryRepository;
 
     @Override
     public List<Category> getAllCategories() {

@@ -14,23 +14,19 @@ import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
 import cz.antik.newsletter.repository.SubscriberRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class SubscriberServiceImpl implements SubscriberService {
 
-    private SubscriberRepository subscriberRepository;
+    private final SubscriberRepository subscriberRepository;
 
-    private ProductService productService;
+    private final ProductService productService;
 
-    private ModelMapper modelMapper;
+    private final ModelMapper modelMapper;
 
-    private EmailService emailService;
-
-    public SubscriberServiceImpl(SubscriberRepository subscriberRepository, ProductService productService, ModelMapper modelMapper, EmailService emailService) {
-        this.subscriberRepository = subscriberRepository;
-        this.productService = productService;
-        this.modelMapper = modelMapper;
-        this.emailService = emailService;
-    }
+    private final EmailService emailService;
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {

@@ -20,20 +20,16 @@ import cz.antik.newsletter.service.ProductService;
 import cz.antik.newsletter.service.SubscriberService;
 
 import jakarta.mail.MessagingException;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/subscribers")
+@RequiredArgsConstructor
 public class SubscriberController extends BaseController {
 
-    ProductService productService;
-    EmailService emailService;
-    SubscriberService subscriberService;
-
-    public SubscriberController(ProductService productService, EmailService emailService, SubscriberService subscriberService) {
-        this.productService = productService;
-        this.emailService = emailService;
-        this.subscriberService = subscriberService;
-    }
+    private final ProductService productService;
+    private final EmailService emailService;
+    private final SubscriberService subscriberService;
 
     @PostMapping
     public SubscriberDTO addEmail(@RequestBody SubscriberDTO subscriberDTO) throws MessagingException {

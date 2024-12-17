@@ -1,20 +1,12 @@
 package cz.antik.newsletter.model;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class CustomIdResponse {
     String customId;
-
-    public CustomIdResponse(String customId) {
-        this.customId = customId;
-    }
-
-    public CustomIdResponse() {
-    }
-
-    public String getCustomId() {
-        return customId;
-    }
-
-    public void setCustomId(String customId) {
-        this.customId = customId;
-    }
 }

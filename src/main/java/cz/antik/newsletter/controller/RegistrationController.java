@@ -13,15 +13,14 @@ import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.service.RegistrationService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/registrations")
+@RequiredArgsConstructor
 public class RegistrationController extends BaseController {
 
-    private RegistrationService registrationService;
-
-    public RegistrationController(RegistrationService registrationService) {
-        this.registrationService = registrationService;
-    }
+    private final RegistrationService registrationService;
 
     @PostMapping
     public ResponseEntity<Void> sendRegistration(@RequestBody Registration registration) {

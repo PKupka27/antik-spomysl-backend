@@ -16,14 +16,16 @@ import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.FileUploadResponse;
 import cz.antik.newsletter.service.S3BucketStorageService;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/upload")
 @Slf4j
+@RequiredArgsConstructor
 public class S3BucketStorageController extends BaseController {
-    @Autowired
-    S3BucketStorageService service;
+
+    private final S3BucketStorageService service;
 
     @PostMapping("/file")
     public ResponseEntity<FileUploadResponse> uploadFile(@RequestParam("fileName") String fileName,

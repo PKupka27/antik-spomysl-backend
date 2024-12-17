@@ -11,15 +11,14 @@ import java.util.Map;
 import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.service.SoldProductService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/sold-products")
+@RequiredArgsConstructor
 public class SoldProductController extends BaseController {
 
     private final SoldProductService soldProductService;
-
-    public SoldProductController(SoldProductService soldProductService) {
-        this.soldProductService = soldProductService;
-    }
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> getByFilter(

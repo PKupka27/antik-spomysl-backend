@@ -29,13 +29,15 @@ import javax.imageio.stream.ImageOutputStream;
 import cz.antik.newsletter.model.CompressFileResult;
 import cz.antik.newsletter.model.FileUploadResponse;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class S3BucketStorageService {
 
     private Logger logger = LoggerFactory.getLogger(S3BucketStorageService.class);
 
-    @Autowired
-    private AmazonS3 amazonS3Client;
+    private final AmazonS3 amazonS3Client;
 
     @Value("${application.bucket.name}")
     private String bucketName;

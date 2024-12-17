@@ -18,20 +18,17 @@ import cz.antik.newsletter.model.SoldProduct;
 import cz.antik.newsletter.model.SoldProductDTO;
 import cz.antik.newsletter.repository.SoldProductRepository;
 
+import lombok.RequiredArgsConstructor;
+
 import static cz.antik.newsletter.service.ProductServiceImpl.diacriticSensitiveRegex;
 
 @Service
+@RequiredArgsConstructor
 public class SoldProductServiceImpl implements SoldProductService {
 
     private final SoldProductRepository repository;
 
-    private ModelMapper modelMapper;
-
-    public SoldProductServiceImpl(SoldProductRepository repository, ModelMapper modelMapper) {
-        this.repository = repository;
-        this.modelMapper = modelMapper;
-    }
-
+    private final ModelMapper modelMapper;
     @Override
     public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size) {
         try {

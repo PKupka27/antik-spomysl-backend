@@ -1,6 +1,5 @@
 package cz.antik.newsletter.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,15 +13,13 @@ import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.service.EmailService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
+@RequiredArgsConstructor
 public class EmailController extends BaseController {
 
-    EmailService emailService;
-
-    @Autowired
-    public EmailController(EmailService emailService) {
-        this.emailService = emailService;
-    }
+    private final EmailService emailService;
 
     @GetMapping("/email")
     public String sendEmail() {

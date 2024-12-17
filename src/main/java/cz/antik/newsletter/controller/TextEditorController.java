@@ -13,16 +13,14 @@ import cz.antik.newsletter.model.TextEditor;
 import cz.antik.newsletter.service.TextEditorService;
 
 import jakarta.mail.MessagingException;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/text-editor")
+@RequiredArgsConstructor
 public class TextEditorController extends BaseController {
 
-    private TextEditorService textEditorService;
-
-    public TextEditorController(TextEditorService textEditorService) {
-        this.textEditorService = textEditorService;
-    }
+    private final TextEditorService textEditorService;
 
     @PostMapping
     public TextEditor addEmail(@RequestBody TextEditor textEditor) throws MessagingException {

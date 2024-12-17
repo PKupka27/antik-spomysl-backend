@@ -6,18 +6,16 @@ import cz.antik.newsletter.model.TextEditor;
 import cz.antik.newsletter.model.TextEditorDAO;
 import cz.antik.newsletter.repository.TextEditorRepository;
 
+import lombok.RequiredArgsConstructor;
+
 
 @Service
+@RequiredArgsConstructor
 public class TextEditorServiceImpl implements TextEditorService {
 
-    private TextEditorRepository textEditorRepository;
+    private final TextEditorRepository textEditorRepository;
 
-    private ModelMapper modelMapper;
-
-    public TextEditorServiceImpl(TextEditorRepository textEditorRepository, ModelMapper modelMapper) {
-        this.textEditorRepository = textEditorRepository;
-        this.modelMapper = modelMapper;
-    }
+    private final ModelMapper modelMapper;
 
     @Override
     public TextEditor findByKey(String key) {

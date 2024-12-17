@@ -35,6 +35,7 @@ app:
     sendReservationsFrom: antik.spomysl.no.reply@gmail.com
     sendNewsletterFrom: antik-novinky@gmail.com
     suskaEmail: nabytekspomysl@gmail.com
+    accountingEmail: antik@antik-spomysl.cz
     domain: https://www.antik-spomysl.cz/products/
 
 cloud:

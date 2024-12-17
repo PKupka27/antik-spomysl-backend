@@ -20,15 +20,14 @@ import cz.antik.newsletter.model.DiscountProductsRequest;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.service.ProductService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/products")
+@RequiredArgsConstructor
 public class ProductController extends BaseController {
 
-    ProductService productService;
-
-    public ProductController(ProductService productService) {
-        this.productService = productService;
-    }
+    private final ProductService productService;
 
     @PostMapping
     public List<Product> addNewProducts(@RequestBody List<Product> products) {

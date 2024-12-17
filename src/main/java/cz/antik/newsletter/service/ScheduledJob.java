@@ -9,9 +9,11 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.mail.MessagingException;
+import lombok.RequiredArgsConstructor;
 
 @Component
 @Profile("admin")
+@RequiredArgsConstructor
 public class ScheduledJob {
 
     Logger logger = LoggerFactory.getLogger(ScheduledJob.class);
@@ -21,13 +23,6 @@ public class ScheduledJob {
     private final ProductService productService;
 
     private final ReservationService reservationService;
-
-    @Autowired
-    public ScheduledJob(EmailService emailService, ProductService productService, ReservationService reservationService) {
-        this.emailService = emailService;
-        this.productService = productService;
-        this.reservationService = reservationService;
-    }
 
     @PostConstruct
     public void init() {

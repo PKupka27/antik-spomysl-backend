@@ -10,28 +10,22 @@ import java.util.stream.Collectors;
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.RegistrationDAO;
 import cz.antik.newsletter.model.RegistrationStatus;
-import cz.antik.newsletter.payload.request.SignupRequest;
+import cz.antik.newsletter.model.payload.request.SignupRequest;
 import cz.antik.newsletter.repository.RegistrationRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class RegistrationServiceImpl implements RegistrationService {
 
-    private RegistrationRepository registrationRepository;
+    private final RegistrationRepository registrationRepository;
 
-    private AuthService authService;
+    private final AuthService authService;
 
-    private EmailService emailService;
+    private final EmailService emailService;
 
-    private ModelMapper modelMapper;
-
-    public RegistrationServiceImpl(RegistrationRepository registrationRepository,
-                                   AuthService authService,
-                                   EmailService emailService, ModelMapper modelMapper) {
-        this.registrationRepository = registrationRepository;
-        this.emailService = emailService;
-        this.authService = authService;
-        this.modelMapper = modelMapper;
-    }
+    private final ModelMapper modelMapper;
 
     @Override
     public void createRegistration(Registration registration) {
@@ -52,7 +46,7 @@ public class RegistrationServiceImpl implements RegistrationService {
         signupRequest.setEmail(registration.getContactPerson().getEmail());
         signupRequest.setUsername(registration.getContactPerson().getEmail());
         signupRequest.setPassword(registration.getPassword());
-        signupRequest.setRole(Set.of("rental"));
+        signupRequest.setRoles(Set.of("rental"));
         this.authService.registerUser(signupRequest);
 
         // email o registraci s loginem a heslem přes které se dá přihlásit

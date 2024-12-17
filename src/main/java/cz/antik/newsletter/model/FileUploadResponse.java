@@ -1,20 +1,12 @@
 package cz.antik.newsletter.model;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class FileUploadResponse {
     private String message;
-
-    public FileUploadResponse(String message) {
-        this.message = message;
-    }
-
-    public FileUploadResponse() {
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
 }

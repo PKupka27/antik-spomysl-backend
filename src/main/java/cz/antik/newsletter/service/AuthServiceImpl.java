@@ -22,16 +22,19 @@ import cz.antik.newsletter.model.RefreshToken;
 import cz.antik.newsletter.model.Role;
 import cz.antik.newsletter.model.User;
 import cz.antik.newsletter.model.UserDetailsImpl;
-import cz.antik.newsletter.payload.request.LoginRequest;
-import cz.antik.newsletter.payload.request.SignupRequest;
-import cz.antik.newsletter.payload.request.TokenRefreshRequest;
-import cz.antik.newsletter.payload.response.JwtResponse;
-import cz.antik.newsletter.payload.response.MessageResponse;
-import cz.antik.newsletter.payload.response.TokenRefreshResponse;
+import cz.antik.newsletter.model.payload.request.LoginRequest;
+import cz.antik.newsletter.model.payload.request.SignupRequest;
+import cz.antik.newsletter.model.payload.request.TokenRefreshRequest;
+import cz.antik.newsletter.model.payload.response.JwtResponse;
+import cz.antik.newsletter.model.payload.response.MessageResponse;
+import cz.antik.newsletter.model.payload.response.TokenRefreshResponse;
 import cz.antik.newsletter.repository.RoleRepository;
 import cz.antik.newsletter.repository.UserRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     private final Logger logger = LoggerFactory.getLogger(AuthServiceImpl.class);
@@ -42,16 +45,6 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final RefreshTokenService refreshTokenService;
-
-    public AuthServiceImpl(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder encoder, AuthenticationManager authenticationManager,
-                           JwtUtils jwtUtils, RefreshTokenService refreshTokenService) {
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.encoder = encoder;
-        this.authenticationManager = authenticationManager;
-        this.jwtUtils = jwtUtils;
-        this.refreshTokenService = refreshTokenService;
-    }
 
     @Override
     public ResponseEntity registerUser(SignupRequest signupRequest) {
@@ -120,7 +113,7 @@ public class AuthServiceImpl implements AuthService {
             .map(RefreshToken::getUser)
             .map(user -> {
                 String token = jwtUtils.generateTokenFromUsername(user.getUsername());
-                return ResponseEntity.ok(new TokenRefreshResponse(token, requestRefreshToken));
+                return ResponseEntity.ok(new TokenRefreshResponse(token, requestRefreshToken, "Bearer"));
             })
             .orElseThrow(() -> new TokenRefreshException(requestRefreshToken,
                                                          "Refresh token is not in database!"));
@@ -142,7 +135,7 @@ public class AuthServiceImpl implements AuthService {
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
 
-        return ResponseEntity.ok(new JwtResponse(jwt, refreshToken.getToken(), userDetails.getId(),
+        return ResponseEntity.ok(new JwtResponse(jwt, "Bearer", refreshToken.getToken(), userDetails.getId(),
                                                  userDetails.getUsername(), userDetails.getEmail(), roles));
     }
 

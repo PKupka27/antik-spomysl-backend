@@ -32,35 +32,27 @@ import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.SoldProductRepository;
 
+import lombok.RequiredArgsConstructor;
+
 import static java.lang.Long.parseLong;
 
 @Service
+@RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
 
     Logger logger = LoggerFactory.getLogger(ProductServiceImpl.class);
 
-    ProductRepository productRepository;
+    private final ProductRepository productRepository;
 
-    CategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
 
-    private ModelMapper modelMapper;
+    private final ModelMapper modelMapper;
 
     private final CurrencyRatesRepository currencyRatesRepository;
 
     private final S3BucketStorageService s3BucketStorageService;
 
     private final SoldProductRepository soldProductRepository;
-
-
-    public ProductServiceImpl(ProductRepository productRepository, CategoryRepository categoryRepository, ModelMapper modelMapper,
-                              CurrencyRatesRepository currencyRatesRepository, S3BucketStorageService s3BucketStorageService, SoldProductRepository soldProductRepository) {
-        this.productRepository = productRepository;
-        this.categoryRepository = categoryRepository;
-        this.modelMapper = modelMapper;
-        this.currencyRatesRepository = currencyRatesRepository;
-        this.s3BucketStorageService = s3BucketStorageService;
-        this.soldProductRepository = soldProductRepository;
-    }
 
     @Override
     public List<Product> addNewProducts(List<Product> products) {

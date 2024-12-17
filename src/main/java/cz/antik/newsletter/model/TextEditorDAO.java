@@ -2,6 +2,13 @@ package cz.antik.newsletter.model;
 
 import org.springframework.data.annotation.Id;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class TextEditorDAO {
 
     @Id
@@ -11,36 +18,4 @@ public class TextEditorDAO {
 
     private String content;
 
-    public TextEditorDAO(String id, String key, String content) {
-        this.id = id;
-        this.key = key;
-        this.content = content;
-    }
-
-    public TextEditorDAO() {
-    }
-
-    public String getKey() {
-        return key;
-    }
-
-    public void setKey(String key) {
-        this.key = key;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
 }

@@ -19,16 +19,14 @@ import cz.antik.newsletter.model.ReservationAction;
 import cz.antik.newsletter.model.ReservationStatus;
 import cz.antik.newsletter.service.ReservationService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/reservations")
+@RequiredArgsConstructor
 public class ReservationController extends BaseController {
 
     private final ReservationService reservationService;
-
-    @Autowired
-    public ReservationController(ReservationService reservationService) {
-        this.reservationService = reservationService;
-    }
 
     @PostMapping("/filter")
     public List<Reservation> getAllReservations(@RequestBody List<ReservationStatus> statuses) {

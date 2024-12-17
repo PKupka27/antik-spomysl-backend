@@ -23,27 +23,21 @@ import cz.antik.newsletter.model.ReservationDAO;
 import cz.antik.newsletter.model.ReservationStatus;
 import cz.antik.newsletter.repository.ReservationRepository;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class ReservationServiceImpl implements ReservationService {
 
     private static final Logger logger = LoggerFactory.getLogger(ReservationServiceImpl.class);
 
     private final ReservationRepository reservationRepository;
 
-    private ProductService productService;
+    private final ProductService productService;
 
-    private EmailService emailService;
+    private final EmailService emailService;
 
-    private ModelMapper modelMapper;
-
-    @Autowired
-    public ReservationServiceImpl(cz.antik.newsletter.repository.ReservationRepository reservationRepository, ProductService productService,
-                                  EmailService emailService, ModelMapper modelMapper) {
-        this.reservationRepository = reservationRepository;
-        this.productService = productService;
-        this.emailService = emailService;
-        this.modelMapper = modelMapper;
-    }
+    private final ModelMapper modelMapper;
 
     @Override
     public List<Reservation> getAllReservations(List<ReservationStatus> reservationStatuses) {

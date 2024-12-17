@@ -3,9 +3,9 @@ package cz.antik.newsletter.service;
 import org.springframework.http.ResponseEntity;
 
 import cz.antik.newsletter.model.ERole;
-import cz.antik.newsletter.payload.request.LoginRequest;
-import cz.antik.newsletter.payload.request.SignupRequest;
-import cz.antik.newsletter.payload.request.TokenRefreshRequest;
+import cz.antik.newsletter.model.payload.request.LoginRequest;
+import cz.antik.newsletter.model.payload.request.SignupRequest;
+import cz.antik.newsletter.model.payload.request.TokenRefreshRequest;
 
 public interface AuthService {
 
