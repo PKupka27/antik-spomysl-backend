@@ -293,7 +293,7 @@ public class Constants {
         <p style="color: red;">Prosíme o včasné uhrazení, při neuhrazení do 4 pracovních dnů od přijetí tohoto e-mailu, se Vám rezervace automaticky stornuje.</p>
         <div style="margin-top: 20px;">
             <strong>Skladovací podmínky:</strong> 1 měsíc od přijetí tohoto emailu zdarma, každý další den po prvním měsíci 20Kč/kus. Děkujeme za pochopení<br>
-            <strong>Produkty (products):</strong>
+            <strong>Položky (items):</strong>
             <br>
         """;
     public static String paymentInfoEmail4 = """
@@ -302,7 +302,7 @@ public class Constants {
         <div style="margin-top: 20px;">
         """;
 
-    public static String paymentInfoEmail5 = "<strong>Celkem k úhradě (total amount):</strong> %s";
+    public static String paymentInfoEmail5 = "<strong>Celkem k úhradě (total amount):</strong> %s Kč";
 
     public static String cancelReservationEmail = """
             <p>informujeme Vás, že Vaše rezervace byla zrušena, protože zboží nebylo vyzvednuto ve stanoveném termínu.</p>

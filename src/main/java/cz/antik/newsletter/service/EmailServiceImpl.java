@@ -203,7 +203,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendReservationCreationConfirmationEmail(String email, List<Product> products) {
         StringBuilder result = new StringBuilder(reservationCreationConfirmationEmail);
-        result.append(createProductListToEmail(products));
+        result.append(createProductListToEmail(products, null));
         result.append(reservationCreationConfirmationEmail1);
         sendEmail(email, result.toString(), RESERVATION_CREATION_CONFIRMATION_SUBJECT, null, sendReservationsFrom, true);
     }
@@ -223,7 +223,7 @@ public class EmailServiceImpl implements EmailService {
     public void sendReservationExpirationReminderEmail(String email, List<Product> products) {
         logger.info("Sending reservation expirtaion to: {}", email);
         StringBuilder result = new StringBuilder(reservationEndsReminderEmail);
-        result.append(createProductListToEmail(products));
+        result.append(createProductListToEmail(products, null));
         sendEmail(email, result.toString(), RESERVATION_EXPIRATION_REMINDER_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom, true);
     }
 
@@ -235,7 +235,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendReservationCancelledEmail(String email, List<Product> products) {
         StringBuilder result = new StringBuilder(cancelReservationEmail);
-        result.append(createProductListToEmail(products));
+        result.append(createProductListToEmail(products, null));
         sendEmail(email, result.toString(), CANCELLED_RESERVATION_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom, true);
     }
 
@@ -283,7 +283,7 @@ public class EmailServiceImpl implements EmailService {
     private String createProductNotAvailableEmailContent(Reservation reservation) {
         StringBuilder result = new StringBuilder(productNotAvailableEMail1);
 
-        result.append(createProductListToEmail(reservation.getProducts()));
+        result.append(createProductListToEmail(reservation.getProducts(), null));
 
         result.append(productNotAvailableEMail3);
 
@@ -293,27 +293,30 @@ public class EmailServiceImpl implements EmailService {
     private String createPaymentInfoHtmlContent(Reservation reservation) {
         StringBuilder result = new StringBuilder(paymentInfoEmail1);
 
-        String totalAmount = reservation.getProducts().stream()
+        Double totalAmount = reservation.getProducts().stream()
                 .filter(Objects::nonNull) // filtering null products if any
                 .map(product -> product.getDiscountedPrice() != null ? product.getDiscountedPrice() : product.getPrice())  // or use mapToDouble(Product::getPrice)
                 .filter(Objects::nonNull) // ensuring that prices are not null
-                .reduce(0.0, Double::sum)
-            .toString();
+                .reduce(0.0, Double::sum);
 
-        result.append(String.format(paymentInfoEmail2, totalAmount, reservation.getProducts().get(0).getCustomId().replace("s", "")));
+        if (reservation.getTransportPrice() != null && reservation.getTransportPrice() != 0) {
+            totalAmount += reservation.getTransportPrice();
+        }
+
+        result.append(String.format(paymentInfoEmail2, totalAmount.longValue(), reservation.getProducts().get(0).getCustomId().replace("s", "")));
 
         result.append(paymentInfoEmail3);
 
-        result.append(createProductListToEmail(reservation.getProducts()));
+        result.append(createProductListToEmail(reservation.getProducts(), reservation.getTransportPrice()));
 
         result.append(paymentInfoEmail4);
-        result.append(String.format(paymentInfoEmail5, totalAmount));
+        result.append(String.format(paymentInfoEmail5, totalAmount.longValue()));
         return result.toString();
     }
 
     private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, List<Product> unavailableProducts, String customerNote) {
         StringBuilder result = new StringBuilder(reservationConfirmationEmail1);
-        result.append(createProductListToEmail(products));
+        result.append(createProductListToEmail(products, null));
         ZoneId pragueZI = ZoneId.of("Europe/Prague");
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(PATTERN_FORMAT)
                 .withZone(pragueZI);
@@ -334,7 +337,7 @@ public class EmailServiceImpl implements EmailService {
         return result.toString();
     }
 
-    private String createProductListToEmail(List<Product> products) {
+    private String createProductListToEmail(List<Product> products, Double transportPrice) {
         StringBuilder productList = new StringBuilder("<ul>");
 
         products
@@ -347,8 +350,16 @@ public class EmailServiceImpl implements EmailService {
                 productList.append(product.getTitle());
                 productList.append(" - ");
                 productList.append(product.getCustomId());
-                productList.append("</a></li>");
+                productList.append("</a>");
+                productList.append(" - ");
+                productList.append(product.getPrice().longValue());
+                productList.append(" Kč");
+                productList.append("</li>");
             });
+
+        if(transportPrice != null) {
+            productList.append("<li>Doprava - ").append(transportPrice.longValue()).append(" Kč</li>");
+        }
         return productList.append("</ul>").toString();
     }
 

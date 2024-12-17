@@ -124,6 +124,7 @@ public class ReservationServiceImpl implements ReservationService {
                 logger.info("Setting expiration date for 4 more days reservation with id {}");
                 LocalDate newExpirationDate = LocalDate.now().plusDays(4);
                 dao.setEndOfReservation(newExpirationDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+                dao.setTransportPrice(reservation.getTransportPrice());
             }
 
             logger.info("Saving reservation with id {}");
