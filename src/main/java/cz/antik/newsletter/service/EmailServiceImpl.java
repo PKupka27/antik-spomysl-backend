@@ -80,6 +80,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.marie}")
     public String marie;
 
+    @Value("${app.email.accountingEmail}")
+    public String accountingEmail;
+
     @Value("${app.email.sendRegistrationForAdminTo}")
     public String sendRegistrationForAdminTo;
 
@@ -229,7 +232,9 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendPaymentInfoEmail(Reservation reservation) {
-        sendEmail(reservation.getEmail(), createPaymentInfoHtmlContent(reservation), PAYMENT_INFO_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo, sendReservationsFrom, true);
+        sendEmail(reservation.getEmail(),
+                  createPaymentInfoHtmlContent(reservation), PAYMENT_INFO_SUBJECT, suskaEmail + "," + sendRegistrationForAdminTo
+                                                                                   + "," + accountingEmail, sendReservationsFrom, true);
     }
 
     @Override
