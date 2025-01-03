@@ -9,11 +9,11 @@ import cz.antik.newsletter.model.artregional.dao.ARCategoryDAO;
 
 public interface ARCategoryRepository extends MongoRepository<ARCategoryDAO, String> {
 
-    Optional<ARCategoryDAO> findByTitleAndParentCategoryIsNull(String title);
+    Optional<ARCategoryDAO> findByTitleAndParentIdIsNull(String title);
 
     List<ARCategoryDAO> findByTitle(String title);
 
-    Optional<ARCategoryDAO> findByTitleAndParentCategoryNotNull(String title);
+    Optional<ARCategoryDAO> findByTitleAndParentIdNotNull(String title);
 
-    Optional<ARCategoryDAO> findByTitleAndParentCategory(String title, ARCategoryDAO parentCategory);
+    Optional<ARCategoryDAO> findByTitleAndParentId(String title, String parentId);
 }

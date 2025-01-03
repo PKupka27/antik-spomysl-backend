@@ -7,8 +7,6 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.util.ArrayList;
 import java.util.List;
 
-import cz.antik.newsletter.model.Category;
-
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,8 +23,7 @@ public class ARCategoryDAO {
     private String id;
     private String title;
 
-    @DBRef
-    private ARCategoryDAO parentCategory;
+    private String parentId;
 
     @DBRef
     private List<ARCategoryDAO> subcategories = new ArrayList<>();
