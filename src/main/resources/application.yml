@@ -51,6 +51,8 @@ cloud:
 application:
   bucket:
     name: antik-pictures2
+    artregional: artregional-watermarks
+    artregionalOriginal: artregional-origin
 
 logging:
   level:

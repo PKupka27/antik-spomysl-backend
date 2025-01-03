@@ -12,6 +12,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 public class ARImageInfo {
     private Integer id;
     private String url;
+    private String watermarkUrl;
     private Integer productId;
     private Boolean main;
 }

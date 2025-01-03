@@ -42,6 +42,9 @@ public class S3BucketStorageService {
     @Value("${application.bucket.name}")
     private String bucketName;
 
+    @Value("${application.bucket.artregional}")
+    private String artregionalBucketName;
+
     /**
      * Upload file into AWS S3
      *

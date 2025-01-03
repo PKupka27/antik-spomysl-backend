@@ -19,6 +19,7 @@ public interface ARProductRepository extends MongoRepository<ARProductDAO, Strin
 //    Set<ARProductDAO> findByPlacement(ProductPlacement productPlacement);
 
     ARProductDAO findByCustomId(String customId);
+    ARProductDAO findByLegacyId(Long legacyId);
 
     Page<ARProductDAO> findByOrderByPublicatedDesc(Pageable pageable);
     Page<ARProductDAO> findByOrderByPriceDesc(Pageable pageable);

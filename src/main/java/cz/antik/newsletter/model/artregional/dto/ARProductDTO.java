@@ -67,4 +67,6 @@ public class ARProductDTO {
 
     private String adjustment;
 
+    private String shortDescription;
+
 }

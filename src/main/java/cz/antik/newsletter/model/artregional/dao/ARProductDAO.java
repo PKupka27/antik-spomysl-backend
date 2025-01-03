@@ -26,6 +26,8 @@ public class ARProductDAO extends BaseProduct {
 
     private String placement;
 
+    private Long legacyId;
+
     @DBRef
     private List<String> categories = new ArrayList<>();
 
@@ -49,5 +51,7 @@ public class ARProductDAO extends BaseProduct {
     private Long datedYear;
 
     private String adjustment;
+
+    private String shortDescription;
 
 }
