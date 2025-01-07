@@ -2,6 +2,9 @@ package cz.antik.newsletter.service.artregional;
 
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 import cz.antik.newsletter.model.artregional.dao.ARAuthorDAO;
 import cz.antik.newsletter.model.artregional.dto.ARAuthorDTO;
 import cz.antik.newsletter.model.artregional.mappers.ARAuthorMapper;
@@ -23,5 +26,17 @@ public class ARAuthorServiceImpl implements ARAuthorService {
 
     public ARAuthorDAO convertToDAO(ARAuthorDTO arAuthorDTO) {
         return arAuthorMapper.toDAO(arAuthorDTO);
+    }
+
+    @Override
+    public List<ARAuthorDTO> getAllAuthors() {
+        return authorRepository.findAll().stream()
+            .map(arAuthorDAO -> convertToDTO(arAuthorDAO)).collect(Collectors.toList());
+    }
+
+    @Override
+    public ARAuthorDTO createAuthor(ARAuthorDTO authorDTO) {
+        var authorToSave = convertToDAO(authorDTO);
+        return convertToDTO(authorRepository.save(authorToSave));
     }
 }

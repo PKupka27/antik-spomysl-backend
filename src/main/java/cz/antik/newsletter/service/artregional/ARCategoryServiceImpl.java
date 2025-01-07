@@ -57,15 +57,17 @@ public class ARCategoryServiceImpl implements ARCategoryService {
         if(categoryToEdit.isPresent()) {
             ARCategoryDAO cat = categoryToEdit.get();
 
-            ARCategoryDAO mainCat = categoryRepository.findById(cat.getParentId()).get();
-
             cat.setTitle(category.getTitle());
 
-            mainCat.getSubcategories().stream()
-                .filter(c -> c.getId().equals(cat.getId()))
-                .forEach(c -> c.setTitle(category.getTitle()));
+            if(category.getParentId() != null) {
+                ARCategoryDAO mainCat = categoryRepository.findById(cat.getParentId()).get();
 
-            categoryRepository.save(mainCat);
+                mainCat.getSubcategories().stream()
+                    .filter(c -> c.getId().equals(cat.getId()))
+                    .forEach(c -> c.setTitle(category.getTitle()));
+                categoryRepository.save(mainCat);
+            }
+
             return convertToDTO(categoryRepository.save(cat));
         } else {
             throw new ApiException(HttpStatus.NOT_FOUND, String.format("Category with id: %s does not exist", id));

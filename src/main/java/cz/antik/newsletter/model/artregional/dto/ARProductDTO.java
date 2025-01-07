@@ -46,9 +46,9 @@ public class ARProductDTO {
 
     private String placement;
 
-    private List<String> categories = new ArrayList<>();
+    private List<ARCategoryDTO> categories = new ArrayList<>();
 
-    private List<ARCategoryDAO> subcategories = new ArrayList<>();
+    private List<ARCategoryDTO> subcategories = new ArrayList<>();
 
     private ARProductStatus status;
 

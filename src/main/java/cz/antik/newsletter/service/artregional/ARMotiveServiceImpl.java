@@ -1,7 +1,15 @@
 package cz.antik.newsletter.service.artregional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.dao.ARMotiveDAO;
 import cz.antik.newsletter.model.artregional.dto.ARMotiveDTO;
 import cz.antik.newsletter.model.artregional.mappers.ARMotiveMapper;
@@ -13,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ARMotiveServiceImpl implements ARMotiveService {
 
+    Logger logger = LoggerFactory.getLogger(ARMotiveServiceImpl.class);
+
     private final ARMotiveRepository arMotiveRepository;
     private final ARMotiveMapper arMotiveMapper;
 
@@ -22,5 +32,28 @@ public class ARMotiveServiceImpl implements ARMotiveService {
 
     public ARMotiveDAO convertToDAO(ARMotiveDTO arMotiveDTO) {
         return arMotiveMapper.toDAO(arMotiveDTO);
+    }
+
+    @Override
+    public List<ARMotiveDTO> getAllMotives() {
+        return arMotiveRepository.findAll().stream()
+            .map(arMotiveDAO -> convertToDTO(arMotiveDAO)).collect(Collectors.toList());
+    }
+
+    @Override
+    public ARMotiveDTO createMotive(ARMotiveDTO motiveDTO) {
+        var motiveToSave = convertToDAO(motiveDTO);
+        return convertToDTO(arMotiveRepository.save(motiveToSave));
+    }
+
+    @Override
+    public void deleteMotiveById(String id) {
+        Optional<ARMotiveDAO> motiveToDelete = arMotiveRepository.findById(id);
+        if(motiveToDelete.isPresent()) {
+            arMotiveRepository.deleteById(id);
+        } else {
+            logger.info("AR Motive with id: %s does not exist", id);
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("AR Motive with id: %s does not exist", id));
+        }
     }
 }

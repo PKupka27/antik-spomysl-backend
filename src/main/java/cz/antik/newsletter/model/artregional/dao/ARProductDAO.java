@@ -29,7 +29,7 @@ public class ARProductDAO extends BaseProduct {
     private Long legacyId;
 
     @DBRef
-    private List<String> categories = new ArrayList<>();
+    private List<ARCategoryDAO> categories = new ArrayList<>();
 
     @DBRef
     private List<ARCategoryDAO> subcategories = new ArrayList<>();
