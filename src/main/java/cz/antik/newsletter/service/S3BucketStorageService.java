@@ -78,7 +78,6 @@ public class S3BucketStorageService {
         } catch (OutOfMemoryError ioe) {
             logger.error("OutOfMemoryError: " + ioe.getMessage());
             Runtime.getRuntime().gc();
-            this.uploadFile(keyName, file, customId);
         } catch (IOException ioe) {
             logger.error("IOException: " + ioe.getMessage());
         } catch (AmazonServiceException serviceException) {
