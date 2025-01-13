@@ -357,7 +357,11 @@ public class EmailServiceImpl implements EmailService {
                 productList.append(product.getCustomId());
                 productList.append("</a>");
                 productList.append(" - ");
-                productList.append(product.getPrice().longValue());
+                if(product.getDiscountedPrice() != null) {
+                    productList.append(product.getDiscountedPrice().longValue());
+                } else {
+                    productList.append(product.getPrice().longValue());
+                }
                 productList.append(" Kč");
                 productList.append("</li>");
             });
