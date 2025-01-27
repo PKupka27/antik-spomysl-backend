@@ -109,7 +109,9 @@ public class EmailServiceImpl implements EmailService {
                 + question.getProduct().getCustomId() + "\" >"
                 + question.getProduct().getTitle() + " "
                 + question.getProduct().getCustomId() + "</a>";
-        sendEmail(emailToSend, htmlContent, MESSAGE_SUBJECT, suskaEmail, null, false);
+
+        var cc =  question.getProduct().getPlacement() == ProductPlacement.OLD_STORE ? marie : suskaEmail;
+        sendEmail(emailToSend, htmlContent, MESSAGE_SUBJECT, cc, null, false);
     }
 
     @Override

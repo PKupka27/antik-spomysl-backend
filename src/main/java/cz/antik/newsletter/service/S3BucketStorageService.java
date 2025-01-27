@@ -56,9 +56,6 @@ public class S3BucketStorageService {
         logger.info("Max mmemory" + Runtime.getRuntime().maxMemory());
         logger.info("Free memory" + Runtime.getRuntime().freeMemory());
         try {
-            // Rotate image based on EXIF orientation
-
-            // trying to skip compressing
             InputStream rotatedImage = ImageUtil.rotateImage(file);
 
             CompressFileResult compressFileResult = compressImage(rotatedImage);
@@ -72,8 +69,7 @@ public class S3BucketStorageService {
             logger.info("Size of picture: " + metadata.getContentLength());
 
             String fileName = customId + keyName;
-//            PutObjectResult putObjectResult =
-                amazonS3Client.putObject(bucketName, fileName, img, metadata);
+            amazonS3Client.putObject(bucketName, fileName, img, metadata);
             return new FileUploadResponse(fileName);
         } catch (OutOfMemoryError ioe) {
             logger.error("OutOfMemoryError: " + ioe.getMessage());
