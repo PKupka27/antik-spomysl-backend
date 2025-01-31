@@ -21,4 +21,7 @@ public class ARAuthorDAO {
 
     private String description;
 
+    private Integer yearOfBirth;
+    private Integer yearOfDeath;
+
 }

@@ -16,4 +16,7 @@ public class ARAuthorDTO {
     private String surname;
 
     private String description;
+
+    private Integer yearOfBirth;
+    private Integer yearOfDeath;
 }

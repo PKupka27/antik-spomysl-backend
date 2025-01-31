@@ -34,7 +34,7 @@ public class ARMotiveController extends BaseController {
     }
 
     @DeleteMapping("/{id}")
-    public void deleteCategory(@PathVariable String id) {
+    public void deleteMotive(@PathVariable String id) {
         this.arMotiveService.deleteMotiveById(id);
     }
 }
