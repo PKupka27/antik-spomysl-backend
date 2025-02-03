@@ -9,4 +9,9 @@ public interface ARAuthorService {
     List<ARAuthorDTO> getAllAuthors();
 
     ARAuthorDTO createAuthor(ARAuthorDTO authorDTO);
+
+    void deleteAuthorById(String id);
+
+    ARAuthorDTO editAuthor(String id, ARAuthorDTO authorDTO);
+
 }

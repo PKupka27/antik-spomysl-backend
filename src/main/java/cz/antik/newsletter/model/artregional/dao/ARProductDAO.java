@@ -39,6 +39,9 @@ public class ARProductDAO extends BaseProduct {
     @DBRef
     private List<ARMotiveDAO> motives = new ArrayList<>();
 
+    @DBRef
+    private List<ARBackgroundDAO> backgrounds = new ArrayList<>();
+
     private Dimension dimensionWithFrame;
     private Dimension dimensionWithoutFrame;
     // bez pasaparty

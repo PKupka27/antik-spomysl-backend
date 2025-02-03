@@ -4,6 +4,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,5 +37,10 @@ public class ARMotiveController extends BaseController {
     @DeleteMapping("/{id}")
     public void deleteMotive(@PathVariable String id) {
         this.arMotiveService.deleteMotiveById(id);
+    }
+
+    @PutMapping("/{id}")
+    public ARMotiveDTO editMotive(@PathVariable String id, @RequestBody ARMotiveDTO motiveDTO) {
+        return this.arMotiveService.editMotive(id, motiveDTO);
     }
 }

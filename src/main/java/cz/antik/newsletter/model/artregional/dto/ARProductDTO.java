@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cz.antik.newsletter.model.artregional.ARProductStatus;
+import cz.antik.newsletter.model.artregional.dao.ARBackgroundDAO;
 import cz.antik.newsletter.model.artregional.dao.ARCategoryDAO;
 import cz.antik.newsletter.model.artregional.dao.ARMotiveDAO;
 import cz.antik.newsletter.model.common.Dimension;
@@ -53,6 +54,8 @@ public class ARProductDTO {
     private ARProductStatus status;
 
     private List<ARMotiveDAO> motives = new ArrayList<>();
+
+    private List<ARBackgroundDAO> backgrounds = new ArrayList<>();
 
     private Dimension dimensionWithFrame;
     private Dimension dimensionWithoutFrame;

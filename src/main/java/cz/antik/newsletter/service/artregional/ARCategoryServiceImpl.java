@@ -75,10 +75,15 @@ public class ARCategoryServiceImpl implements ARCategoryService {
 
     @Override
     public void deleteById(String id) {
-        if (!categoryRepository.existsById(id)) {
+        var categoryToDelete = categoryRepository.findById(id);
+        if (categoryToDelete.isPresent()) {
+            var parentCategory = categoryRepository.findById(categoryToDelete.get().getParentId()).get();
+            parentCategory.getSubcategories().remove(categoryToDelete.get());
+            categoryRepository.save(parentCategory);
+            categoryRepository.deleteById(id);
+        } else {
             throw new IllegalArgumentException("Category not found with ID: " + id);
         }
-        categoryRepository.deleteById(id);
     }
 
     public ARCategoryDTO convertToDTO(ARCategoryDAO arCategoryDAO) {

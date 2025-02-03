@@ -11,4 +11,6 @@ public interface ARMotiveService {
     ARMotiveDTO createMotive(ARMotiveDTO motiveDTO);
 
     void deleteMotiveById(String id);
+
+    ARMotiveDTO editMotive(String id, ARMotiveDTO motiveDTO);
 }

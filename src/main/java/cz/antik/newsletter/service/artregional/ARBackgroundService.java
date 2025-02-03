@@ -11,4 +11,6 @@ public interface ARBackgroundService {
     ARBackgroundDTO createBackground(ARBackgroundDTO motiveDTO);
 
     void deleteBackgroundById(String id);
+
+    ARBackgroundDTO editBackground(String id, ARBackgroundDTO backgroundDTO);
 }

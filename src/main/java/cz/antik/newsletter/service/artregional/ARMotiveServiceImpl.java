@@ -56,4 +56,18 @@ public class ARMotiveServiceImpl implements ARMotiveService {
             throw new ApiException(HttpStatus.NOT_FOUND, String.format("AR Motive with id: %s does not exist", id));
         }
     }
+
+    @Override
+    public ARMotiveDTO editMotive(String id, ARMotiveDTO motiveDTO) {
+        Optional<ARMotiveDAO> motiveToEdit = arMotiveRepository.findById(id);
+        if(motiveToEdit.isPresent()) {
+            motiveToEdit.get().setTitle(motiveDTO.getTitle());
+            return convertToDTO(arMotiveRepository.save(motiveToEdit.get()));
+        } else {
+            logger.info("AR Motive with id: %s does not exist", id);
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("AR Motive with id: %s does not exist", id));
+        }
+    }
+
+
 }

@@ -56,4 +56,16 @@ public class ARBackgroundServiceImpl implements ARBackgroundService {
             throw new ApiException(HttpStatus.NOT_FOUND, String.format("AR Background with id: %s does not exist", id));
         }
     }
+
+    @Override
+    public ARBackgroundDTO editBackground(String id, ARBackgroundDTO backgroundDTO) {
+        Optional<ARBackgroundDAO> backgroundToEdit = arBackgroundRepository.findById(id);
+        if (backgroundToEdit.isPresent()) {
+            backgroundToEdit.get().setTitle(backgroundDTO.getTitle());
+            return convertToDTO(arBackgroundRepository.save(backgroundToEdit.get()));
+        } else {
+            logger.info("AR Background with id: %s does not exist", id);
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("AR Background with id: %s does not exist", id));
+        }
+    }
 }
