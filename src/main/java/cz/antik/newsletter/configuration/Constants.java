@@ -314,7 +314,7 @@ public class Constants {
         """;
 
     public static String productNotAvailableEMail3 = """
-        byla zrušena. Důvodem je, že Vaše vybrané zboží se již prodalo a bohužel se zapomněla smazat z webových stránek.</p>
+        byla zrušena. Důvodem je, že Vaše vybrané zboží se již prodalo, nebo bylo rezervováno jiným zákazníkem</p>
         <p>Věříme, že v naší nabídce najdete mnoho dalších produktů, které by se Vám mohly líbit. Neváhejte se podívat na naše webové stránky nebo navštívit jednu z našich prodejen.</p>
         <p>Novinky můžete sledovat také na našich sociálních sítích:</p>
         <ul>
