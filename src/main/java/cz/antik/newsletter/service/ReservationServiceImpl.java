@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -89,7 +90,7 @@ public class ReservationServiceImpl implements ReservationService {
                 logger.info("Confirming reservation with id {}");
                 dao.setNote(reservation.getNote());
                 dao.setCustomerNote(reservation.getCustomerNote());
-                dao.setEndOfReservation(reservation.getEndOfReservation());
+                dao.setEndOfReservation(reservation.getEndOfReservation().plus(10, ChronoUnit.HOURS));
                 dao.getProducts().removeAll(reservation.getUnavailableProducts());
             }
 
@@ -115,7 +116,7 @@ public class ReservationServiceImpl implements ReservationService {
             dao.setStatus(getReservationStatusByReservationStatus(action));
 
             if(action == ReservationAction.WAIT_FOR_PAYMENT) {
-                logger.info("Setting expiration date for 4 more days reservation with id {}");
+                logger.info("Setting expiration date for 4 more days reservation with id {}", dao.getId());
                 LocalDate newExpirationDate = LocalDate.now().plusDays(4);
                 dao.setEndOfReservation(newExpirationDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
                 dao.setTransportPrice(reservation.getTransportPrice());
@@ -164,7 +165,7 @@ public class ReservationServiceImpl implements ReservationService {
         Instant endOfTomorrow = tomorrow.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
 
         var expiringReservations = reservationRepository.findReservationsExpiringTomorow(startOfTomorrow, endOfTomorrow);
-        logger.info("Found expiring reservations:", expiringReservations.size());
+        logger.info("Found expiring reservations: {}", expiringReservations.size());
 
         expiringReservations.forEach(reservationDAO -> {
             emailService.sendReservationExpirationReminderEmail(reservationDAO.getEmail(), reservationDAO.getProducts());
