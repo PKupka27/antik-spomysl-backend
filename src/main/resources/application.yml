@@ -53,7 +53,10 @@ application:
     name: antik-pictures2
     artregional: artregional-watermarks
     artregionalOriginal: artregional-origin
-
+aws:
+  s3:
+    bucket-name: artregionalnew
+    region: eu-north-1
 logging:
   level:
     root: INFO
