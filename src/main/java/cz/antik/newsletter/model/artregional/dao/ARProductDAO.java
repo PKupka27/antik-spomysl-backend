@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cz.antik.newsletter.model.artregional.ARProductStatus;
+import cz.antik.newsletter.model.artregional.ARSignature;
 import cz.antik.newsletter.model.common.BaseProduct;
 import cz.antik.newsletter.model.common.Dimension;
 
@@ -36,11 +37,13 @@ public class ARProductDAO extends BaseProduct {
 
     private ARProductStatus status;
 
+    private ARSignature signature;
+
     @DBRef
     private List<ARMotiveDAO> motives = new ArrayList<>();
 
     @DBRef
-    private List<ARBackgroundDAO> backgrounds = new ArrayList<>();
+    private ARBackgroundDAO background;
 
     private Dimension dimensionWithFrame;
     private Dimension dimensionWithoutFrame;

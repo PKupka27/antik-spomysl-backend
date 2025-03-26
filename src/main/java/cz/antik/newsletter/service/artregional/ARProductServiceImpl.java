@@ -73,7 +73,7 @@ public class ARProductServiceImpl implements ARProductService {
 
     @Override
     public ARProductDTO saveProduct(ARProductDTO product) {
-        return null;
+        return convertToDTO(arProductRepository.save(convertToDAO(product)));
     }
 
 //    private Page<ARProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin) {
