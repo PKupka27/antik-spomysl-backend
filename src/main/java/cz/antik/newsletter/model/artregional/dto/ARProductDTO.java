@@ -59,6 +59,7 @@ public class ARProductDTO {
     private List<ARMotiveDTO> motives = new ArrayList<>();
 
     private ARBackgroundDTO background;
+    private ARAuthorDTO author;
 
     private Dimension dimensionWithFrame;
     private Dimension dimensionWithoutFrame;

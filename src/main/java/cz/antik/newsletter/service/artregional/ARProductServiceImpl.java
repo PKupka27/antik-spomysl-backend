@@ -13,13 +13,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import cz.antik.newsletter.model.ProductStatus;
+
+import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
 import cz.antik.newsletter.model.artregional.dto.ARProductDTO;
 import cz.antik.newsletter.model.artregional.mappers.ARProductMapper;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 
 import lombok.RequiredArgsConstructor;
+
+import static cz.antik.newsletter.service.ProductServiceImpl.diacriticSensitiveRegex;
 
 @RequiredArgsConstructor
 @Service
@@ -41,7 +44,7 @@ public class ARProductServiceImpl implements ARProductService {
 
     @Override
     public ARProductDTO findById(String id) {
-        return null;
+        return convertToDTO(arProductRepository.findById(id).get());
     }
 
     @Override
@@ -55,7 +58,7 @@ public class ARProductServiceImpl implements ARProductService {
                 pageTuts = fromAdmin ? arProductRepository.findByOrderByPriceDesc(paging)
                                      : arProductRepository.findByStatusNotInOrderByPublicatedDesc(Collections.emptyList(), paging);
             } else {
-//                pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
+                pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
             }
             products = pageTuts.getContent().stream().map(productDAO -> convertToDTO(productDAO)).collect(Collectors.toList());
 
@@ -76,13 +79,27 @@ public class ARProductServiceImpl implements ARProductService {
         return convertToDTO(arProductRepository.save(convertToDAO(product)));
     }
 
-//    private Page<ARProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin) {
-//        switch (searchType) {
-//            case "fulltext":
-//                return fromAdmin ? arProductRepository.findByNameOrId(diacriticSensitiveRegex(searchedValue), searchedValue, paging)
-//                                 : arProductRepository.findByNameOrIdAndStatusNotAndPlacementNot(diacriticSensitiveRegex(searchedValue),
-//                                                                                               searchedValue, ProductStatus.DRAFT,
-//                                                                                               ProductPlacement.RENTAL, paging);
+    @Override
+    public ARProductDTO updateProduct(String id, ARProductDTO product) {
+        var prod = arProductRepository.findById(id);
+
+        if (prod.isPresent()) {
+            return convertToDTO(arProductRepository.save(convertToDAO(product)));
+        } else {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+
+    }
+
+    @Override
+    public void deleteProducts(List<ARProductDTO> products) {
+        this.arProductRepository.deleteAll(products.stream().map(this::convertToDAO).collect(Collectors.toList()));
+    }
+
+    private Page<ARProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin) {
+        switch (searchType) {
+            case "fulltext":
+                return arProductRepository.findByNameOrId(diacriticSensitiveRegex(searchedValue), searchedValue, paging);
 //            case "category":
 //                return fromAdmin ? arProductRepository.findByCategory(searchedValue, paging)
 //                                 : arProductRepository.findByCategoryAndStatusNotAndPlacementNotOrderByPublicatedDesc(searchedValue, ProductStatus.DRAFT,
@@ -99,12 +116,10 @@ public class ARProductServiceImpl implements ARProductService {
 //                                                                                                        paging);
 //            case "person":
 //                return arProductRepository.findByUsernameCreationOrUsernameUpdateOrderByPublicatedDesc(searchedValue, searchedValue, paging);
-//            default:
-//                return fromAdmin ? arProductRepository.findByOrderByPublicatedDesc(paging)
-//                                 : arProductRepository.findByStatusNotInAndPlacementNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT),
-//                                                                                                             List.of(ProductPlacement.RENTAL), paging);
-//        }
-//    }
+            default:
+                return arProductRepository.findByOrderByPublicatedDesc(paging);
+        }
+    }
 
 
     public ARProductDTO convertToDTO(ARProductDAO arProductDAO) {

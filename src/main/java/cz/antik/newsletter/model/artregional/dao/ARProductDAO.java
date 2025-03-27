@@ -45,6 +45,9 @@ public class ARProductDAO extends BaseProduct {
     @DBRef
     private ARBackgroundDAO background;
 
+    @DBRef
+    private ARAuthorDAO author;
+
     private Dimension dimensionWithFrame;
     private Dimension dimensionWithoutFrame;
     // bez pasaparty

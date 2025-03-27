@@ -18,4 +18,8 @@ public interface ARProductService {
     ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin);
 
     ARProductDTO saveProduct(ARProductDTO product);
+
+    ARProductDTO updateProduct(String id, ARProductDTO product);
+
+    void deleteProducts(List<ARProductDTO> products);
 }
