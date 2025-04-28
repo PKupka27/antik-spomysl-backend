@@ -53,7 +53,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public Reservation changeReservationStatus(Reservation reservation, ReservationAction action, boolean sendConfirmationEmail) {
-        logger.info("Changin reservation status for reservation with id {}", reservation.getId());
+        logger.info("Changing reservation status for reservation with id {}", reservation.getId());
 
         Optional<ReservationDAO> reservationDAO = reservationRepository.findById(reservation.getId());
         ReservationStatus lastStatus = reservationDAO.get().getStatus();
@@ -62,21 +62,24 @@ public class ReservationServiceImpl implements ReservationService {
             ReservationDAO dao = reservationDAO.get();
 
             if(action == ReservationAction.EDIT) {
-                logger.info("Changing note and ed of reservation date for reservation with id {}");
+                logger.info("Changing note and ed of reservation date for reservation with id {}", reservation.getId());
                 dao.setEndOfReservation(reservation.getEndOfReservation());
                 dao.setNote(reservation.getNote());
                 dao.setCustomerNote(reservation.getCustomerNote());
                 if(reservation.getUnavailableProducts() != null && !reservation.getUnavailableProducts().isEmpty()) {
                     dao.getProducts().removeAll(reservation.getUnavailableProducts());
-                    productService.saveProducts(reservation.getUnavailableProducts().stream()
-                                                    .map(product -> {
-                        product.setStatus(ProductStatus.FOR_SALE);
-                        return product;
-                    }).collect(Collectors.toList()));
+                    if(dao.getStatus() != ReservationStatus.PAID) {
+                        productService.saveProducts(reservation.getUnavailableProducts().stream()
+                                                        .map(product -> {
+                                                            product.setStatus(ProductStatus.FOR_SALE);
+                                                            return product;
+                                                        }).collect(Collectors.toList()));
+                    }
+
                 }
                 var resultRes = convertEntityToDTO(reservationRepository.save(dao));
 
-                if(sendConfirmationEmail) {
+                if(sendConfirmationEmail && dao.getStatus() != ReservationStatus.PAID) {
                     emailService.sendReservationConfirmationEmail(resultRes);
                 }
                 return resultRes;
@@ -112,7 +115,7 @@ public class ReservationServiceImpl implements ReservationService {
                 dao.setProducts(updateProducts);
             }
 
-            logger.info("Changin status of reservation with id {}");
+            logger.info("Changing status of reservation with id {}", reservation.getId());
             dao.setStatus(getReservationStatusByReservationStatus(action));
 
             if(action == ReservationAction.WAIT_FOR_PAYMENT) {
@@ -150,7 +153,7 @@ public class ReservationServiceImpl implements ReservationService {
                     emailService.sendReservationConfirmationEmail(resultRes);
                 }
             }
-            logger.info("Changin reservation status for reservation with id {} completed", reservation.getId());
+            logger.info("Changing reservation status for reservation with id {} completed", reservation.getId());
             return resultRes;
         } else {
             logger.info("Reservation with id {} does not exist", reservation.getId());
@@ -217,11 +220,17 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public Reservation addProducts(String id, List<Product> products) {
         ReservationDAO reservation = reservationRepository.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
+
         reservation.getProducts().addAll(products);
 
         if(reservation.getStatus() == ReservationStatus.CONFIRMED) {
             productService.saveProducts(products.stream().map(product -> {
                 product.setStatus(ProductStatus.BOOKED);
+                return product;
+            }).collect(Collectors.toList()));
+        } else if(reservation.getStatus() == ReservationStatus.PAID) {
+            productService.saveProducts(products.stream().map(product -> {
+                product.setStatus(ProductStatus.SOLD);
                 return product;
             }).collect(Collectors.toList()));
         }

@@ -47,4 +47,6 @@ public interface ProductService {
     void convertSoldProducts();
 
     List<Product> discountProducts(DiscountProductsRequest request);
+
+    void capitalizeAllProductTitles();
 }

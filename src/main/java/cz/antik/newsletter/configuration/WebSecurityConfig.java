@@ -22,6 +22,7 @@ import cz.antik.newsletter.service.UserDetailsServiceImpl;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class WebSecurityConfig {
+
     @Autowired
     UserDetailsServiceImpl userDetailsService;
 
@@ -68,6 +69,9 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.PUT, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.DELETE, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.PATCH, "/products/**").hasRole("ADMIN")
+                                           .requestMatchers( "/artregional/**").hasRole("ARTREGIONAL")
+                                           .requestMatchers( "/reservations/**").hasRole("ADMIN")
+                                           .requestMatchers( "/sold-products/**").hasRole("ADMIN")
                                            .requestMatchers("/upload/**").hasRole("ADMIN")
                                            .anyRequest().permitAll()
             );

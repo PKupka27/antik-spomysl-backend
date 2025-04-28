@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -271,6 +272,35 @@ public class ProductServiceImpl implements ProductService {
         }).collect(Collectors.toList());
 
         return productRepository.saveAll(discountedProducts).stream().map(this::convertEntityToDTO).collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void capitalizeAllProductTitles() {
+        List<ProductDAO> allProducts = productRepository.findAll();
+        List<ProductDAO> updatedProducts = new ArrayList<>();
+
+        for (ProductDAO product : allProducts) {
+            String originalTitle = product.getTitle();
+            if (originalTitle != null && !originalTitle.isBlank()) {
+                String capitalized = capitalizeFirstLetter(originalTitle);
+                if (!capitalized.equals(originalTitle)) {
+                    product.setTitle(capitalized);
+                    updatedProducts.add(product);
+                }
+            }
+        }
+
+        if (!updatedProducts.isEmpty()) {
+            productRepository.saveAll(updatedProducts);
+            System.out.println("Updated " + updatedProducts.size() + " product titles.");
+        } else {
+            System.out.println("No product titles needed updates.");
+        }
+    }
+
+    private String capitalizeFirstLetter(String input) {
+        if (input == null || input.isBlank()) return input;
+        return input.substring(0, 1).toUpperCase() + input.substring(1);
     }
 
 
