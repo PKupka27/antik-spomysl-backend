@@ -174,8 +174,7 @@ public class Constants {
             """;
 
     public static String TOP_EMAIL = """
-            <!
-        DOCTYPE html>
+            <!DOCTYPE html>
             <html lang="cs">
             <head>
               <meta charset="UTF-8">
@@ -183,10 +182,8 @@ public class Constants {
         <title> Potvrzení rezervace</title>
             </head>
             <body>
-                    
             <p>
-        <strong> Vážený pane/
-        Vážená paní,</strong></p>
+        <strong> Vážený pane/Vážená paní,</strong></p>
             """;
 
     public static String BOTTOM_EMAIL = """

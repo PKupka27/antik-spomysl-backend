@@ -37,10 +37,17 @@ public class ARProductDAO extends BaseProduct {
 
     private ARProductStatus status;
 
+    private List<ARProductStatus> statuses = new ArrayList<>();
+
     private ARSignature signature;
+
+    private List<ARSignature> signatures = new ArrayList<>();
 
     @DBRef
     private List<ARMotiveDAO> motives = new ArrayList<>();
+
+    @DBRef
+    private List<ARTechniqueDAO> techniques = new ArrayList<>();
 
     @DBRef
     private ARBackgroundDAO background;

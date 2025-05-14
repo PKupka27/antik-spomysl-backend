@@ -6,9 +6,6 @@ import java.util.List;
 
 import cz.antik.newsletter.model.artregional.ARProductStatus;
 import cz.antik.newsletter.model.artregional.ARSignature;
-import cz.antik.newsletter.model.artregional.dao.ARBackgroundDAO;
-import cz.antik.newsletter.model.artregional.dao.ARCategoryDAO;
-import cz.antik.newsletter.model.artregional.dao.ARMotiveDAO;
 import cz.antik.newsletter.model.common.Dimension;
 
 import lombok.AllArgsConstructor;
@@ -53,10 +50,14 @@ public class ARProductDTO {
     private List<ARCategoryDTO> subcategories = new ArrayList<>();
 
     private ARProductStatus status;
+    private List<ARProductStatus> statuses;
 
     private ARSignature signature;
+    private List<ARSignature> signatures = new ArrayList<>();
 
     private List<ARMotiveDTO> motives = new ArrayList<>();
+
+    private List<ARTechniqueDTO> techniques = new ArrayList<>();
 
     private ARBackgroundDTO background;
     private ARAuthorDTO author;
