@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.ProductListDTO;
 import cz.antik.newsletter.service.ProductListService;
@@ -18,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/product-lists")
 @RequiredArgsConstructor
-public class ProductListController {
+public class ProductListController extends BaseController {
 
     private final ProductListService productListService;
 
