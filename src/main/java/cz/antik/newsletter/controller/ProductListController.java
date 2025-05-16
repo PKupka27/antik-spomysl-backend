@@ -28,11 +28,11 @@ public class ProductListController extends BaseController {
 
     @PostMapping
     public ProductListDTO saveProductList(@RequestBody ProductListDTO productListDTO) {
-        if(scannerPasswordService.findNewestScannerPassword().getPassword().equals(productListDTO.getPassword())) {
+//        if(scannerPasswordService.findNewestScannerPassword().getPassword().equals(productListDTO.getPassword())) {
             return productListService.save(productListDTO);
-        } else {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Password is not correct");
-        }
+//        } else {
+//            throw new ApiException(HttpStatus.UNAUTHORIZED, "Password is not correct");
+//        }
     }
 
     @GetMapping
