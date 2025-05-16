@@ -70,7 +70,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.PUT, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.DELETE, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.PATCH, "/products/**").hasRole("ADMIN")
-                                           .requestMatchers(HttpMethod.GET, "/product-list/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.GET, "/product-lists/**").hasRole("ADMIN")
                                            .requestMatchers( "/artregional/**").hasRole("ARTREGIONAL")
                                            .requestMatchers( "/reservations/**").hasRole("ADMIN")
                                            .requestMatchers( "/sold-products/**").hasRole("ADMIN")

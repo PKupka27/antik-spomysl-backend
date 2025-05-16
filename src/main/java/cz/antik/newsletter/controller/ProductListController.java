@@ -16,7 +16,7 @@ import cz.antik.newsletter.service.ScannerPasswordService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/product-list")
+@RequestMapping("/product-lists")
 @RequiredArgsConstructor
 public class ProductListController {
 
