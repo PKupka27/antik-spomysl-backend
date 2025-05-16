@@ -2,8 +2,6 @@ package cz.antik.newsletter.controller;
 
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.ObjectMetadata;
-
-import cz.antik.newsletter.model.FileUploadResponse;
 import cz.antik.newsletter.model.ProductDAO;
 
 import org.modelmapper.ModelMapper;
@@ -14,22 +12,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.SoldProduct;
-import cz.antik.newsletter.model.artregional.dao.ARBackgroundDAO;
-import cz.antik.newsletter.model.artregional.dao.ARCategoryDAO;
-import cz.antik.newsletter.model.artregional.dao.ARMotiveDAO;
-import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
 import cz.antik.newsletter.model.artregional.legacy.Employee;
-import cz.antik.newsletter.model.artregional.legacy.Employees;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
