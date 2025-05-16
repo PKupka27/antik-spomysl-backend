@@ -1,24 +1,50 @@
 package cz.antik.newsletter.controller;
 
 import com.amazonaws.services.s3.AmazonS3;
+import com.amazonaws.services.s3.model.ObjectMetadata;
 
+import cz.antik.newsletter.model.FileUploadResponse;
 import cz.antik.newsletter.model.ProductDAO;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.SoldProduct;
+import cz.antik.newsletter.model.artregional.dao.ARBackgroundDAO;
+import cz.antik.newsletter.model.artregional.dao.ARCategoryDAO;
+import cz.antik.newsletter.model.artregional.dao.ARMotiveDAO;
+import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
+import cz.antik.newsletter.model.artregional.legacy.Employee;
+import cz.antik.newsletter.model.artregional.legacy.Employees;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
 import cz.antik.newsletter.repository.SoldProductRepository;
+import cz.antik.newsletter.repository.artregional.ARBackgroundRepository;
+import cz.antik.newsletter.repository.artregional.ARCategoryRepository;
+import cz.antik.newsletter.repository.artregional.ARMotiveRepository;
+import cz.antik.newsletter.repository.artregional.ARProductRepository;
+import cz.antik.newsletter.repository.artregional.legacy.ARImageInfoRepository;
 import cz.antik.newsletter.service.ImportService;
 import cz.antik.newsletter.service.ProductService;
 import cz.antik.newsletter.service.S3BucketStorageService;
 import cz.antik.newsletter.service.SampleDataService;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
 
 @RestController
 @RequestMapping("/sample")
@@ -49,13 +75,104 @@ public class SampleDataController {
     SoldProductRepository soldProductRepository;
 
     @Autowired
+    ARImageInfoRepository arImageInfoRepository;
+
+    @Autowired
+    ARProductRepository arProductRepository;
+    @Autowired
+    ARMotiveRepository arMotiveRepository;
+    @Autowired
+    ARBackgroundRepository arBackgroundRepository;
+
+    @Autowired
+    ARCategoryRepository arCategoryRepository;
+
+    @Autowired
     private AmazonS3 amazonS3Client;
 
     @Autowired
     private ModelMapper modelMapper;
 
-    @Value("${application.bucket.name}")
+    @Value("${application.bucket.artregionalOriginal}")
     private String bucketName;
+
+    @GetMapping("/testt")
+    public void test() {
+//        var list = arProductRepository.findAll().stream().map(arProductDAO -> {
+//            arProductDAO.getMotives().clear();
+//            return arProductDAO;
+//        }).collect(Collectors.toList());
+//        String s = "";
+//        arProductRepository.saveAll(list);
+    }
+
+    @GetMapping("/convert")
+    public void show() {
+//        uploadImageFromUrl();
+
+        arImageInfoRepository.findAll().stream().forEach(arImageInfo -> {
+            var prod = arProductRepository.findByLegacyId(arImageInfo.getProductId().longValue());
+            String img = uploadImageFromUrl(arImageInfo.getUrl(), (prod.getCustomId() + arImageInfo.getUrl()).replace("/", ""));
+//            if(arImageInfo.getMain()) {
+//                prod.setProductImageUrl(img);
+//            } else {
+//                if(prod.getOtherImagesUrl() != null) {
+//                    prod.getOtherImagesUrl().add(img);
+//                } else {
+//                    prod.setOtherImagesUrl(List.of(img));
+//                }
+//            }
+//            arProductRepository.save(prod);
+
+        });
+
+//        var prodImg = arImageInfoRepository.findAll().get(0);
+//        var prod = arProductRepository.findByLegacyId(prodImg.getProductId().longValue());
+//        String img = uploadImageFromUrl(prodImg.getWatermarkUrl(), (prod.getCustomId() + prodImg.getUrl()).replace("/", ""));
+//        prod.setProductImageUrl(img);
+//        System.out.println(prod.getCustomId());
+//        arProductRepository.save(prod);
+    }
+
+
+    private String convertURL(String inputURL) {
+        // Regular expression to match the number before ".jpg"
+        String regex = ".*/p/(\\d+/)*?(\\d+)\\.jpg";
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
+        java.util.regex.Matcher matcher = pattern.matcher(inputURL);
+
+        if (matcher.find()) {
+            // Extract the last number before ".jpg"
+            String number = matcher.group(2);
+
+            // Construct the new URL
+            return "https://www.artregional.com/" + number + "-large_default/l.jpg";
+        }
+
+        // Return the original URL if no match
+        return inputURL;
+    }
+
+    @PostMapping
+    public Object importData(@RequestBody List<Employee> employees) {
+//        var list = new ArrayList<ARProductDAO>();
+//        employees.forEach(s -> {
+//            var product = arProductRepository.findByLegacyId(s.getId_product());
+//            if(product != null) {
+//                var cat = arMotiveRepository.findByTitle(s.getValue());
+//                if(cat.isPresent()) {
+//                    product.getMotives().add(cat.get());
+//                } else {
+//                    var sertet = "";
+//                }
+//                arProductRepository.save(product);
+//            } else {
+//                String ser = "";
+//            }
+//        });
+//        return employees;
+        return null;
+    }
 
 //    @GetMapping
 //    public Object importData() {
@@ -151,5 +268,40 @@ public class SampleDataController {
 //        return Collections.emptyList();
 //    }
 
+
+    public String uploadImageFromUrl(String imageUrl, String keyName) {
+        try {
+            // Step 1: Download the image from the URL
+            URL url = new URL(imageUrl);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.connect();
+
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Failed to download image. HTTP Code: " + connection.getResponseCode());
+            }
+
+            try (InputStream inputStream = connection.getInputStream()) {
+                // Step 2: Create ObjectMetadata
+                ObjectMetadata metadata = new ObjectMetadata();
+                metadata.setContentType("image/jpeg");
+                metadata.setCacheControl("max-age=1864000");
+
+                // Optionally set content length if known
+                int contentLength = connection.getContentLength();
+                if (contentLength > 0) {
+                    metadata.setContentLength(contentLength);
+                }
+
+                // Step 3: Upload to S3
+                amazonS3Client.putObject(bucketName, keyName, inputStream, metadata);
+
+                System.out.println("Image uploaded successfully to S3 with key: " + keyName);
+                return "https://artregional-original.s3.eu-north-1.amazonaws.com/" + keyName;
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Error downloading or uploading image: " + e.getMessage(), e);
+        }
+    }
 
 }

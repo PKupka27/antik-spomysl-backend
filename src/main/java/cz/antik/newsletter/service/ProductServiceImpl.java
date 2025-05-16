@@ -25,9 +25,12 @@ import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.DiscountProductsRequest;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
+import cz.antik.newsletter.model.ProductListDAO;
+import cz.antik.newsletter.model.ProductListDTO;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.ProductStatus;
 import cz.antik.newsletter.model.SoldProduct;
+import cz.antik.newsletter.model.mappers.ProductMapper;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
@@ -54,6 +57,8 @@ public class ProductServiceImpl implements ProductService {
     private final S3BucketStorageService s3BucketStorageService;
 
     private final SoldProductRepository soldProductRepository;
+
+    private final ProductMapper productMapper;
 
     @Override
     public List<Product> addNewProducts(List<Product> products) {
@@ -303,25 +308,19 @@ public class ProductServiceImpl implements ProductService {
         return input.substring(0, 1).toUpperCase() + input.substring(1);
     }
 
-
-    private Product convertEntityToDTO(ProductDAO productDAO) {
-        Product dto = modelMapper.map(productDAO, Product.class);
-        if (dto.getPrice() != null) {
-            dto.setPriceEur(dto.getStatus() == ProductStatus.DISCOUNTED || Objects.nonNull(dto.getDiscountedPrice()) ?  dto.getDiscountedPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue()
-                                                                    : dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
-        }
-        return dto;
-    }
-
-    private ProductDAO convertDTOtoEntity(Product product) {
-        ProductDAO dao = modelMapper.map(product, ProductDAO.class);
-        return dao;
-    }
-
     private SoldProduct convertProductToSoldProduct(ProductDAO product) {
         SoldProduct dao = modelMapper.map(product, SoldProduct.class);
         return dao;
     }
+
+    public Product convertEntityToDTO(ProductDAO productDAO) {
+        return productMapper.toDTO(productDAO);
+    }
+
+    public ProductDAO convertDTOtoEntity(Product product) {
+        return productMapper.toDAO(product);
+    }
+
 
 
 }

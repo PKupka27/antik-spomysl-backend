@@ -1,0 +1,40 @@
+package cz.antik.newsletter.controller;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.ProductListDTO;
+import cz.antik.newsletter.service.ProductListService;
+import cz.antik.newsletter.service.ScannerPasswordService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/product-list")
+@RequiredArgsConstructor
+public class ProductListController {
+
+    private final ProductListService productListService;
+
+    private final ScannerPasswordService scannerPasswordService;
+
+    @PostMapping
+    public ProductListDTO saveProductList(ProductListDTO productListDTO) {
+        if(scannerPasswordService.findNewestScannerPassword().equals(productListDTO.getPassword())) {
+            return productListService.save(productListDTO);
+        } else {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Password is not correct");
+        }
+    }
+
+    @GetMapping
+    public List<ProductListDTO> getAllProductList() {
+        return productListService.getAllProductLists();
+    }
+}
