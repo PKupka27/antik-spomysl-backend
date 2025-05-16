@@ -71,6 +71,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.DELETE, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.PATCH, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.GET, "/product-lists/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.POST, "/product-lists/**").permitAll()
                                            .requestMatchers( "/artregional/**").hasRole("ARTREGIONAL")
                                            .requestMatchers( "/reservations/**").hasRole("ADMIN")
                                            .requestMatchers( "/sold-products/**").hasRole("ADMIN")

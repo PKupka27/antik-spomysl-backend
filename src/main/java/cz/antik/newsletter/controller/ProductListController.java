@@ -3,6 +3,7 @@ package cz.antik.newsletter.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,8 +27,8 @@ public class ProductListController extends BaseController {
     private final ScannerPasswordService scannerPasswordService;
 
     @PostMapping
-    public ProductListDTO saveProductList(ProductListDTO productListDTO) {
-        if(scannerPasswordService.findNewestScannerPassword().equals(productListDTO.getPassword())) {
+    public ProductListDTO saveProductList(@RequestBody ProductListDTO productListDTO) {
+        if(scannerPasswordService.findNewestScannerPassword().getPassword().equals(productListDTO.getPassword())) {
             return productListService.save(productListDTO);
         } else {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Password is not correct");
