@@ -10,5 +10,5 @@ public interface ProductListService {
 
     List<ProductListDTO> getAllProductLists();
 
-    void generateGoogleDocument(String id);
+    ProductListDTO generateGoogleDocument(String id);
 }

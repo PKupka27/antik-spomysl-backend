@@ -24,4 +24,6 @@ public class ProductListDAO {
 
     @DBRef
     private List<ProductDAO> products = new ArrayList<>();
+
+    private String generatedDocUrl;
 }

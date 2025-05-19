@@ -53,12 +53,20 @@ public class ProductListServiceImpl implements ProductListService {
     }
 
     @Override
-    public void generateGoogleDocument(String id) {
-        var result = convertToDTO(productListRepository.findById(id).get());
-        try {
-            googleDocsService.createProductCatalog(result.getProducts());
-        } catch (Exception e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, String.format("Error"));
+    public ProductListDTO generateGoogleDocument(String id) {
+        var foundProductList = productListRepository.findById(id);
+        if (foundProductList.isPresent()) {
+            String docUrl;
+            var dao = foundProductList.get();
+            try {
+                docUrl = googleDocsService.createProductCatalog(convertToDTO(dao).getProducts());
+            } catch (Exception e) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, String.format("Error while creating product catalog %s", e.getMessage()));
+            }
+            dao.setGeneratedDocUrl(docUrl);
+            return convertToDTO(productListRepository.save(dao));
+        } else {
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("Product list with id %s not found", id));
         }
     }
 }

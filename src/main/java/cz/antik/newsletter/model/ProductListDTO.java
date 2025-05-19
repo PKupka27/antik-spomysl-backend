@@ -22,4 +22,6 @@ public class ProductListDTO {
     private List<Product> products = new ArrayList<>();
 
     private String password;
+
+    private String generatedDocUrl;
 }

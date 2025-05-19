@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 import cz.antik.newsletter.model.Product;
@@ -27,7 +26,7 @@ public class GoogleDocsService {
 
     private static final String APPLICATION_NAME = "Product Catalog Generator";
     private static final String CREDENTIALS_FILE_PATH = "/credentials.json";
-    private static final String SHARE_WITH_EMAIL = "nabytekspomysl@gmail.com"; // <-- nahraď za svůj účet
+    private static final String SHARE_WITH_EMAIL = "pkupka27@gmail.com";
 
     public String createProductCatalog(List<Product> products) throws Exception {
         GoogleCredentials credentials = loadCredentials();
@@ -45,7 +44,7 @@ public class GoogleDocsService {
         ).setApplicationName(APPLICATION_NAME).build();
 
         // 1. Vytvoř nový dokument
-        Document doc = docsService.documents().create(new Document().setTitle("Product Catalog3")).execute();
+        Document doc = docsService.documents().create(new Document().setTitle("Product Catalog")).execute();
         String docId = doc.getDocumentId();
 
         // 2. Vlož tabulku
@@ -56,86 +55,79 @@ public class GoogleDocsService {
                                                       .setLocation(new Location().setIndex(1))));
         docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(requests)).execute();
 
-        // 3. Získej aktualizovaný dokument (pro indexy buněk)
-        Document updatedDoc = docsService.documents().get(docId).execute();
-        List<StructuralElement> content = updatedDoc.getBody().getContent();
+        // 3. Pro každý produkt zvlášť: získej aktuální indexy a vlož obsah
+        for (int i = 0; i < products.size(); i++) {
+            Product product = products.get(i);
 
-        List<Request> insertRequests = new ArrayList<>();
-        int productIndex = 0;
+            // Znovu načti dokument
+            Document currentDoc = docsService.documents().get(docId).execute();
+            Table table = null;
 
-        for (StructuralElement element : content) {
-            if (element.getTable() != null) {
-                Table table = element.getTable();
-                for (TableRow row : table.getTableRows()) {
-                    if (productIndex >= products.size()) break;
-
-                    Product product = products.get(productIndex);
-                    TableCell leftCell = row.getTableCells().get(0);
-                    TableCell rightCell = row.getTableCells().get(1);
-
-                    int leftCellIndex = leftCell.getStartIndex();
-                    int rightCellIndex = rightCell.getStartIndex();
-
-                    String cellText = "ID: " + product.getId() + "\n"
-                                      + "Title: " + product.getTitle() + "\n"
-                                      + "Price: " + product.getPrice() + " Kč";
-
-                    // Levá buňka
-                    insertRequests.add(new Request().setInsertText(new InsertTextRequest()
-                                                                       .setText("\n")
-                                                                       .setLocation(new Location().setIndex(leftCellIndex + 1))));
-                    insertRequests.add(new Request().setInsertText(new InsertTextRequest()
-                                                                       .setText(cellText)
-                                                                       .setLocation(new Location().setIndex(leftCellIndex + 2))));
-
-                    // Pravá buňka – vytvoř odstavec
-                    insertRequests.add(new Request().setInsertText(new InsertTextRequest()
-                                                                       .setText("\n")
-                                                                       .setLocation(new Location().setIndex(rightCellIndex + 2))));
-
-                    // Vložit obrázek
-                    if (product.getProductImageUrl() != null && !product.getProductImageUrl().isBlank()) {
-                        try (InputStream imageStream = new URL(product.getProductImageUrl()).openStream()) {
-                            byte[] imageBytes = IOUtils.toByteArray(imageStream);
-
-                            // 1. Nahraj na Drive
-                            File imageFile = new File();
-                            imageFile.setName("product-img-" + product.getId());
-                            imageFile.setMimeType("image/jpeg");
-
-                            ByteArrayContent mediaContent = new ByteArrayContent("image/jpeg", imageBytes);
-                            File uploadedImage = driveService.files().create(imageFile, mediaContent)
-                                .setFields("id")
-                                .execute();
-
-                            // 2. Sdílej jako veřejné
-                            Permission permission = new Permission()
-                                .setType("anyone")
-                                .setRole("reader");
-                            driveService.permissions().create(uploadedImage.getId(), permission).execute();
-
-                            // 3. Vlož obrázek do dokumentu
-                            String imageUrl = "https://drive.google.com/uc?id=" + uploadedImage.getId();
-                            insertRequests.add(new Request().setInsertInlineImage(new InsertInlineImageRequest()
-                                                                                      .setUri(imageUrl)
-                                                                                      .setLocation(new Location().setIndex(rightCellIndex + 2))
-                                                                                      .setObjectSize(new Size().setHeight(new Dimension().setMagnitude(100.0).setUnit("PT"))
-                                                                                                         .setWidth(new Dimension().setMagnitude(100.0).setUnit("PT")))));
-                        } catch (Exception e) {
-                            System.err.println("Chyba při vkládání obrázku: " + e.getMessage());
-                        }
-                    }
-
-                    productIndex++;
+            for (StructuralElement element : currentDoc.getBody().getContent()) {
+                if (element.getTable() != null) {
+                    table = element.getTable();
+                    break;
                 }
-                break;
             }
+
+            if (table == null || table.getTableRows().size() <= i) {
+                continue;
+            }
+
+            TableRow row = table.getTableRows().get(i);
+            TableCell leftCell = row.getTableCells().get(0);   // Obrázek
+            TableCell rightCell = row.getTableCells().get(1);  // Text
+
+            int leftCellIndex = leftCell.getStartIndex();
+            int rightCellIndex = rightCell.getStartIndex();
+
+            List<Request> insertRequests = new ArrayList<>();
+
+            // Text v pravé buňce
+            String cellText = "ID: " + product.getId() + "\n"
+                              + "Title: " + product.getTitle() + "\n"
+                              + "Price: " + product.getPrice() + " Kč";
+            insertRequests.add(new Request().setInsertText(new InsertTextRequest()
+                                                               .setText(cellText)
+                                                               .setLocation(new Location().setIndex(rightCellIndex + 1))));
+
+            // Obrázek v levé buňce
+            if (product.getProductImageUrl() != null && !product.getProductImageUrl().isBlank()) {
+                try (InputStream imageStream = new URL(product.getProductImageUrl()).openStream()) {
+                    byte[] imageBytes = IOUtils.toByteArray(imageStream);
+
+                    File imageFile = new File();
+                    imageFile.setName("product-img-" + product.getId());
+                    imageFile.setMimeType("image/jpeg");
+
+                    ByteArrayContent mediaContent = new ByteArrayContent("image/jpeg", imageBytes);
+                    File uploadedImage = driveService.files().create(imageFile, mediaContent)
+                        .setFields("id")
+                        .execute();
+
+                    Permission permission = new Permission()
+                        .setType("anyone")
+                        .setRole("reader");
+                    driveService.permissions().create(uploadedImage.getId(), permission).execute();
+
+                    String imageUrl = "https://drive.google.com/uc?id=" + uploadedImage.getId();
+
+                    insertRequests.add(new Request().setInsertInlineImage(new InsertInlineImageRequest()
+                                                                              .setUri(imageUrl)
+                                                                              .setLocation(new Location().setIndex(leftCellIndex + 1))
+                                                                              .setObjectSize(new Size()
+                                                                                                 .setHeight(new Dimension().setMagnitude(100.0).setUnit("PT"))
+                                                                                                 .setWidth(new Dimension().setMagnitude(100.0).setUnit("PT")))));
+                } catch (Exception e) {
+                    System.err.println("Chyba při vkládání obrázku: " + e.getMessage());
+                }
+            }
+
+            // BatchUpdate pro tento jeden produkt
+            docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(insertRequests)).execute();
         }
 
-        // 4. Vlož všechny texty a obrázky
-        docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(insertRequests)).execute();
-
-        // 5. Sdílej dokument s tvým Google účtem
+        // 4. Sdílej dokument s Google účtem
         Permission userPermission = new Permission()
             .setType("user")
             .setRole("writer")
