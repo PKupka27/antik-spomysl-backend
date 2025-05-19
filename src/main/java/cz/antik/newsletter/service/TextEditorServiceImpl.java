@@ -1,9 +1,9 @@
 package cz.antik.newsletter.service;
 
-import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import cz.antik.newsletter.model.TextEditor;
 import cz.antik.newsletter.model.TextEditorDAO;
+import cz.antik.newsletter.model.mappers.TextEditorMapper;
 import cz.antik.newsletter.repository.TextEditorRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -15,7 +15,7 @@ public class TextEditorServiceImpl implements TextEditorService {
 
     private final TextEditorRepository textEditorRepository;
 
-    private final ModelMapper modelMapper;
+    private final TextEditorMapper textEditorMapper;
 
     @Override
     public TextEditor findByKey(String key) {
@@ -34,12 +34,10 @@ public class TextEditorServiceImpl implements TextEditorService {
     }
 
     private TextEditor convertEntityToDTO(TextEditorDAO textEditorDAO) {
-        TextEditor dto = modelMapper.map(textEditorDAO, TextEditor.class);
-        return dto;
+        return textEditorMapper.toDTO(textEditorDAO);
     }
 
     private TextEditorDAO convertDTOtoEntity(TextEditor textEditor) {
-        TextEditorDAO dao = modelMapper.map(textEditor, TextEditorDAO.class);
-        return dao;
+        return textEditorMapper.toDAO(textEditor);
     }
 }

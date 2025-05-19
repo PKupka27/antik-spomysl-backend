@@ -1,6 +1,5 @@
 package cz.antik.newsletter.service;
 
-import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +15,7 @@ import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.SoldProduct;
 import cz.antik.newsletter.model.SoldProductDTO;
+import cz.antik.newsletter.model.mappers.SoldProductMapper;
 import cz.antik.newsletter.repository.SoldProductRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,8 @@ public class SoldProductServiceImpl implements SoldProductService {
 
     private final SoldProductRepository repository;
 
-    private final ModelMapper modelMapper;
+    private final SoldProductMapper mapper;
+
     @Override
     public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size) {
         try {
@@ -56,7 +57,7 @@ public class SoldProductServiceImpl implements SoldProductService {
     }
 
     private SoldProductDTO convertEntityToDTO(SoldProduct soldProduct) {
-        SoldProductDTO dto = modelMapper.map(soldProduct, SoldProductDTO.class);
+        SoldProductDTO dto = mapper.toDTO(soldProduct);
 //        if (dto.getPrice() != null) {
 //            dto.setPriceEur(dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
 //        }

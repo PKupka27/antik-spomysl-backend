@@ -9,4 +9,6 @@ public interface ProductListService {
     ProductListDTO save(ProductListDTO productListDTO);
 
     List<ProductListDTO> getAllProductLists();
+
+    void generateGoogleDocument(String id);
 }

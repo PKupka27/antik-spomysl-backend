@@ -2,6 +2,7 @@ package cz.antik.newsletter.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,7 +30,7 @@ public class ProductListController extends BaseController {
     @PostMapping
     public ProductListDTO saveProductList(@RequestBody ProductListDTO productListDTO) {
 //        if(scannerPasswordService.findNewestScannerPassword().getPassword().equals(productListDTO.getPassword())) {
-            return productListService.save(productListDTO);
+        return productListService.save(productListDTO);
 //        } else {
 //            throw new ApiException(HttpStatus.UNAUTHORIZED, "Password is not correct");
 //        }
@@ -38,5 +39,10 @@ public class ProductListController extends BaseController {
     @GetMapping
     public List<ProductListDTO> getAllProductList() {
         return productListService.getAllProductLists();
+    }
+
+    @PostMapping("/{id}/generate")
+    public void generateProductList(@PathVariable String id) {
+        productListService.generateGoogleDocument(id);
     }
 }

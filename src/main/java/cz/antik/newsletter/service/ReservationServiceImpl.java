@@ -1,9 +1,7 @@
 package cz.antik.newsletter.service;
 
-import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +20,7 @@ import cz.antik.newsletter.model.Reservation;
 import cz.antik.newsletter.model.ReservationAction;
 import cz.antik.newsletter.model.ReservationDAO;
 import cz.antik.newsletter.model.ReservationStatus;
+import cz.antik.newsletter.model.mappers.ReservationMapper;
 import cz.antik.newsletter.repository.ReservationRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -38,8 +37,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     private final EmailService emailService;
 
-    private final ModelMapper modelMapper;
-
+    private final ReservationMapper reservationMapper;
     @Override
     public List<Reservation> getAllReservations(List<ReservationStatus> reservationStatuses) {
         return reservationRepository.findBystatusesIn(reservationStatuses).stream().map(reservationDAO -> convertEntityToDTO(reservationDAO)).collect(Collectors.toList());
@@ -275,12 +273,10 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private Reservation convertEntityToDTO(ReservationDAO reservationDAO) {
-        Reservation dto = modelMapper.map(reservationDAO, Reservation.class);
-        return dto;
+        return reservationMapper.toDTO(reservationDAO);
     }
 
     private ReservationDAO convertDTOtoEntity(Reservation reservation) {
-        ReservationDAO dao = modelMapper.map(reservation, ReservationDAO.class);
-        return dao;
+        return reservationMapper.toDAO(reservation);
     }
 }

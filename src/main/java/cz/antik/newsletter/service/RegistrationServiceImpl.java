@@ -1,15 +1,13 @@
 package cz.antik.newsletter.service;
 
-import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 import cz.antik.newsletter.model.Registration;
 import cz.antik.newsletter.model.RegistrationDAO;
 import cz.antik.newsletter.model.RegistrationStatus;
+import cz.antik.newsletter.model.mappers.RegistrationMapper;
 import cz.antik.newsletter.model.payload.request.SignupRequest;
 import cz.antik.newsletter.repository.RegistrationRepository;
 
@@ -25,17 +23,17 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     private final EmailService emailService;
 
-    private final ModelMapper modelMapper;
+    private final RegistrationMapper registrationMapper;
 
     @Override
     public void createRegistration(Registration registration) {
-        registrationRepository.save(convertDTOtoEntity(registration));
+        registrationRepository.save(convertToDAO(registration));
         emailService.sendRegistrationEmail(registration);
     }
 
     @Override
     public List<Registration> getAllRegistrations() {
-        return registrationRepository.findAll().stream().map(this::convertEntityToDTO).collect(Collectors.toList());
+        return registrationRepository.findAll().stream().map(this::convertToDTO).collect(Collectors.toList());
     }
 
     @Override
@@ -52,14 +50,14 @@ public class RegistrationServiceImpl implements RegistrationService {
         // email o registraci s loginem a heslem přes které se dá přihlásit
         emailService.sendRentalReservationConfirmed(registration.getContactPerson().getEmail());
 
-        return convertEntityToDTO(registrationRepository.save(convertDTOtoEntity(registration)));
+        return convertToDTO(registrationRepository.save(convertToDAO(registration)));
     }
 
-    private Registration convertEntityToDTO(RegistrationDAO productDAO) {
-        return modelMapper.map(productDAO, Registration.class);
+    private Registration convertToDTO(RegistrationDAO registrationDAO) {
+        return registrationMapper.toDTO(registrationDAO);
     }
 
-    private RegistrationDAO convertDTOtoEntity(Registration registration) {
-        return modelMapper.map(registration, RegistrationDAO.class);
+    private RegistrationDAO convertToDAO(Registration registration) {
+        return registrationMapper.toDAO(registration);
     }
 }

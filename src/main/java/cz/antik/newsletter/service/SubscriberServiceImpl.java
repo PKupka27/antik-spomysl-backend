@@ -1,6 +1,5 @@
 package cz.antik.newsletter.service;
 
-import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +11,7 @@ import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.SubscriberDAO;
 import cz.antik.newsletter.model.SubscriberDTO;
+import cz.antik.newsletter.model.mappers.SubscriberMapper;
 import cz.antik.newsletter.repository.SubscriberRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -24,9 +24,9 @@ public class SubscriberServiceImpl implements SubscriberService {
 
     private final ProductService productService;
 
-    private final ModelMapper modelMapper;
-
     private final EmailService emailService;
+
+    private final SubscriberMapper subscriberMapper;
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
@@ -84,8 +84,7 @@ public class SubscriberServiceImpl implements SubscriberService {
     }
 
     private SubscriberDTO convertEntityToDTO(SubscriberDAO subscriberDAO) {
-        SubscriberDTO dto = modelMapper.map(subscriberDAO, SubscriberDTO.class);
-        return dto;
+        return subscriberMapper.toDTO(subscriberDAO);
     }
 
 }

@@ -1,6 +1,5 @@
 package cz.antik.newsletter.service;
 
-import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -17,7 +16,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
@@ -25,12 +23,11 @@ import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.DiscountProductsRequest;
 import cz.antik.newsletter.model.Product;
 import cz.antik.newsletter.model.ProductDAO;
-import cz.antik.newsletter.model.ProductListDAO;
-import cz.antik.newsletter.model.ProductListDTO;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.ProductStatus;
 import cz.antik.newsletter.model.SoldProduct;
 import cz.antik.newsletter.model.mappers.ProductMapper;
+import cz.antik.newsletter.model.mappers.SoldProductMapper;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
@@ -50,8 +47,6 @@ public class ProductServiceImpl implements ProductService {
 
     private final CategoryRepository categoryRepository;
 
-    private final ModelMapper modelMapper;
-
     private final CurrencyRatesRepository currencyRatesRepository;
 
     private final S3BucketStorageService s3BucketStorageService;
@@ -59,6 +54,8 @@ public class ProductServiceImpl implements ProductService {
     private final SoldProductRepository soldProductRepository;
 
     private final ProductMapper productMapper;
+
+    private final SoldProductMapper soldProductMapper;
 
     @Override
     public List<Product> addNewProducts(List<Product> products) {
@@ -309,8 +306,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private SoldProduct convertProductToSoldProduct(ProductDAO product) {
-        SoldProduct dao = modelMapper.map(product, SoldProduct.class);
-        return dao;
+        return soldProductMapper.toDTOFromProduct(product);
     }
 
     public Product convertEntityToDTO(ProductDAO productDAO) {
