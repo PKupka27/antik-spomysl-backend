@@ -38,4 +38,6 @@ public class Reservation {
     private String customerNote;
 
     private Double transportPrice;
+
+    private String generatedDocUrl;
 }

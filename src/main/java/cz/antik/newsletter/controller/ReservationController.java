@@ -48,4 +48,9 @@ public class ReservationController extends BaseController {
     public Reservation addProducts(@PathVariable String id, @RequestBody List<Product> products) {
         return reservationService.addProducts(id, products);
     }
+
+    @PostMapping("/{id}/generate")
+    public Reservation generateProductList(@PathVariable String id) {
+        return reservationService.generateDocument(id);
+    }
 }

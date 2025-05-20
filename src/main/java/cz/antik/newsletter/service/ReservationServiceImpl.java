@@ -38,6 +38,9 @@ public class ReservationServiceImpl implements ReservationService {
     private final EmailService emailService;
 
     private final ReservationMapper reservationMapper;
+
+    private final GoogleDocsService googleDocsService;
+
     @Override
     public List<Reservation> getAllReservations(List<ReservationStatus> reservationStatuses) {
         return reservationRepository.findBystatusesIn(reservationStatuses).stream().map(reservationDAO -> convertEntityToDTO(reservationDAO)).collect(Collectors.toList());
@@ -234,6 +237,28 @@ public class ReservationServiceImpl implements ReservationService {
         }
         reservation = reservationRepository.save(reservation);
         return convertEntityToDTO(reservation);
+    }
+
+    @Override
+    public Reservation generateDocument(String id) {
+        var foundReservation = reservationRepository.findById(id);
+        if (foundReservation.isPresent()) {
+            String docUrl;
+            var dao = foundReservation.get();
+            try {
+                docUrl = googleDocsService.createProductCatalog(convertEntityToDTO(dao).getProducts(), prepareDocumentName(dao));
+            } catch (Exception e) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, String.format("Error while creating product catalog %s", e.getMessage()));
+            }
+            dao.setGeneratedDocUrl(docUrl);
+            return convertEntityToDTO(reservationRepository.save(dao));
+        } else {
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("Reservation with id %s not found", id));
+        }
+    }
+
+    private String prepareDocumentName(ReservationDAO reservationDAO) {
+        return String.format("Rezervace pro  %s  %s", reservationDAO.getName(), reservationDAO.getDateCreated().toString());
     }
 
     private ProductStatus getProductStatusByReservationStatus(ReservationAction reservationAction) {

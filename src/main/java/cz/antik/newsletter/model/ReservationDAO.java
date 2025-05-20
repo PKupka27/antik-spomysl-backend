@@ -49,4 +49,6 @@ public class ReservationDAO {
     private String customerNote;
 
     private Double transportPrice;
+
+    private String generatedDocUrl;
 }

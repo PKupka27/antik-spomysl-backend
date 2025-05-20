@@ -11,4 +11,6 @@ public interface ProductListService {
     List<ProductListDTO> getAllProductLists();
 
     ProductListDTO generateGoogleDocument(String id);
+
+    void deleteProductList(String id);
 }

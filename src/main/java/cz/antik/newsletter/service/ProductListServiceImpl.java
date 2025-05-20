@@ -1,9 +1,12 @@
 package cz.antik.newsletter.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
@@ -11,12 +14,15 @@ import cz.antik.newsletter.model.ProductListDAO;
 import cz.antik.newsletter.model.ProductListDTO;
 import cz.antik.newsletter.model.mappers.ProductListMapper;
 import cz.antik.newsletter.repository.ProductListRepository;
+import cz.antik.newsletter.service.artregional.ARMotiveServiceImpl;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class ProductListServiceImpl implements ProductListService {
+
+    Logger logger = LoggerFactory.getLogger(ARMotiveServiceImpl.class);
 
     private final ProductListRepository productListRepository;
 
@@ -59,7 +65,7 @@ public class ProductListServiceImpl implements ProductListService {
             String docUrl;
             var dao = foundProductList.get();
             try {
-                docUrl = googleDocsService.createProductCatalog(convertToDTO(dao).getProducts());
+                docUrl = googleDocsService.createProductCatalog(convertToDTO(dao).getProducts(), dao.getName());
             } catch (Exception e) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, String.format("Error while creating product catalog %s", e.getMessage()));
             }
@@ -67,6 +73,17 @@ public class ProductListServiceImpl implements ProductListService {
             return convertToDTO(productListRepository.save(dao));
         } else {
             throw new ApiException(HttpStatus.NOT_FOUND, String.format("Product list with id %s not found", id));
+        }
+    }
+
+    @Override
+    public void deleteProductList(String id) {
+        Optional<ProductListDAO> productListDAO = productListRepository.findById(id);
+        if(productListDAO.isPresent()) {
+            productListRepository.deleteById(id);
+        } else {
+            logger.info("Product list with id: %s does not exist", id);
+            throw new ApiException(HttpStatus.NOT_FOUND, String.format("Product list with id: %s does not exist", id));
         }
     }
 }

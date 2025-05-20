@@ -26,9 +26,8 @@ public class GoogleDocsService {
 
     private static final String APPLICATION_NAME = "Product Catalog Generator";
     private static final String CREDENTIALS_FILE_PATH = "/credentials.json";
-    private static final String SHARE_WITH_EMAIL = "pkupka27@gmail.com";
 
-    public String createProductCatalog(List<Product> products) throws Exception {
+    public String createProductCatalog(List<Product> products, String title) throws Exception {
         GoogleCredentials credentials = loadCredentials();
 
         Docs docsService = new Docs.Builder(
@@ -44,7 +43,7 @@ public class GoogleDocsService {
         ).setApplicationName(APPLICATION_NAME).build();
 
         // 1. Vytvoř nový dokument
-        Document doc = docsService.documents().create(new Document().setTitle("Product Catalog")).execute();
+        Document doc = docsService.documents().create(new Document().setTitle(title)).execute();
         String docId = doc.getDocumentId();
 
         // 2. Vlož tabulku
@@ -107,7 +106,7 @@ public class GoogleDocsService {
 
                     Permission permission = new Permission()
                         .setType("anyone")
-                        .setRole("reader");
+                        .setRole("writer");
                     driveService.permissions().create(uploadedImage.getId(), permission).execute();
 
                     String imageUrl = "https://drive.google.com/uc?id=" + uploadedImage.getId();
@@ -117,7 +116,8 @@ public class GoogleDocsService {
                                                                               .setLocation(new Location().setIndex(leftCellIndex + 1))
                                                                               .setObjectSize(new Size()
                                                                                                  .setHeight(new Dimension().setMagnitude(100.0).setUnit("PT"))
-                                                                                                 .setWidth(new Dimension().setMagnitude(100.0).setUnit("PT")))));
+                                                                                                 .setWidth(
+                                                                                                     new Dimension().setMagnitude(100.0).setUnit("PT")))));
                 } catch (Exception e) {
                     System.err.println("Chyba při vkládání obrázku: " + e.getMessage());
                 }
@@ -128,12 +128,11 @@ public class GoogleDocsService {
         }
 
         // 4. Sdílej dokument s Google účtem
-        Permission userPermission = new Permission()
-            .setType("user")
-            .setRole("writer")
-            .setEmailAddress(SHARE_WITH_EMAIL);
+        Permission publicEditPermission = new Permission()
+            .setType("anyone")
+            .setRole("writer");
 
-        driveService.permissions().create(docId, userPermission)
+        driveService.permissions().create(docId, publicEditPermission)
             .setSendNotificationEmail(false)
             .execute();
 

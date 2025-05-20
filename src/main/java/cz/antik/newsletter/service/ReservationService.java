@@ -18,4 +18,6 @@ public interface ReservationService {
 
     Reservation createNewReservation(Reservation reservation, boolean sendConfirmationEmail);
     Reservation addProducts(String id, List<Product> products);
+
+    Reservation generateDocument(String id);
 }
