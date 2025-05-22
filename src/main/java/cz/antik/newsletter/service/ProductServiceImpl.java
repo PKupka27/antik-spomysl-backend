@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
@@ -310,7 +311,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     public Product convertEntityToDTO(ProductDAO productDAO) {
-        return productMapper.toDTO(productDAO);
+        Product dto = productMapper.toDTO(productDAO);
+        if (dto.getPrice() != null) {
+            dto.setPriceEur(dto.getStatus() == ProductStatus.DISCOUNTED || Objects.nonNull(dto.getDiscountedPrice()) ? dto.getDiscountedPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue() : dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
+        }
+        return dto;
     }
 
     public ProductDAO convertDTOtoEntity(Product product) {
