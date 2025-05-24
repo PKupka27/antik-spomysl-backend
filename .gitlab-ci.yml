@@ -57,8 +57,8 @@ deploy:
     - apk add --no-cache openssh-client git
     # Set up SSH key
     - mkdir -p ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-    - chmod 600 ~/.ssh/deploy_key
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H 89.168.106.167 >> ~/.ssh/known_hosts
   script:
     - ssh ubuntu@89.168.106.167 "cd /antiknewsletterbe && git pull && ./restart-app.sh"
