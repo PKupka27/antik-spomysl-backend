@@ -3,6 +3,7 @@ stages:
   - build_prod
   - deploy_web
   - deploy_admin
+  - deploy
 
 build:
   stage: build
@@ -48,3 +49,16 @@ deploy-admin:
     - aws s3 cp $CI_PROJECT_DIR/target/spomysl-0.0.1-SNAPSHOT.zip s3://elasticbeanstalk-eu-central-1-230373969121/REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
     - aws elasticbeanstalk create-application-version --application-name admin-backup --version-label $CI_COMMIT_SHORT_SHA --source-bundle S3Bucket=elasticbeanstalk-eu-central-1-230373969121,S3Key=REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
     - aws elasticbeanstalk update-environment --application-name admin-backup --environment-name Admin-backup-env --version-label $CI_COMMIT_SHORT_SHA --option-settings Namespace=aws:elasticbeanstalk:application:environment,OptionName=SPRING_PROFILES_ACTIVE,Value=admin
+
+deploy:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client git
+    # Set up SSH key
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-keyscan -H 89.168.106.167 >> ~/.ssh/known_hosts
+  script:
+    - ssh ubuntu@89.168.106.167 "cd /antiknewsletterbe && git pull && ./restart-app.sh"
