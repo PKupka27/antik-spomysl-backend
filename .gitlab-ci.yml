@@ -55,11 +55,11 @@ deploy:
   image: alpine:latest
   before_script:
     - apk add --no-cache openssh-client git
-    # Set up SSH key
     - mkdir -p ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" | head -n 5
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
+    - echo "SSH key preview (first lines):"
+    - head -n 5 ~/.ssh/id_rsa
     - ssh-keyscan -H 89.168.106.167 >> ~/.ssh/known_hosts
   script:
     - ssh ubuntu@89.168.106.167 "cd /antiknewsletterbe && git pull && ./restart-app.sh"
