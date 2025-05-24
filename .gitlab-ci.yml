@@ -60,4 +60,4 @@ deploy:
     - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H 89.168.106.167 >> ~/.ssh/known_hosts
   script:
-    - ssh ubuntu@89.168.106.167 "cd /antiknewsletterbe && git pull && ./restart-app.sh"
+    - ssh ubuntu@89.168.106.167 "cd ~/antiknewsletterbe && git pull && ./restart-app.sh"
