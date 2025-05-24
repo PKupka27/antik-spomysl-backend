@@ -54,11 +54,11 @@ deploy:
   stage: deploy
   image: debian:bullseye
   before_script:
-    - apt update && apt install -y openssh-client git
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
+    - echo "Key file content preview:"
+    - head -n 10 ~/.ssh/id_rsa | cat -vet
     - ssh-keyscan -H 89.168.106.167 >> ~/.ssh/known_hosts
-
   script:
     - ssh ubuntu@89.168.106.167 "cd /antiknewsletterbe && git pull && ./restart-app.sh"
