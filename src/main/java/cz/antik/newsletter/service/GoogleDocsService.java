@@ -83,7 +83,7 @@ public class GoogleDocsService {
             List<Request> insertRequests = new ArrayList<>();
 
             // Text v pravé buňce
-            String cellText = "ID: " + product.getId() + "\n"
+            String cellText = "ID: " + product.getCustomId() + "\n"
                               + "Title: " + product.getTitle() + "\n"
                               + "Price: " + product.getPrice() + " Kč";
             insertRequests.add(new Request().setInsertText(new InsertTextRequest()
