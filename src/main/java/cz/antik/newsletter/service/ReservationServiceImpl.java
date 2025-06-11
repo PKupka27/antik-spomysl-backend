@@ -103,7 +103,7 @@ public class ReservationServiceImpl implements ReservationService {
                || action == ReservationAction.COMPLETE
                || action == ReservationAction.RETURN
                || action == ReservationAction.PAID) {
-                List<Product> updateProducts = productService.saveProducts(dao.getProducts().stream().map(product -> {
+                var changedProducts = reservation.getProducts().stream().map(product -> {
                     if (!product.getStatus().equals(ReservationStatus.SOLD)) {
                         if( action == ReservationAction.CANCEL && product.getDiscountedPrice() != null) {
                             product.setStatus(ProductStatus.DISCOUNTED);
@@ -112,8 +112,11 @@ public class ReservationServiceImpl implements ReservationService {
                         }
                     }
                     return product;
-                }).collect(Collectors.toList()));
-                dao.setProducts(updateProducts);
+                }).collect(Collectors.toList());
+
+
+                List<Product> updateProducts = productService.saveProducts(changedProducts);
+                dao.setProducts(updateProducts.stream().map(product -> productService.convertDTOtoEntity(product)).collect(Collectors.toList()));
             }
 
             logger.info("Changing status of reservation with id {}", reservation.getId());
@@ -172,7 +175,8 @@ public class ReservationServiceImpl implements ReservationService {
         logger.info("Found expiring reservations: {}", expiringReservations.size());
 
         expiringReservations.forEach(reservationDAO -> {
-            emailService.sendReservationExpirationReminderEmail(reservationDAO.getEmail(), reservationDAO.getProducts());
+            emailService.sendReservationExpirationReminderEmail(reservationDAO.getEmail(), reservationDAO.getProducts().stream().map(productDAO -> productService.convertEntityToDTO(productDAO)).collect(
+                Collectors.toList()));
         });
     }
 
@@ -208,7 +212,7 @@ public class ReservationServiceImpl implements ReservationService {
             List<Product> productsToAdd = reservation.getProducts().stream()
                 .filter(product -> !productIds.contains(product.getId())).collect(Collectors.toList());
             if(!productsToAdd.isEmpty()) {
-                reservationDAO.getProducts().addAll(productsToAdd);
+                reservationDAO.getProducts().addAll(productsToAdd.stream().map(product -> productService.convertDTOtoEntity(product)).collect(Collectors.toList()));
             }
             logger.info("Saving existing reservation");
             return convertEntityToDTO(reservationRepository.save(reservationDAO));
@@ -222,7 +226,7 @@ public class ReservationServiceImpl implements ReservationService {
     public Reservation addProducts(String id, List<Product> products) {
         ReservationDAO reservation = reservationRepository.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
 
-        reservation.getProducts().addAll(products);
+        reservation.getProducts().addAll(products.stream().map(p -> productService.convertDTOtoEntity(p)).collect(Collectors.toList()));
 
         if(reservation.getStatus() == ReservationStatus.CONFIRMED) {
             productService.saveProducts(products.stream().map(product -> {

@@ -8,6 +8,7 @@ import java.util.Map;
 import cz.antik.newsletter.model.CustomIdResponse;
 import cz.antik.newsletter.model.DiscountProductsRequest;
 import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.ProductDAO;
 
 
 public interface ProductService {
@@ -49,4 +50,8 @@ public interface ProductService {
     List<Product> discountProducts(DiscountProductsRequest request);
 
     void capitalizeAllProductTitles();
+
+    ProductDAO convertDTOtoEntity(Product product);
+
+    Product convertEntityToDTO(ProductDAO productDAO);
 }
