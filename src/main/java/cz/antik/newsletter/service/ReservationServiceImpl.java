@@ -68,7 +68,8 @@ public class ReservationServiceImpl implements ReservationService {
                 dao.setNote(reservation.getNote());
                 dao.setCustomerNote(reservation.getCustomerNote());
                 if(reservation.getUnavailableProducts() != null && !reservation.getUnavailableProducts().isEmpty()) {
-                    dao.getProducts().removeAll(reservation.getUnavailableProducts());
+                    dao.getProducts().removeAll(reservation.getUnavailableProducts().stream().map(product -> productService.convertDTOtoEntity(product)).collect(
+                        Collectors.toList()));
                     if(dao.getStatus() != ReservationStatus.PAID) {
                         productService.saveProducts(reservation.getUnavailableProducts().stream()
                                                         .map(product -> {
@@ -95,7 +96,8 @@ public class ReservationServiceImpl implements ReservationService {
                 dao.setNote(reservation.getNote());
                 dao.setCustomerNote(reservation.getCustomerNote());
                 dao.setEndOfReservation(reservation.getEndOfReservation().plus(10, ChronoUnit.HOURS));
-                dao.getProducts().removeAll(reservation.getUnavailableProducts());
+                dao.getProducts().removeAll(reservation.getUnavailableProducts().stream().map(product -> productService.convertDTOtoEntity(product)).collect(
+                    Collectors.toList()));
             }
 
             if(action == ReservationAction.CONFIRM
