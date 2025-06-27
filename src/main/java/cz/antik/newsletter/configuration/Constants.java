@@ -107,7 +107,7 @@ public class Constants {
                             <span>Spomyšl č.p. 147</span>,
                             <span>277 05</span>
                             </span><br>
-                            Tel:<a href="tel:00420315691252" class="visible-xs-inline-block">+420 721 691 250</a><br>
+                            Tel:<a href="tel:00420721691250" class="visible-xs-inline-block">+420 721 691 250</a><br>
                             E-mail: <a href="mailto:obchod@antik-spomysl.cz" itemprop="email">obchod@antik-spomysl.cz</a><br>
                         </p>
                     </div>
@@ -120,7 +120,7 @@ public class Constants {
                             <span>Spomyšl č.p. 147</span>,
                             <span>277 05</span>
                             </span><br>
-                            Tel: <a href="tel:00420315691252" class="visible-xs-inline-block">+420 721 691 250 </a><br>
+                            Tel: <a href="tel:00420601165032" class="visible-xs-inline-block">+420 601 165 032 </a><br>
                             E-mail: <a href="mailto:info@antik-dily.cz" itemprop="email">info@antik-dily.cz</a><br>
                         </p>
                     </div>
@@ -134,7 +134,7 @@ public class Constants {
                             <span itemprop="streetAddress">Spomyšl č.p. 146</span>,
                                     <span itemprop="postalCode">277 05</span>
                             </span><br>
-                            Tel: <a href="tel:00420315691252" class="visible-xs-inline-block">+420 721 691 250 </a><br>
+                            Tel: <a href="tel:00420721691250" class="visible-xs-inline-block">+420 721 691 250 </a><br>
                             E-mail: <a href="mailto:pujcovna@antik-spomysl.cz" itemprop="email">pujcovna@antik-spomysl.cz</a><br>
                         </p>
                     </div>
