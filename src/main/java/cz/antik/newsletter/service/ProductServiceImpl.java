@@ -143,7 +143,7 @@ public class ProductServiceImpl implements ProductService {
                                                                                                         List.of(ProductPlacement.RENTAL),
                                                                                                         paging);
             case "placement":
-                return productRepository.findByPlacementOrderByPublicatedDesc(ProductPlacement.valueOf(searchedValue), paging);
+                return productRepository.findByPlacementOrderByPublicatedDesc(ProductPlacement.valueOf(searchedValue.toUpperCase()), paging);
             case "person":
                 return productRepository.findByUsernameCreationOrUsernameUpdateOrderByPublicatedDesc(searchedValue, searchedValue, paging);
             default:
