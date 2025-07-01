@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -87,15 +88,17 @@ public class ReservationServiceImpl implements ReservationService {
                 return resultRes;
             }
 
-            if(dao.getStatus() != ReservationStatus.NEW && action == ReservationAction.CONFIRM) {
+            if(dao.getStatus() != ReservationStatus.NEW && (action == ReservationAction.CONFIRM && action == ReservationAction.LEND)) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "Any other reservation than new cannot be confirmed");
             }
 
-            if(action == ReservationAction.CONFIRM || action == ReservationAction.RETURN) {
-                logger.info("Confirming reservation with id {}");
+            if(action == ReservationAction.CONFIRM || action == ReservationAction.RETURN || action == ReservationAction.LEND) {
+                logger.info("Confirming reservation with id {}", reservation.getId());
                 dao.setNote(reservation.getNote());
                 dao.setCustomerNote(reservation.getCustomerNote());
-                dao.setEndOfReservation(reservation.getEndOfReservation().plus(10, ChronoUnit.HOURS));
+                if(reservation.getEndOfReservation() != null) {
+                    dao.setEndOfReservation(reservation.getEndOfReservation().plus(10, ChronoUnit.HOURS));
+                }
                 dao.getProducts().removeAll(reservation.getUnavailableProducts().stream().map(product -> productService.convertDTOtoEntity(product)).collect(
                     Collectors.toList()));
             }
@@ -103,9 +106,13 @@ public class ReservationServiceImpl implements ReservationService {
             if(action == ReservationAction.CONFIRM
                || action == ReservationAction.CANCEL
                || action == ReservationAction.COMPLETE
+               || action == ReservationAction.LEND
+               || action == ReservationAction.RETURN_FROM_LENDING
                || action == ReservationAction.RETURN
                || action == ReservationAction.PAID) {
-                var changedProducts = reservation.getProducts().stream().map(product -> {
+                var changedProducts = reservation.getProducts().stream()
+                    .filter(Objects::nonNull)
+                    .map(product -> {
                     if (!product.getStatus().equals(ReservationStatus.SOLD)) {
                         if( action == ReservationAction.CANCEL && product.getDiscountedPrice() != null) {
                             product.setStatus(ProductStatus.DISCOUNTED);
@@ -153,7 +160,7 @@ public class ReservationServiceImpl implements ReservationService {
                 }
             }
 
-            if(action == ReservationAction.CONFIRM || action == ReservationAction.RETURN) {
+            if(action == ReservationAction.CONFIRM || action == ReservationAction.RETURN || action == ReservationAction.LEND ) {
                 resultRes.setUnavailableProducts(reservation.getUnavailableProducts());
                 if(sendConfirmationEmail) {
                     emailService.sendReservationConfirmationEmail(resultRes);
@@ -185,12 +192,12 @@ public class ReservationServiceImpl implements ReservationService {
     @Override
     public Reservation createNewReservation(Reservation reservation, boolean sendConfirmationEmail) {
         logger.info("Creating new reservation");
-        if(reservation.getStatus() == ReservationStatus.CONFIRMED) {
-            logger.info("Reservation came as CONFIRMED already");
+        if(reservation.getStatus() == ReservationStatus.CONFIRMED || reservation.getStatus() == ReservationStatus.LENT) {
+            logger.info("Reservation came as {} already", reservation.getStatus());
             logger.info("Updating products");
             List<Product> updateProducts = productService.saveProducts(reservation.getProducts().stream().map(product -> {
                 logger.info("Setting product {} as booked", product.getCustomId());
-                product.setStatus(ProductStatus.BOOKED);
+                product.setStatus(reservation.getStatus() == ReservationStatus.CONFIRMED ? ProductStatus.BOOKED: ProductStatus.LENT);
                 return product;
             }).collect(Collectors.toList()));
             reservation.setProducts(updateProducts);
@@ -273,10 +280,13 @@ public class ReservationServiceImpl implements ReservationService {
             case RETURN:
                 return ProductStatus.BOOKED;
             case CANCEL:
+            case RETURN_FROM_LENDING:
                 return ProductStatus.FOR_SALE;
             case COMPLETE:
             case PAID:
                 return ProductStatus.SOLD;
+            case LEND:
+                return ProductStatus.LENT;
             default:
                 throw new ApiException(HttpStatus.NOT_FOUND, "Only for specific action can be product changed");
         }
@@ -292,12 +302,16 @@ public class ReservationServiceImpl implements ReservationService {
                 return ReservationStatus.SOLD;
             case WAIT_FOR_PAYMENT:
                 return ReservationStatus.WAITING_FOR_PAYMENT;
+            case LEND:
+                return ReservationStatus.LENT;
             case PAID:
                 return ReservationStatus.PAID;
             case ARCHIVE:
                 return ReservationStatus.RESOLVED;
             case RETURN:
                 return ReservationStatus.CONFIRMED;
+            case RETURN_FROM_LENDING:
+                return ReservationStatus.RETURNED;
             default:
                 throw new ApiException(HttpStatus.NOT_FOUND, "Only for specific action can be reservaiton changed");
         }

@@ -5,7 +5,9 @@ public enum ReservationStatus {
     CONFIRMED,
     WAITING_FOR_PAYMENT,
     PAID,
+    LENT,
     SOLD,
     CANCELLED,
-    RESOLVED
+    RESOLVED,
+    RETURNED
 }
