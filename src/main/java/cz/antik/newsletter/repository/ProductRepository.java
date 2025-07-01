@@ -96,4 +96,5 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     List<ProductDAO> findByStatusAndLastUpdatedBefore(ProductStatus status, Instant date);
 
+    Page<ProductDAO> findByPlacementOrderByPublicatedDesc(ProductPlacement productPlacement, Pageable paging);
 }

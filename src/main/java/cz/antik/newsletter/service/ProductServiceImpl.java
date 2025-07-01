@@ -142,6 +142,8 @@ public class ProductServiceImpl implements ProductService {
                                  : productRepository.findByStatusAndPlacementNotInOrderByPublicatedDesc(ProductStatus.valueOf(searchedValue),
                                                                                                         List.of(ProductPlacement.RENTAL),
                                                                                                         paging);
+            case "placement":
+                return productRepository.findByPlacementOrderByPublicatedDesc(ProductPlacement.valueOf(searchedValue), paging);
             case "person":
                 return productRepository.findByUsernameCreationOrUsernameUpdateOrderByPublicatedDesc(searchedValue, searchedValue, paging);
             default:
