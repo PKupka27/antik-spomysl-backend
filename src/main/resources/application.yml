@@ -1,6 +1,9 @@
 spring:
   profiles:
     active: web
+  main:
+    web-application-type: servlet
+    allow-bean-definition-overriding: true
   mail:
     properties:
       mail:
@@ -64,3 +67,7 @@ logging:
       amazonaws:
         util:
           EC2MetadataUtils: error
+openai:
+  api:
+    url: https://api.openai.com/v1/chat/completions
+    key: REMOVED_OPENAI_API_KEY
