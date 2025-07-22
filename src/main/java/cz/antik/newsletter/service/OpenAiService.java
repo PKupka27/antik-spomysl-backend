@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -75,19 +76,37 @@ public class OpenAiService {
 
     private Map<String, String> parseJsonContent(String jsonContent) {
         try {
-            ObjectMapper mapper = new ObjectMapper();
-
-            // Pokud odpověď začíná uvozovkou, je to JSON-string, rozparsuj ho nejdřív jako text
+            ObjectMapper objectMapper = new ObjectMapper();
+            // Pokud odpověď začíná uvozovkami (string v JSON), odstraň uvozovky
             if (jsonContent.trim().startsWith("\"")) {
-                String unescapedJson = mapper.readValue(jsonContent, String.class);
-                return mapper.readValue(unescapedJson, Map.class);
-            } else {
-                // Pokud je to už čistý JSON objekt
-                return mapper.readValue(jsonContent, Map.class);
+                jsonContent = jsonContent.substring(1, jsonContent.length() - 1);
             }
+
+            // Zpracování hlavní odpovědi
+            Map<String, Object> rawMap = objectMapper.readValue(jsonContent, Map.class);
+
+            // Zpracování "choices", které je pole a obsahuje JSON string v "content"
+            List<Map<String, Object>> choices = (List<Map<String, Object>>) rawMap.get("choices");
+            Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
+
+            // Odebíráme "content", který je JSON string a parsujeme ho
+            String contentString = (String) message.get("content");
+            Map<String, String> contentMap = objectMapper.readValue(contentString, Map.class);
+
+            // Extrahujeme title a description
+            String title = contentMap.get("title");
+            String description = contentMap.get("description");
+
+            Map<String, String> result = new HashMap<>();
+            result.put("title", title);
+            result.put("description", description);
+
+            return result;
+
         } catch (Exception e) {
             throw new RuntimeException("Chyba při parsování JSON odpovědi: " + jsonContent, e);
         }
     }
+
 
 }

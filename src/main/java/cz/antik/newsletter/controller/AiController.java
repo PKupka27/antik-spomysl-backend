@@ -14,7 +14,7 @@ import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.service.OpenAiService;
 
 @RestController
-@RequestMapping("/api/ai")
+@RequestMapping("/ai")
 @RequiredArgsConstructor
 public class AiController extends BaseController {
 
