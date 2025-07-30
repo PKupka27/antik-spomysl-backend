@@ -17,11 +17,11 @@ import java.util.stream.Collectors;
 
 import cz.antik.newsletter.configuration.JwtUtils;
 import cz.antik.newsletter.exception.TokenRefreshException;
-import cz.antik.newsletter.model.ERole;
-import cz.antik.newsletter.model.RefreshToken;
-import cz.antik.newsletter.model.Role;
-import cz.antik.newsletter.model.User;
-import cz.antik.newsletter.model.UserDetailsImpl;
+import cz.antik.newsletter.model.common.ERole;
+import cz.antik.newsletter.model.common.RefreshToken;
+import cz.antik.newsletter.model.common.Role;
+import cz.antik.newsletter.model.common.User;
+import cz.antik.newsletter.model.common.UserDetailsImpl;
 import cz.antik.newsletter.model.payload.request.LoginRequest;
 import cz.antik.newsletter.model.payload.request.SignupRequest;
 import cz.antik.newsletter.model.payload.request.TokenRefreshRequest;

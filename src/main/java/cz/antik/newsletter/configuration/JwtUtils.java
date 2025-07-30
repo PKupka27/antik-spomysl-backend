@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.security.Key;
 import java.util.Date;
 
-import cz.antik.newsletter.model.UserDetailsImpl;
+import cz.antik.newsletter.model.common.UserDetailsImpl;
 
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;

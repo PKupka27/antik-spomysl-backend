@@ -1,8 +1,9 @@
 package cz.antik.newsletter.service;
 
 import org.springframework.stereotype.Service;
-import cz.antik.newsletter.model.TextEditor;
-import cz.antik.newsletter.model.TextEditorDAO;
+
+import cz.antik.newsletter.model.antik.TextEditor;
+import cz.antik.newsletter.model.antik.TextEditorDAO;
 import cz.antik.newsletter.model.mappers.TextEditorMapper;
 import cz.antik.newsletter.repository.TextEditorRepository;
 

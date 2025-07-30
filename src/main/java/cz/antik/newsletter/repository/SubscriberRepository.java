@@ -5,7 +5,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-import cz.antik.newsletter.model.SubscriberDAO;
+import cz.antik.newsletter.model.antik.SubscriberDAO;
 
 @Repository
 public interface SubscriberRepository extends MongoRepository<SubscriberDAO, String> {

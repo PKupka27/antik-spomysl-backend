@@ -1,0 +1,93 @@
+package cz.antik.newsletter.model.antik;
+
+import org.springframework.data.annotation.Id;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import cz.antik.newsletter.model.ProductPlacement;
+import cz.antik.newsletter.model.common.Dimension;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Product {
+
+    @Id
+    private String id;
+    private String title;
+
+    private Double price;
+
+    private Double discountedPrice;
+
+    private Long lastDiscountValue;
+
+    private Double priceEur;
+    private String linkToProduct;
+
+    private String productImageUrl;
+
+    private List<String> otherImagesUrl;
+
+    private String category;
+
+    private String customId;
+
+    private Dimension dimension;
+
+    private String description;
+
+    private ProductStatus status;
+
+    private String usageStatus;
+
+    private String countryOfOrigin;
+
+    private List<String> categories = new ArrayList<>();
+
+    private List<String> subcategories = new ArrayList<>();
+
+    private Instant dateCreated;
+
+    private Instant lastUpdated;
+
+    private Instant publicated;
+
+    private String usernameCreation;
+
+    private String usernameUpdate;
+
+    private ProductPlacement placement;
+
+    private String additionalInfo;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+
+        Product product = (Product) o;
+
+        if (!getId().equals(product.getId())) {
+            return false;
+        }
+        return getCustomId().equals(product.getCustomId());
+    }
+
+    @Override
+    public int hashCode() {
+        int result = getId().hashCode();
+        result = 31 * result + getCustomId().hashCode();
+        return result;
+    }
+}

@@ -1,6 +1,7 @@
 package cz.antik.newsletter.service;
 
-import cz.antik.newsletter.model.TextEditor;
+
+import cz.antik.newsletter.model.antik.TextEditor;
 
 public interface TextEditorService {
 

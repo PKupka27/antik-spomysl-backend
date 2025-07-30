@@ -1,8 +1,9 @@
 package cz.antik.newsletter.model.mappers;
 
 import org.mapstruct.Mapper;
-import cz.antik.newsletter.model.Registration;
-import cz.antik.newsletter.model.RegistrationDAO;
+
+import cz.antik.newsletter.model.antik.Registration;
+import cz.antik.newsletter.model.antik.RegistrationDAO;
 
 @Mapper(componentModel = "spring")
 public interface RegistrationMapper {

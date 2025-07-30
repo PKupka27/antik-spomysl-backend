@@ -2,10 +2,13 @@ package cz.antik.newsletter.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
+import cz.antik.newsletter.service.antik.EmailService;
+import cz.antik.newsletter.service.antik.ProductService;
+import cz.antik.newsletter.service.antik.ReservationService;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.mail.MessagingException;

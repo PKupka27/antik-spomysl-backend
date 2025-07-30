@@ -1,5 +1,7 @@
 package cz.antik.newsletter.model;
 
+import cz.antik.newsletter.model.antik.Product;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

@@ -1,4 +1,8 @@
 spring:
+#  ai:
+#    openai:
+#      api-key: REMOVED_OPENAI_API_KEY
+#      model: gpt-4o
   profiles:
     active: web
   main:

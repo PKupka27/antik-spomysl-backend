@@ -1,6 +1,5 @@
 package cz.antik.newsletter.repository;
 
-import cz.antik.newsletter.model.ReservationStatus;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 
@@ -8,7 +7,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import cz.antik.newsletter.model.ReservationDAO;
+import cz.antik.newsletter.model.antik.ReservationDAO;
+import cz.antik.newsletter.model.antik.ReservationStatus;
+
 
 public interface ReservationRepository extends MongoRepository<ReservationDAO, String> {
 

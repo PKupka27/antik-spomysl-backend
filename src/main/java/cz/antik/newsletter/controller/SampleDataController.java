@@ -6,15 +6,10 @@ import com.amazonaws.services.s3.model.ObjectMetadata;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.io.IOException;
 import java.net.URL;
-import java.util.List;
-
-import cz.antik.newsletter.model.artregional.legacy.Employee;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
@@ -24,7 +19,7 @@ import cz.antik.newsletter.repository.artregional.ARCategoryRepository;
 import cz.antik.newsletter.repository.artregional.ARMotiveRepository;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 import cz.antik.newsletter.repository.artregional.legacy.ARImageInfoRepository;
-import cz.antik.newsletter.service.ProductService;
+import cz.antik.newsletter.service.antik.ProductService;
 import cz.antik.newsletter.service.S3BucketStorageService;
 
 import java.io.InputStream;
@@ -73,80 +68,6 @@ public class SampleDataController {
 
     @GetMapping("/testt")
     public void test() {
-//        var list = arProductRepository.findAll().stream().map(arProductDAO -> {
-//            arProductDAO.getMotives().clear();
-//            return arProductDAO;
-//        }).collect(Collectors.toList());
-//        String s = "";
-//        arProductRepository.saveAll(list);
-    }
-
-    @GetMapping("/convert")
-    public void show() {
-//        uploadImageFromUrl();
-
-        arImageInfoRepository.findAll().stream().forEach(arImageInfo -> {
-            var prod = arProductRepository.findByLegacyId(arImageInfo.getProductId().longValue());
-            String img = uploadImageFromUrl(arImageInfo.getUrl(), (prod.getCustomId() + arImageInfo.getUrl()).replace("/", ""));
-//            if(arImageInfo.getMain()) {
-//                prod.setProductImageUrl(img);
-//            } else {
-//                if(prod.getOtherImagesUrl() != null) {
-//                    prod.getOtherImagesUrl().add(img);
-//                } else {
-//                    prod.setOtherImagesUrl(List.of(img));
-//                }
-//            }
-//            arProductRepository.save(prod);
-
-        });
-
-//        var prodImg = arImageInfoRepository.findAll().get(0);
-//        var prod = arProductRepository.findByLegacyId(prodImg.getProductId().longValue());
-//        String img = uploadImageFromUrl(prodImg.getWatermarkUrl(), (prod.getCustomId() + prodImg.getUrl()).replace("/", ""));
-//        prod.setProductImageUrl(img);
-//        System.out.println(prod.getCustomId());
-//        arProductRepository.save(prod);
-    }
-
-
-    private String convertURL(String inputURL) {
-        // Regular expression to match the number before ".jpg"
-        String regex = ".*/p/(\\d+/)*?(\\d+)\\.jpg";
-        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(regex);
-        java.util.regex.Matcher matcher = pattern.matcher(inputURL);
-
-        if (matcher.find()) {
-            // Extract the last number before ".jpg"
-            String number = matcher.group(2);
-
-            // Construct the new URL
-            return "https://www.artregional.com/" + number + "-large_default/l.jpg";
-        }
-
-        // Return the original URL if no match
-        return inputURL;
-    }
-
-    @PostMapping
-    public Object importData(@RequestBody List<Employee> employees) {
-//        var list = new ArrayList<ARProductDAO>();
-//        employees.forEach(s -> {
-//            var product = arProductRepository.findByLegacyId(s.getId_product());
-//            if(product != null) {
-//                var cat = arMotiveRepository.findByTitle(s.getValue());
-//                if(cat.isPresent()) {
-//                    product.getMotives().add(cat.get());
-//                } else {
-//                    var sertet = "";
-//                }
-//                arProductRepository.save(product);
-//            } else {
-//                String ser = "";
-//            }
-//        });
-//        return employees;
-        return null;
     }
 
 //    @GetMapping

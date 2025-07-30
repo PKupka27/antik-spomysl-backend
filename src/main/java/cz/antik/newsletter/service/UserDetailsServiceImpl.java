@@ -6,8 +6,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import cz.antik.newsletter.model.User;
-import cz.antik.newsletter.model.UserDetailsImpl;
+import cz.antik.newsletter.model.common.User;
+import cz.antik.newsletter.model.common.UserDetailsImpl;
 import cz.antik.newsletter.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;

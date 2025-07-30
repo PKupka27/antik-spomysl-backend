@@ -5,8 +5,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-import cz.antik.newsletter.model.RefreshToken;
-import cz.antik.newsletter.model.User;
+import cz.antik.newsletter.model.common.RefreshToken;
+import cz.antik.newsletter.model.common.User;
 
 @Repository
 public interface RefreshTokenRepository extends MongoRepository<RefreshToken, String> {

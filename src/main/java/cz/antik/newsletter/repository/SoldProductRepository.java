@@ -5,8 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 
-import cz.antik.newsletter.model.ProductDAO;
-import cz.antik.newsletter.model.SoldProduct;
+import cz.antik.newsletter.model.antik.SoldProduct;
 
 public interface SoldProductRepository extends MongoRepository<SoldProduct, String> {
 

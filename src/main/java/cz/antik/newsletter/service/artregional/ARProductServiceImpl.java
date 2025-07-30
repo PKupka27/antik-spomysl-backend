@@ -22,7 +22,7 @@ import cz.antik.newsletter.repository.artregional.ARProductRepository;
 
 import lombok.RequiredArgsConstructor;
 
-import static cz.antik.newsletter.service.ProductServiceImpl.diacriticSensitiveRegex;
+import static cz.antik.newsletter.service.antik.ProductServiceImpl.diacriticSensitiveRegex;
 
 @RequiredArgsConstructor
 @Service

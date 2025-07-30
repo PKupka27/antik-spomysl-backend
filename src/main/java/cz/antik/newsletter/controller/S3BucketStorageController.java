@@ -1,6 +1,5 @@
 package cz.antik.newsletter.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,7 +12,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.controller.common.BaseController;
-import cz.antik.newsletter.model.FileUploadResponse;
+import cz.antik.newsletter.model.payload.response.FileUploadResponse;
 import cz.antik.newsletter.service.S3BucketStorageService;
 
 import lombok.RequiredArgsConstructor;

@@ -19,7 +19,8 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
-import cz.antik.newsletter.model.Product;
+import cz.antik.newsletter.model.antik.Product;
+
 
 @Service
 public class GoogleDocsService {

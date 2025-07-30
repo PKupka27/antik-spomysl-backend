@@ -1,8 +1,9 @@
 package cz.antik.newsletter.model.mappers;
 
 import org.mapstruct.Mapper;
-import cz.antik.newsletter.model.TextEditor;
-import cz.antik.newsletter.model.TextEditorDAO;
+
+import cz.antik.newsletter.model.antik.TextEditor;
+import cz.antik.newsletter.model.antik.TextEditorDAO;
 
 @Mapper(componentModel = "spring")
 public interface TextEditorMapper {

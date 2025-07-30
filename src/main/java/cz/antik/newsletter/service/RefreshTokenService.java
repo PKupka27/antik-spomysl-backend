@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import cz.antik.newsletter.exception.TokenRefreshException;
-import cz.antik.newsletter.model.RefreshToken;
+import cz.antik.newsletter.model.common.RefreshToken;
 import cz.antik.newsletter.repository.RefreshTokenRepository;
 import cz.antik.newsletter.repository.UserRepository;
 

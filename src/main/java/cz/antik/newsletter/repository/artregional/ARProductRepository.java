@@ -7,7 +7,7 @@ import org.springframework.data.mongodb.repository.Query;
 
 import java.util.List;
 import cz.antik.newsletter.model.ProductPlacement;
-import cz.antik.newsletter.model.ProductStatus;
+import cz.antik.newsletter.model.antik.ProductStatus;
 import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
 
 public interface ARProductRepository extends MongoRepository<ARProductDAO, String> {

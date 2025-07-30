@@ -2,8 +2,8 @@ package cz.antik.newsletter.model.mappers;
 
 import org.mapstruct.Mapper;
 
-import cz.antik.newsletter.model.Reservation;
-import cz.antik.newsletter.model.ReservationDAO;
+import cz.antik.newsletter.model.antik.Reservation;
+import cz.antik.newsletter.model.antik.ReservationDAO;
 
 @Mapper(componentModel = "spring")
 public interface ReservationMapper {

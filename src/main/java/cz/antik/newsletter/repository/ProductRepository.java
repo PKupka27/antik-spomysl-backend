@@ -11,9 +11,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 
-import cz.antik.newsletter.model.ProductDAO;
 import cz.antik.newsletter.model.ProductPlacement;
-import cz.antik.newsletter.model.ProductStatus;
+import cz.antik.newsletter.model.antik.ProductDAO;
+import cz.antik.newsletter.model.antik.ProductStatus;
 
 public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 

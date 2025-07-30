@@ -5,7 +5,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import java.util.List;
 import java.util.Optional;
 
-import cz.antik.newsletter.model.Category;
+import cz.antik.newsletter.model.antik.Category;
 
 public interface CategoryRepository extends MongoRepository<Category, String> {
 
