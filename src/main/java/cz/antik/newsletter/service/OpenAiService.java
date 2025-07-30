@@ -9,12 +9,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import cz.antik.newsletter.service.antik.ConfigurationService;
+
 import reactor.core.publisher.Mono;
 
 @Service
 public class OpenAiService {
 
+    private static final String PRODUCT_DESCRIPTION_CONFIG_KEY = "product-description-prompt";
+
     private final WebClient webClient;
+    private final ConfigurationService configurationService;
 
     @Value("${openai.api.key}")
     private String apiKey;
@@ -22,29 +27,23 @@ public class OpenAiService {
     @Value("${openai.api.url}")
     private String openAiApiUrl;
 
-    public OpenAiService(WebClient.Builder webClientBuilder) {
+    public OpenAiService(WebClient.Builder webClientBuilder, ConfigurationService configurationService) {
         this.webClient = webClientBuilder.build();
+        this.configurationService = configurationService;
     }
 
-    public Mono<Map<String, String>> generateDescription(String imageUrl, String keywords) {
-        String systemPrompt = """
-            Jsi odborník na starožitnosti a píšeš produktové popisy pro e-shop www.antik-spomysl.cz.
-            Tvým úkolem je vytvořit:
-            1️⃣ stručný a výstižný název produktu (maximálně 10 slov), 
-            2️⃣ stručný a věcný popis v jednom odstavci ve stylu e-shopu.
-            Nikdy nepoužívej slova jako 'replika' nebo 'novodobý výrobek'.
-            Název a popis vrať jako JSON objekt ve formátu:
-            {"title": "...", "description": "..."}.
-            Odpověď vrať jako čistý JSON objekt bez uvozovek a bez jiných textů.
-            """;
+    public Mono<Map<String, String>> generateDescription(String imageUrl, String keywords, String additionalQuery) {
+        String systemPrompt = configurationService.findByKey(PRODUCT_DESCRIPTION_CONFIG_KEY).getValue();
 
-        String userPrompt;
+        String userPrompt = "";
 
         if (keywords != null && !keywords.isBlank()) {
             userPrompt = "Použij následující klíčová slova pro vytvoření názvu a popisu: "
-                         + keywords + ". Popiš produkt na obrázku tak, aby odpovídal stylu popisů na webu www.antik-spomysl.cz.";
-        } else {
-            userPrompt = "Popiš produkt na obrázku tak, aby odpovídal stylu popisů na webu www.antik-spomysl.cz.";
+                         + keywords;
+        }
+
+        if (additionalQuery != null && !additionalQuery.isBlank()) {
+            systemPrompt = systemPrompt + " " + additionalQuery;
         }
 
         Map<String, Object> payload = Map.of(

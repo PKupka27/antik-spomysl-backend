@@ -24,6 +24,7 @@ public class AiController extends BaseController {
     public Mono<Map<String, String>> generateDescription(@RequestBody Map<String, String> request) {
         String imageUrl = request.get("imageUrl");
         String keywords = request.getOrDefault("keywords", "");
-        return openAiService.generateDescription(imageUrl, keywords);
+        String additionalQuery = request.getOrDefault("additionalQuery", "");
+        return openAiService.generateDescription(imageUrl, keywords, additionalQuery);
     }
 }
