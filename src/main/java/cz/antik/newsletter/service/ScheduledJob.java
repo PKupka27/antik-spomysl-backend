@@ -58,4 +58,9 @@ public class ScheduledJob {
         reservationService.checkExpirationComingReservations();
     }
 
+//    @Scheduled(cron = "0 0 2 * * SUN")
+//    public void scheduledDeleteOldReservations() {
+//        reservationService.deleteOldReservations();
+//    }
+
 }

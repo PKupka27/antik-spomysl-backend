@@ -20,4 +20,6 @@ public interface ReservationService {
     Reservation addProducts(String id, List<Product> products);
 
     Reservation generateDocument(String id);
+
+    public void deleteOldReservations();
 }

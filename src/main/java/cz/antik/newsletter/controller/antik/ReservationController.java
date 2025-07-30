@@ -32,7 +32,6 @@ public class ReservationController extends BaseController {
         return reservationService.getAllReservations(statuses);
     }
 
-
     @PutMapping("/{action}")
     public Reservation changeReservationStatus(@RequestBody ChangeReservationRequest reservationRequest, @PathVariable ReservationAction action) {
         return reservationService.changeReservationStatus(reservationRequest.getReservation(), action, reservationRequest.isSendConfirmationEmail());

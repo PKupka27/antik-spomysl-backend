@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.io.IOException;
 import java.net.URL;
+
+import cz.antik.newsletter.model.antik.CustomerDTO;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
@@ -19,11 +21,13 @@ import cz.antik.newsletter.repository.artregional.ARCategoryRepository;
 import cz.antik.newsletter.repository.artregional.ARMotiveRepository;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 import cz.antik.newsletter.repository.artregional.legacy.ARImageInfoRepository;
+import cz.antik.newsletter.service.antik.CustomerService;
 import cz.antik.newsletter.service.antik.ProductService;
 import cz.antik.newsletter.service.S3BucketStorageService;
 
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/sample")
@@ -61,6 +65,9 @@ public class SampleDataController {
     ARCategoryRepository arCategoryRepository;
 
     @Autowired
+    CustomerService customerService;
+
+    @Autowired
     private AmazonS3 amazonS3Client;
 
     @Value("${application.bucket.artregionalOriginal}")
@@ -68,6 +75,14 @@ public class SampleDataController {
 
     @GetMapping("/testt")
     public void test() {
+        reservationRepository.findAll().stream().forEach(reservationDAO -> {
+            var newCustomer = new CustomerDTO();
+            newCustomer.setEmail(reservationDAO.getEmail());
+            newCustomer.setName(reservationDAO.getName());
+            newCustomer.setSurname(reservationDAO.getSurname());
+            newCustomer.setPhone(reservationDAO.getPhone());
+            customerService.createCustomer(newCustomer);
+        });
     }
 
 //    @GetMapping

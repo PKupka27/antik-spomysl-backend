@@ -22,4 +22,7 @@ public interface ReservationRepository extends MongoRepository<ReservationDAO, S
 
     @Query(value = "{'status': {'$in': ?0}}", sort = "{'lastUpdated': -1}")
     List<ReservationDAO> findBystatusesIn(List<ReservationStatus> statuses);
+
+    List<ReservationDAO> findByLastUpdatedBefore(Instant timestamp);
+
 }
