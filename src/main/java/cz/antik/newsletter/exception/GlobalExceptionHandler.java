@@ -7,6 +7,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 @RestControllerAdvice
 class GlobalExceptionHandler {
 
@@ -16,6 +20,13 @@ class GlobalExceptionHandler {
     public ResponseEntity<ApiException> customException(ApiException ex) {
         logger.error(ex.getMessage());
         return new ResponseEntity<ApiException>(ex, ex.getStatus());
+    }
+
+    @ExceptionHandler(value = {ReservationException.class})
+    public ReservationException customException(ReservationException ex) {
+        logger.error(ex.getMessage());
+
+        return ex;
     }
 
     @ExceptionHandler(value = {Exception.class})

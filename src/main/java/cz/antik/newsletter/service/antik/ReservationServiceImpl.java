@@ -1,6 +1,7 @@
 package cz.antik.newsletter.service.antik;
 
 import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.exception.ReservationException;
 import cz.antik.newsletter.model.antik.*;
 import cz.antik.newsletter.model.mappers.ReservationMapper;
 import cz.antik.newsletter.repository.ProductRepository;
@@ -73,7 +74,9 @@ public class ReservationServiceImpl implements ReservationService {
 
         handlers.get(action).accept(reservation, dao);
 
-        dao.setStatus(getReservationStatusByReservationStatus(action));
+        if(action != ReservationAction.EDIT) {
+            dao.setStatus(getReservationStatusByReservationStatus(action));
+        }
 
         ReservationDAO saved = reservationRepository.save(dao);
         Reservation result = reservationMapper.toDTO(saved);
@@ -208,7 +211,7 @@ public class ReservationServiceImpl implements ReservationService {
     public Reservation createNewReservation(Reservation reservation, boolean sendEmail) {
         var unavailableProducts = getUnavailableProductCustomIds(reservation);
         if (!unavailableProducts.isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "Nedostupné produkty: " + String.join(",", unavailableProducts));
+            throw new ReservationException(HttpStatus.CONFLICT, "Nedostupné produkty: " + String.join(",", unavailableProducts));
         }
         customerService.createCustomer(new CustomerDTO(null, reservation.getName(),
                                                        reservation.getSurname(), reservation.getEmail(), reservation.getPhone()));
