@@ -3,6 +3,7 @@ package cz.antik.newsletter.service.antik;
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.antik.*;
 import cz.antik.newsletter.model.mappers.ReservationMapper;
+import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
 import cz.antik.newsletter.service.GoogleDocsService;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ public class ReservationServiceImpl implements ReservationService {
         ReservationAction.PAID, this::handlePaid,
         ReservationAction.WAIT_FOR_PAYMENT, this::handleWaitForPayment
     ));
+    private final ProductRepository productRepository;
 
     @Override
     public List<Reservation> getAllReservations(List<ReservationStatus> statuses) {
@@ -111,6 +113,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     private void handleConfirm(Reservation dto, ReservationDAO dao) {
         updateCommonFields(dto, dao);
+        updateProductsAfterStatusChange(dto, ReservationAction.CONFIRM);
     }
 
     private void handleCancel(Reservation dto, ReservationDAO dao) {
@@ -203,6 +206,10 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public Reservation createNewReservation(Reservation reservation, boolean sendEmail) {
+        var unavailableProducts = getUnavailableProductCustomIds(reservation);
+        if (!unavailableProducts.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Nedostupné produkty: " + String.join(",", unavailableProducts));
+        }
         customerService.createCustomer(new CustomerDTO(null, reservation.getName(),
                                                        reservation.getSurname(), reservation.getEmail(), reservation.getPhone()));
         if (reservation.getStatus() == ReservationStatus.CONFIRMED || reservation.getStatus() == ReservationStatus.LENT) {
@@ -233,6 +240,16 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         return reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
+    }
+
+    private List<String> getUnavailableProductCustomIds(Reservation reservation) {
+        return reservation.getProducts().stream()
+            .map(product -> productRepository.findByCustomId(product.getCustomId()))
+            .filter(product -> product.getStatus() == ProductStatus.BOOKED
+                               || product.getStatus() == ProductStatus.SOLD
+                               || product.getStatus() == ProductStatus.LENT)
+            .map(ProductDAO::getCustomId)
+            .collect(Collectors.toList());
     }
 
     @Override
