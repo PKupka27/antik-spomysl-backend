@@ -99,9 +99,11 @@ public class ReservationServiceImpl implements ReservationService {
                 }
             }
             case WAIT_FOR_PAYMENT -> emailService.sendPaymentInfoEmail(result);
-            case CONFIRM, LEND, RETURN -> {
+            case CONFIRM, LEND, RETURN, EDIT -> {
                 result.setUnavailableProducts(originalRequest.getUnavailableProducts());
-                emailService.sendReservationConfirmationEmail(result);
+                if (result.getStatus() != ReservationStatus.PAID) {
+                    emailService.sendReservationConfirmationEmail(result);
+                }
             }
             default -> {}
         }
