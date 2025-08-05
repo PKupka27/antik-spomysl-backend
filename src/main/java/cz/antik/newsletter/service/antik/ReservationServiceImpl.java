@@ -225,7 +225,9 @@ public class ReservationServiceImpl implements ReservationService {
                     .collect(Collectors.toList()));
             reservation.setProducts(updatedProducts);
             Reservation saved = reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
-            if (sendEmail) emailService.sendReservationConfirmationEmail(saved);
+            if (sendEmail) {
+                emailService.sendReservationConfirmationEmail(saved);
+            }
             return saved;
         }
 

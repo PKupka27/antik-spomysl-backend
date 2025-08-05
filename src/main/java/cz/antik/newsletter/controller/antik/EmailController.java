@@ -34,9 +34,8 @@ public class EmailController extends BaseController {
     }
 
     @PostMapping("/reservation")
-    public ResponseEntity<Void> sendReservation(@RequestBody Reservation reservation) {
-        emailService.sendReservationEmail(reservation);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<Reservation> sendReservation(@RequestBody Reservation reservation) {
+        return ResponseEntity.ok(emailService.sendReservationEmail(reservation));
     }
 
 }

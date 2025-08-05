@@ -15,7 +15,7 @@ public interface EmailService {
 
     void sendQuestionEmail(Question question);
 
-    void sendReservationEmail(Reservation reservation);
+    Reservation sendReservationEmail(Reservation reservation);
 
     void sendRegistrationEmail(Registration registration);
 

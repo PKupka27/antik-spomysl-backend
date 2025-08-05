@@ -115,7 +115,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public void sendReservationEmail(Reservation reservation) {
+    public Reservation sendReservationEmail(Reservation reservation) {
         logger.info(String.format("Reservation sent for products %s from %s",
                 reservation.getProducts().stream().map(product -> product.getCustomId()).collect(Collectors.joining(",")),
                 reservation.getEmail()));
@@ -152,7 +152,7 @@ public class EmailServiceImpl implements EmailService {
             this.sendReservationCreationConfirmationEmail(reservation.getEmail(), reservation.getProducts());
 
             reservation.setStatus(ReservationStatus.NEW);
-            reservationService.createNewReservation(reservation, false);
+            return reservationService.createNewReservation(reservation, false);
 
         } catch (MessagingException e) {
             logger.info("Error when sending reservation for products to admin");
