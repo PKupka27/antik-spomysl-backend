@@ -7,5 +7,5 @@ import java.util.Optional;
 import cz.antik.newsletter.model.antik.CustomerDAO;
 
 public interface CustomerRepository extends MongoRepository<CustomerDAO, String> {
-    Optional<CustomerDAO> findByEmail(String email);
+    Optional<CustomerDAO> findByEmailIgnoreCase(String email);
 }

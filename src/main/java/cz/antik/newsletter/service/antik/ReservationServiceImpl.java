@@ -216,7 +216,7 @@ public class ReservationServiceImpl implements ReservationService {
             throw new ReservationException(HttpStatus.CONFLICT, "Nedostupné produkty: " + String.join(",", unavailableProducts));
         }
         customerService.createCustomer(new CustomerDTO(null, reservation.getName(),
-                                                       reservation.getSurname(), reservation.getEmail(), reservation.getPhone()));
+                                                       reservation.getSurname(), reservation.getEmail().toLowerCase(), reservation.getPhone()));
         if (reservation.getStatus() == ReservationStatus.CONFIRMED || reservation.getStatus() == ReservationStatus.LENT) {
             List<Product> updatedProducts = productService.saveProducts(
                 reservation.getProducts().stream()
