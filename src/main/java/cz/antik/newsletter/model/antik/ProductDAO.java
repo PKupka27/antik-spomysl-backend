@@ -32,6 +32,9 @@ public class ProductDAO {
 
     private Double discountedPrice;
 
+    // kauce for Rental
+    private Double bail;
+
     private Long lastDiscountValue;
 
     private String linkToProduct;
