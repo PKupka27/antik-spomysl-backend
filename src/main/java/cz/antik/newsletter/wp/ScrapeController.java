@@ -82,7 +82,6 @@ public class ScrapeController {
             prod.setTitle(productDetail.title());
             prod.setDescription(productDetail.popis());
             prod.setDimension(parseDimensions(productDetail.rozmery()));
-            prod.setRentalPlacementId(productDetail.id());
             prod.setOtherImagesUrl(productDetail.otherImages());
             prod.setProductImageUrl(productDetail.mainImage());
             prod.setNumberOfPieces(getPieces(productDetail.pocetKusu()));

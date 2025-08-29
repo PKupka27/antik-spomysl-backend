@@ -30,6 +30,11 @@ public class ProductDAO {
 
     private Integer numberOfPieces;
 
+    private String rentalSection;
+
+    private String rentalPlacement;
+
+    // somehow compute this not to have need to save it
     private String rentalPlacementId;
 
     private Double price;

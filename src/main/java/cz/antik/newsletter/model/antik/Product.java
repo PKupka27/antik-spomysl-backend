@@ -22,6 +22,11 @@ public class Product {
     private String id;
     private String title;
 
+    private String rentalSection;
+
+    private String rentalPlacement;
+    private String rentalPlacementId;
+
     private Double price;
     private Double bail;
 
