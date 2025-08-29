@@ -1,5 +1,12 @@
 package cz.antik.newsletter.model.common;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Dimension {
 
     private Long height;
@@ -7,37 +14,4 @@ public class Dimension {
     private Long width;
 
     private Long depth;
-
-    public Dimension() {
-    }
-
-    public Dimension(Long height, Long width, Long depth) {
-        this.height = height;
-        this.width = width;
-        this.depth = depth;
-    }
-
-    public Long getHeight() {
-        return height;
-    }
-
-    public void setHeight(Long height) {
-        this.height = height;
-    }
-
-    public Long getWidth() {
-        return width;
-    }
-
-    public void setWidth(Long width) {
-        this.width = width;
-    }
-
-    public Long getDepth() {
-        return depth;
-    }
-
-    public void setDepth(Long depth) {
-        this.depth = depth;
-    }
 }

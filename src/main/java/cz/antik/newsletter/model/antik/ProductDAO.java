@@ -28,6 +28,10 @@ public class ProductDAO {
     @TextIndexed
     private String title;
 
+    private Integer numberOfPieces;
+
+    private String rentalPlacementId;
+
     private Double price;
 
     private Double discountedPrice;

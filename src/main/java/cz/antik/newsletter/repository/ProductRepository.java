@@ -19,9 +19,16 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     List<ProductDAO> findByCategory(String category);
 
+    List<ProductDAO> findByPlacementAndUsernameUpdateIgnoreCase(
+        ProductPlacement productPlacement,
+        String usernameUpdate
+    );
+
     Set<ProductDAO> findByPlacement(ProductPlacement productPlacement);
 
     ProductDAO findByCustomId(String customId);
+
+    ProductDAO findByCustomIdAndTitle(String customId, String title);
 
     @Query(value = "{'$or': [{'title': {'$regex' : ?0,'$options': 'i'} }, {'customId': {'$regex' : ?1 ,'$options': 'i'}}]}", sort = "{'publicated': -1}")
     Page<ProductDAO> findByNameOrId(String title, String customId, Pageable pageable);
