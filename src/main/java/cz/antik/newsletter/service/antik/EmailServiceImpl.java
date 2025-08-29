@@ -32,6 +32,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 import static cz.antik.newsletter.configuration.Constants.*;
+import static cz.antik.newsletter.service.GoogleDocsService.formatPriceDrop00;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -310,14 +311,14 @@ public class EmailServiceImpl implements EmailService {
             totalAmount += reservation.getTransportPrice();
         }
 
-        result.append(String.format(paymentInfoEmail2, totalAmount.longValue(), reservation.getProducts().get(0).getCustomId().replace("s", "")));
+        result.append(String.format(paymentInfoEmail2, formatPriceDrop00(totalAmount), reservation.getProducts().get(0).getCustomId().replace("s", "")));
 
         result.append(paymentInfoEmail3);
 
         result.append(createProductListToEmail(reservation.getProducts(), reservation.getTransportPrice()));
 
         result.append(paymentInfoEmail4);
-        result.append(String.format(paymentInfoEmail5, totalAmount.longValue()));
+        result.append(String.format(paymentInfoEmail5, formatPriceDrop00(totalAmount)));
         return result.toString();
     }
 
@@ -360,16 +361,16 @@ public class EmailServiceImpl implements EmailService {
                 productList.append("</a>");
                 productList.append(" - ");
                 if(product.getDiscountedPrice() != null) {
-                    productList.append(product.getDiscountedPrice().longValue());
+                    productList.append(formatPriceDrop00(product.getDiscountedPrice()));
                 } else {
-                    productList.append(product.getPrice().longValue());
+                    productList.append(formatPriceDrop00(product.getPrice()));
                 }
                 productList.append(" Kč");
                 productList.append("</li>");
             });
 
         if(transportPrice != null) {
-            productList.append("<li>Doprava - ").append(transportPrice.longValue()).append(" Kč</li>");
+            productList.append("<li>Doprava - ").append(formatPriceDrop00(transportPrice)).append(" Kč</li>");
         }
         return productList.append("</ul>").toString();
     }
@@ -452,7 +453,7 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private String getProduct(Product p, boolean withPrice) {
-        return String.format(withPrice ? simpleProductWithPrice : simpleProduct, domain, p.getCustomId(), p.getProductImageUrl(), p.getTitle(), withPrice ? p.getPrice() : null);
+        return String.format(withPrice ? simpleProductWithPrice : simpleProduct, domain, p.getCustomId(), p.getProductImageUrl(), p.getTitle(), withPrice ? formatPriceDrop00(p.getPrice()) : null);
     }
 
     private String getProducts(List<Product> products, boolean withPrice) {

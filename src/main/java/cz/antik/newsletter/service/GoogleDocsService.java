@@ -15,11 +15,16 @@ import org.apache.commons.io.IOUtils;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
+
+import static java.lang.StringTemplate.STR;
 
 
 @Service
@@ -84,9 +89,7 @@ public class GoogleDocsService {
             List<Request> insertRequests = new ArrayList<>();
 
             // Text v pravé buňce
-            String cellText = "ID: " + product.getCustomId() + "\n"
-                              + "Title: " + product.getTitle() + "\n"
-                              + "Price: " + product.getPrice() + " Kč";
+            String cellText = buildCellText(product);
             insertRequests.add(new Request().setInsertText(new InsertTextRequest()
                                                                .setText(cellText)
                                                                .setLocation(new Location().setIndex(rightCellIndex + 1))));
@@ -138,6 +141,35 @@ public class GoogleDocsService {
             .execute();
 
         return "https://docs.google.com/document/d/" + docId + "/edit";
+    }
+
+    private static String buildCellText(Product product) {
+        String details = STR."""
+        ID: \{nz(product.getCustomId())}
+        Název: \{nz(product.getTitle())}
+        Cena: \{nz(formatPriceDrop00(product.getPrice()))} Kč
+        """;
+
+        if (product.getPlacement() == ProductPlacement.RENTAL) {
+            details += STR."""
+            Kauce: \{nz(formatPriceDrop00(product.getBail()))} Kč
+            ID umístění: \{nz(product.getRentalPlacementId())} Kč
+            """;
+        }
+        return details.strip();
+    }
+
+    private static String nz(Object o) { return o == null ? "-" : o.toString(); }
+
+    public static String formatPriceDrop00(Double value) {
+        if (value == null) return null;
+        BigDecimal bd = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
+        // if it's an integer amount after rounding, print without decimals
+        if (bd.remainder(BigDecimal.ONE).compareTo(BigDecimal.ZERO) == 0) {
+            return bd.setScale(0, RoundingMode.UNNECESSARY).toPlainString();
+        }
+        // otherwise keep 2 decimals
+        return bd.toPlainString();
     }
 
     private GoogleCredentials loadCredentials() throws Exception {
