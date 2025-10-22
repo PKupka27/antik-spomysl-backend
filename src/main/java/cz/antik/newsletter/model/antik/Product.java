@@ -30,6 +30,8 @@ public class Product {
     private Double price;
     private Double bail;
 
+    private Integer numberOfPieces;
+
     private Double discountedPrice;
 
     private Long lastDiscountValue;

@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.repository.Query;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import cz.antik.newsletter.model.ProductPlacement;
@@ -104,4 +105,15 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
     List<ProductDAO> findByStatusAndLastUpdatedBefore(ProductStatus status, Instant date);
 
     Page<ProductDAO> findByPlacementOrderByPublicatedDesc(ProductPlacement productPlacement, Pageable paging);
+
+    Optional<ProductDAO> findTopByCustomIdStartingWithOrderByCustomIdDesc(String prefix);
+
+    @Aggregation(pipeline = {
+        "{ $group: { _id: \"$customId\", count: { $sum: 1 } } }",
+        "{ $match: { count: { $gt: 1 } } }"
+    })
+    List<DuplicateCustomId> findDuplicateCustomIds();
+
+    List<ProductDAO> findByCustomIdIn(List<String> customIds);
+
 }
