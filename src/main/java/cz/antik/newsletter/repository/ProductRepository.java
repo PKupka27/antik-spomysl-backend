@@ -108,11 +108,11 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String> {
 
     Optional<ProductDAO> findTopByCustomIdStartingWithOrderByCustomIdDesc(String prefix);
 
-    @Aggregation(pipeline = {
-        "{ $group: { _id: \"$customId\", count: { $sum: 1 } } }",
-        "{ $match: { count: { $gt: 1 } } }"
-    })
-    List<DuplicateCustomId> findDuplicateCustomIds();
+//    @Aggregation(pipeline = {
+//        "{ $group: { _id: \"$customId\", count: { $sum: 1 } } }",
+//        "{ $match: { count: { $gt: 1 } } }"
+//    })
+//    List<DuplicateCustomId> findDuplicateCustomIds();
 
     List<ProductDAO> findByCustomIdIn(List<String> customIds);
 
