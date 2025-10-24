@@ -18,7 +18,7 @@ spring:
             connectiontimeout: 5000
             timeout: 5000
             writetimeout: 5000
-    username: antik.spomysl.no.reply@gmail.com
+    username: antik.novinky@gmail.com
     password: REMOVED_SMTP_PASSWORD
     port: 587
     host: smtp.gmail.com
