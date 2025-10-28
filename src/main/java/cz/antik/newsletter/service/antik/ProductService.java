@@ -1,5 +1,8 @@
 package cz.antik.newsletter.service.antik;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
@@ -7,11 +10,14 @@ import java.util.Map;
 
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
+import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
 import cz.antik.newsletter.model.payload.response.CustomIdResponse;
 import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
 
 
 public interface ProductService {
+
+    Page<Product> search(ProductFilterRequest filter, Pageable pageable, Sort sort);
 
     List<Product> addNewProducts(List<Product> products);
 
@@ -37,19 +43,13 @@ public interface ProductService {
 
     List<Product> saveProducts(List<Product> products);
 
-    void deleteByCustomId(String customId);
-
     CustomIdResponse getLastCustomId();
 
     void deleteProducts(List<Product> products);
 
-    void deleteAll();
-
     void convertSoldProducts();
 
     List<Product> discountProducts(DiscountProductsRequest request);
-
-    void capitalizeAllProductTitles();
 
     ProductDAO convertDTOtoEntity(Product product);
 

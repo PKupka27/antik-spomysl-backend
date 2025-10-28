@@ -5,8 +5,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,17 +26,16 @@ import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.model.antik.SoldProduct;
+import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
 import cz.antik.newsletter.model.payload.response.CustomIdResponse;
 import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductStatus;
 import cz.antik.newsletter.model.mappers.ProductMapper;
 import cz.antik.newsletter.model.mappers.SoldProductMapper;
-import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.SoldProductRepository;
-import cz.antik.newsletter.service.S3BucketStorageService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -47,17 +49,20 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
 
-    private final CategoryRepository categoryRepository;
-
     private final CurrencyRatesRepository currencyRatesRepository;
-
-    private final S3BucketStorageService s3BucketStorageService;
 
     private final SoldProductRepository soldProductRepository;
 
     private final ProductMapper productMapper;
 
     private final SoldProductMapper soldProductMapper;
+
+    @Override
+    public Page<Product> search(ProductFilterRequest filter, Pageable pageable, Sort sort) {
+        filter.setLoggedIn(isLoggedIn());
+        Page<ProductDAO> page = productRepository.search(filter, pageable, sort);
+        return page.map(this::convertEntityToDTO);
+    }
 
     @Override
     public List<Product> addNewProducts(List<Product> products) {
@@ -94,13 +99,20 @@ public class ProductServiceImpl implements ProductService {
             List<Product> products = new ArrayList<Product>();
             Pageable paging = PageRequest.of(page, size);
 
+            List<ProductPlacement> excludedPlacements = new ArrayList<>();
+
+            // Only anonymous users can’t see RENTALs
+            if (!isLoggedIn()) {
+                excludedPlacements.add(ProductPlacement.RENTAL);
+            }
+
             Page<ProductDAO> pageTuts;
             if (searchedValue == null) {
                 pageTuts = fromAdmin ? productRepository.findByOrderByPublicatedDesc(paging)
                                      : productRepository.findByStatusNotInAndPlacementNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT),
-                                                                                                                 List.of(ProductPlacement.RENTAL), paging);
+                                                                                                                 excludedPlacements, paging);
             } else {
-                pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
+                pageTuts = getData(searchType, searchedValue, paging, fromAdmin, excludedPlacements);
             }
             products = pageTuts.getContent().stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
 
@@ -122,26 +134,26 @@ public class ProductServiceImpl implements ProductService {
     // category is searching by category id
     // subcategory searching by subcategory id
     // status is searching by status
-    private Page<ProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin) {
+    private Page<ProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin, List<ProductPlacement> excludedPlacements) {
         switch (searchType) {
             case "fulltext":
                 return fromAdmin ? productRepository.findByNameOrId(diacriticSensitiveRegex(searchedValue), searchedValue, paging)
-                                 : productRepository.findByNameOrIdAndStatusNotAndPlacementNot(diacriticSensitiveRegex(searchedValue),
+                                 : productRepository.findByNameOrIdAndStatusNotAndPlacementNotIn(diacriticSensitiveRegex(searchedValue),
                                                                                                searchedValue, ProductStatus.DRAFT,
-                                                                                               ProductPlacement.RENTAL, paging);
+                                                                                               excludedPlacements, paging);
             case "category":
                 return fromAdmin ? productRepository.findByCategory(searchedValue, paging)
-                                 : productRepository.findByCategoryAndStatusNotAndPlacementNotOrderByPublicatedDesc(searchedValue, ProductStatus.DRAFT,
-                                                                                                                    ProductPlacement.RENTAL, paging);
+                                 : productRepository.findByCategoryAndStatusNotAndPlacementNotInOrderByPublicatedDesc(searchedValue, ProductStatus.DRAFT,
+                                                                                                                    excludedPlacements, paging);
             case "subcategory":
                 return fromAdmin ? productRepository.findBySubCategory(searchedValue, paging)
-                                 : productRepository.findBySubCategoryAndStatusNotAndPlacementNot(searchedValue, ProductStatus.DRAFT,
-                                                                                                  ProductPlacement.RENTAL, paging);
+                                 : productRepository.findBySubCategoryAndStatusNotAndPlacementNotIn(searchedValue, ProductStatus.DRAFT,
+                                                                                                  excludedPlacements, paging);
 
             case "status":
                 return fromAdmin ? productRepository.findByStatusOrderByPublicatedDesc(ProductStatus.valueOf(searchedValue), paging)
                                  : productRepository.findByStatusAndPlacementNotInOrderByPublicatedDesc(ProductStatus.valueOf(searchedValue),
-                                                                                                        List.of(ProductPlacement.RENTAL),
+                                                                                                        excludedPlacements,
                                                                                                         paging);
             case "placement":
                 return productRepository.findByPlacementOrderByPublicatedDesc(ProductPlacement.valueOf(searchedValue.toUpperCase()), paging);
@@ -150,7 +162,7 @@ public class ProductServiceImpl implements ProductService {
             default:
                 return fromAdmin ? productRepository.findByOrderByPublicatedDesc(paging)
                                  : productRepository.findByStatusNotInAndPlacementNotInOrderByPublicatedDesc(List.of(ProductStatus.DRAFT),
-                                                                                                             List.of(ProductPlacement.RENTAL), paging);
+                                                                                                             excludedPlacements, paging);
         }
     }
 
@@ -235,11 +247,6 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public void deleteByCustomId(String customId) {
-        this.productRepository.deleteByCustomId(customId);
-    }
-
-    @Override
     public CustomIdResponse getLastCustomId() {
         String lastUsedCustomId = productRepository.findTopByOrderByPublicatedDesc().getCustomId();
         long newCustomId = parseLong(lastUsedCustomId.replace("s", ""));
@@ -251,11 +258,6 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public void deleteProducts(List<Product> products) {
         this.productRepository.deleteAll(products.stream().map(this::convertDTOtoEntity).collect(Collectors.toList()));
-    }
-
-    @Override
-    public void deleteAll() {
-        this.productRepository.deleteAll();
     }
 
     @Override
@@ -280,35 +282,6 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.saveAll(discountedProducts).stream().map(this::convertEntityToDTO).collect(Collectors.toList());
     }
 
-    @Transactional
-    public void capitalizeAllProductTitles() {
-        List<ProductDAO> allProducts = productRepository.findAll();
-        List<ProductDAO> updatedProducts = new ArrayList<>();
-
-        for (ProductDAO product : allProducts) {
-            String originalTitle = product.getTitle();
-            if (originalTitle != null && !originalTitle.isBlank()) {
-                String capitalized = capitalizeFirstLetter(originalTitle);
-                if (!capitalized.equals(originalTitle)) {
-                    product.setTitle(capitalized);
-                    updatedProducts.add(product);
-                }
-            }
-        }
-
-        if (!updatedProducts.isEmpty()) {
-            productRepository.saveAll(updatedProducts);
-            System.out.println("Updated " + updatedProducts.size() + " product titles.");
-        } else {
-            System.out.println("No product titles needed updates.");
-        }
-    }
-
-    private String capitalizeFirstLetter(String input) {
-        if (input == null || input.isBlank()) return input;
-        return input.substring(0, 1).toUpperCase() + input.substring(1);
-    }
-
     private SoldProduct convertProductToSoldProduct(ProductDAO product) {
         return soldProductMapper.toDTOFromProduct(product);
     }
@@ -326,5 +299,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
 
+    private boolean isLoggedIn() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null
+               && authentication.isAuthenticated()
+               && !"anonymousUser".equals(authentication.getPrincipal());
+    }
 
 }
