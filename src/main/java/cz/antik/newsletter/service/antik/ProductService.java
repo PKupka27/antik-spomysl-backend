@@ -3,10 +3,8 @@ package cz.antik.newsletter.service.antik;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
 
 import java.util.List;
-import java.util.Map;
 
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
@@ -26,8 +24,6 @@ public interface ProductService {
     Product findByCustomId(String customId);
 
     Product findById(String id);
-
-    ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin);
 
     List<Product> getNewestProducts();
 

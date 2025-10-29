@@ -51,7 +51,6 @@ public class ProductController extends BaseController {
         return ResponseEntity.ok(buildPagedResponse(result));
     }
 
-
     @PostMapping
     public List<Product> addNewProducts(@RequestBody List<Product> products) {
         return productService.addNewProducts(products);
@@ -90,16 +89,6 @@ public class ProductController extends BaseController {
     @GetMapping("/custom-id")
     public ResponseEntity<CustomIdResponse> getProductByCustomId() {
         return ResponseEntity.ok(productService.getLastCustomId());
-    }
-
-    @GetMapping
-    public ResponseEntity<Map<String, Object>> getByFilter(
-        @RequestParam(value = "searchedValue", required = false) String searchedValue,
-        @RequestParam(value = "searchType", required = false) String searchType,
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "3") int size,
-        @RequestParam(defaultValue = "false") boolean fromAdmin) {
-        return productService.getFilteredPageableProducts(searchedValue, searchType, page, size, fromAdmin);
     }
 
     @GetMapping("/new")

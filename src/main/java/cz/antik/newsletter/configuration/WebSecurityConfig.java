@@ -63,7 +63,8 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
                                            .requestMatchers(HttpMethod.PUT, "/api/auth/role/**").hasRole("ADMIN")
-                                           .requestMatchers(HttpMethod.POST, "/products/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.POST, "/products/new").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/text-editor").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/categories/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/scanner-password/**").hasRole("ADMIN")
@@ -72,6 +73,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.PATCH, "/products/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.GET, "/product-lists/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.DELETE, "/product-lists/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.POST, "/products/filter").permitAll()
                                            .requestMatchers(HttpMethod.POST, "/product-lists/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products/**").permitAll()

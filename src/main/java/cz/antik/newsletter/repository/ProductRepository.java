@@ -10,7 +10,6 @@ import org.springframework.data.mongodb.repository.Query;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductDAO;
@@ -86,8 +85,6 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String>, 
 
     @Query("{'$and': [{'publicated': {'$gte': ?0, '$lt': ?1}}, {'categories': ?2}, {'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}}]}")
     List<ProductDAO> findNewsProductsByCategory(Instant weekBefore, Instant now, String category);
-
-    void deleteByCustomId(String customId);
 
     ProductDAO findTopByOrderByPublicatedDesc();
 
