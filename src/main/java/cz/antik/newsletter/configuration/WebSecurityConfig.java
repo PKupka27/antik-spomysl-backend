@@ -16,6 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import java.util.List;
+
 import cz.antik.newsletter.service.UserDetailsServiceImpl;
 
 @Configuration
@@ -57,6 +59,19 @@ public class WebSecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            .cors(cors -> cors.configurationSource(request -> {
+                var config = new org.springframework.web.cors.CorsConfiguration();
+                config.setAllowedOriginPatterns(List.of(
+                    "http://localhost:4200",
+                    "https://antik-spomysl.cz",
+                    "https://www.antik-spomysl.cz",
+                    "https://app.antik-be.cz"
+                ));
+                config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                config.setAllowedHeaders(List.of("*"));
+                config.setAllowCredentials(true);
+                return config;
+            }))
             .csrf(csrf -> csrf.disable())
             .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -77,20 +92,19 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.POST, "/product-lists/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products/**").permitAll()
-                                           .requestMatchers( "/artregional/**").hasRole("ARTREGIONAL")
-                                           .requestMatchers( "/reservations/**").hasRole("ADMIN")
-                                           .requestMatchers( "/customers/**").hasRole("ADMIN")
-                                           .requestMatchers( "/configurations/**").hasRole("ADMIN")
-                                           .requestMatchers( "/sold-products/**").hasRole("ADMIN")
+                                           .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
+                                           .requestMatchers("/reservations/**").hasRole("ADMIN")
+                                           .requestMatchers("/customers/**").hasRole("ADMIN")
+                                           .requestMatchers("/configurations/**").hasRole("ADMIN")
+                                           .requestMatchers("/sold-products/**").hasRole("ADMIN")
                                            .requestMatchers("/upload/**").hasRole("ADMIN")
                                            .anyRequest().permitAll()
             );
 
-        http.cors();
         http.authenticationProvider(authenticationProvider());
-
         http.addFilterBefore(authenticationJwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
+
 }

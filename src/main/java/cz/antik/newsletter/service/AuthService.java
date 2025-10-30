@@ -7,6 +7,8 @@ import cz.antik.newsletter.model.payload.request.LoginRequest;
 import cz.antik.newsletter.model.payload.request.SignupRequest;
 import cz.antik.newsletter.model.payload.request.TokenRefreshRequest;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 public interface AuthService {
 
     ResponseEntity registerUser(SignupRequest signupRequest);
@@ -15,4 +17,6 @@ public interface AuthService {
 
     ResponseEntity<?> authenticateUser(LoginRequest loginRequest);
     ResponseEntity<?> addRoleToUser(String username, ERole role);
+    ResponseEntity<?> logoutUser(HttpServletResponse response);
+
 }
