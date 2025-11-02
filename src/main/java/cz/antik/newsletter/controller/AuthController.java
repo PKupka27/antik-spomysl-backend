@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.common.UserDetailsImpl;
@@ -62,6 +63,9 @@ public class AuthController extends BaseController {
         return ResponseEntity.ok(Map.of(
             "username", user.getUsername(),
             "roles", user.getAuthorities()
+                .stream()
+                .map(item -> item.getAuthority())
+                .collect(Collectors.toList())
         ));
     }
 }

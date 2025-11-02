@@ -67,7 +67,7 @@ public class WebSecurityConfig {
                     "https://www.antik-spomysl.cz",
                     "https://app.antik-be.cz"
                 ));
-                config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"));
                 config.setAllowedHeaders(List.of("*"));
                 config.setAllowCredentials(true);
                 return config;
