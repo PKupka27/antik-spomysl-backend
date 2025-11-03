@@ -32,6 +32,9 @@ public class Product {
 
     private Integer numberOfPieces;
 
+    private Integer quantityToBook;
+    private Integer numberOfSoldPieces;
+
     private Double discountedPrice;
 
     private Long lastDiscountValue;

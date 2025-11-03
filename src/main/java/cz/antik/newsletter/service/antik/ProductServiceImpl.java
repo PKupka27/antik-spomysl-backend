@@ -3,22 +3,16 @@ package cz.antik.newsletter.service.antik;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -29,7 +23,6 @@ import cz.antik.newsletter.model.antik.SoldProduct;
 import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
 import cz.antik.newsletter.model.payload.response.CustomIdResponse;
 import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
-import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductStatus;
 import cz.antik.newsletter.model.mappers.ProductMapper;
 import cz.antik.newsletter.model.mappers.SoldProductMapper;
@@ -218,6 +211,9 @@ public class ProductServiceImpl implements ProductService {
         if (dto.getPrice() != null) {
             dto.setPriceEur(dto.getStatus() == ProductStatus.DISCOUNTED || Objects.nonNull(dto.getDiscountedPrice()) ? dto.getDiscountedPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue() : dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
         }
+//        if(dto.getNumberOfPieces() > 1) {
+//            dto.setTitle(String.format("%s (skladem %sks)", dto.getTitle(), dto.getNumberOfPieces()));
+//        }
         return dto;
     }
 

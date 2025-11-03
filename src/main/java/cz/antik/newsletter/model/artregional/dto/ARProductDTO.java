@@ -77,4 +77,8 @@ public class ARProductDTO {
 
     private String shortDescription;
 
+    private boolean numbered;
+
+    private String numberedValue;
+
 }

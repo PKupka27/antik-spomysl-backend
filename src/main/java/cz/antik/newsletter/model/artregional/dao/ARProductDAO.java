@@ -66,6 +66,10 @@ public class ARProductDAO extends BaseProduct {
 
     private Long datedYear;
 
+    private boolean numbered;
+
+    private String numberedValue;
+
     private String adjustment;
 
     private String shortDescription;

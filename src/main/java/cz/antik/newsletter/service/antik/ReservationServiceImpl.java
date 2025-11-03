@@ -178,6 +178,35 @@ public class ReservationServiceImpl implements ReservationService {
             .filter(Objects::nonNull)
             .peek(product -> {
                 if (!product.getStatus().equals(ReservationStatus.SOLD)) {
+
+                    // --- Handle quantity changes ---
+                    if (action == ReservationAction.CONFIRM) {
+                        // When confirming, reduce numberOfPieces by quantityToBook
+                        if (product.getQuantityToBook() != null && product.getNumberOfPieces() != null) {
+                            int newCount = product.getNumberOfPieces() - product.getQuantityToBook();
+                            product.setNumberOfPieces(Math.max(newCount, 0)); // prevent negative
+                        }
+                    }
+
+                    if (action == ReservationAction.COMPLETE) {
+                        // When confirming, reduce numberOfPieces by quantityToBook
+                        if (product.getQuantityToBook() != null && product.getNumberOfPieces() != null) {
+//                            int newCount = product.getNumberOfPieces() - product.getQuantityToBook();
+//                            product.setNumberOfPieces(Math.max(newCount, 0));
+
+                            product.setNumberOfSoldPieces(product.getQuantityToBook());
+                            product.setQuantityToBook(0);// prevent negative
+                        }
+                    }
+
+                    if (action == ReservationAction.CANCEL
+                        && dto.getStatus() != ReservationStatus.NEW
+                        && product.getQuantityToBook() != null
+                        && product.getNumberOfPieces() != null) {
+                        // When cancelling a non-NEW reservation, return pieces back
+                        product.setNumberOfPieces(product.getNumberOfPieces() + product.getQuantityToBook());
+                    }
+
                     if (action == ReservationAction.CANCEL && product.getDiscountedPrice() != null) {
                         product.setStatus(ProductStatus.DISCOUNTED);
                     } else {
@@ -220,8 +249,17 @@ public class ReservationServiceImpl implements ReservationService {
         if (reservation.getStatus() == ReservationStatus.CONFIRMED || reservation.getStatus() == ReservationStatus.LENT) {
             List<Product> updatedProducts = productService.saveProducts(
                 reservation.getProducts().stream()
-                    .peek(product -> product.setStatus(
-                        reservation.getStatus() == ReservationStatus.CONFIRMED ? ProductStatus.BOOKED : ProductStatus.LENT))
+                    .peek(product -> {
+                        if((product.getQuantityToBook() != null
+                            && product.getNumberOfPieces() != null
+                            && product.getQuantityToBook() < product.getNumberOfPieces())) {
+                            product.setNumberOfPieces(product.getNumberOfPieces() - product.getQuantityToBook());
+                        } else {
+                            product.setStatus(
+                                reservation.getStatus() == ReservationStatus.CONFIRMED ? ProductStatus.BOOKED : ProductStatus.LENT);
+                        }
+
+                    })
                     .collect(Collectors.toList()));
             reservation.setProducts(updatedProducts);
             Reservation saved = reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
@@ -246,6 +284,7 @@ public class ReservationServiceImpl implements ReservationService {
             return reservationMapper.toDTO(reservationRepository.save(dao));
         }
 
+        productService.saveProducts(reservation.getProducts());
         return reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
     }
 

@@ -9,9 +9,7 @@ import cz.antik.newsletter.model.antik.ProductDAO;
 @Mapper(componentModel = "spring")
 public interface ProductMapper {
 
-
     ProductDAO toDAO(Product product);
-
 
     @Mapping(target = "rentalPlacementId",
         expression = "java(ProductMapper.buildRentalPlacementId(src.getRentalSection(), src.getRentalPlacement(), src.getCustomId()))")
