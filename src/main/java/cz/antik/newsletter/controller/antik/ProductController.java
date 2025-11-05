@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import cz.antik.newsletter.controller.common.BaseController;
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
 import cz.antik.newsletter.model.payload.response.CustomIdResponse;
@@ -86,9 +87,9 @@ public class ProductController extends BaseController {
         return productService.findById(id);
     }
 
-    @GetMapping("/custom-id")
-    public ResponseEntity<CustomIdResponse> getProductByCustomId() {
-        return ResponseEntity.ok(productService.getLastCustomId());
+    @GetMapping("/custom-id/{productPlacement}")
+    public ResponseEntity<CustomIdResponse> getProductByCustomId(@PathVariable ProductPlacement productPlacement) {
+        return ResponseEntity.ok(productService.getLastCustomId(productPlacement));
     }
 
     @GetMapping("/new")

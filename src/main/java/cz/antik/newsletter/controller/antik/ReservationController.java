@@ -51,4 +51,9 @@ public class ReservationController extends BaseController {
     public Reservation generateProductList(@PathVariable String id) {
         return reservationService.generateDocument(id);
     }
+
+    @PatchMapping("/{id}/approve/{productPlacement}")
+    public Reservation approveReservationSection(@PathVariable String id, @PathVariable String productPlacement, @RequestBody Reservation reservation) {
+        return reservationService.approveReservationSection(id, productPlacement, reservation);
+    }
 }

@@ -88,6 +88,8 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String>, 
 
     ProductDAO findTopByOrderByPublicatedDesc();
 
+    Optional<ProductDAO> findTopByCustomIdStartingWithOrderByPublicatedDesc(String prefix);
+
     List<ProductDAO> findByStatusAndLastUpdatedBefore(ProductStatus status, Instant date);
 
     Page<ProductDAO> findByPlacementOrderByPublicatedDesc(ProductPlacement productPlacement, Pageable paging);

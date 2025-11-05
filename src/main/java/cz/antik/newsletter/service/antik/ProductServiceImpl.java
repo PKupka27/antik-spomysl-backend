@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.model.antik.SoldProduct;
@@ -167,12 +168,31 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public CustomIdResponse getLastCustomId() {
-        String lastUsedCustomId = productRepository.findTopByOrderByPublicatedDesc().getCustomId();
-        long newCustomId = parseLong(lastUsedCustomId.replace("s", ""));
+    public CustomIdResponse getLastCustomId(ProductPlacement productPlacement) {
+        String prefix = getPrefix(productPlacement);
+
+        ProductDAO latest = productRepository
+            .findTopByCustomIdStartingWithOrderByPublicatedDesc(prefix)
+            .orElseThrow(() -> new RuntimeException("No products found"));
+
+        String lastUsedCustomId = latest.getCustomId();
+
+        long newCustomId = Long.parseLong(lastUsedCustomId.replace(prefix, ""));
         newCustomId++;
-        CustomIdResponse customIdResponse = new CustomIdResponse("s" + newCustomId);
-        return customIdResponse;
+
+        // Always keep prefix + 5 digits (e.g. S01998)
+        String formattedId = String.format("%s%05d", prefix, newCustomId);
+
+        return new CustomIdResponse(formattedId);
+    }
+
+    private String getPrefix(ProductPlacement productPlacement) {
+        return switch (productPlacement) {
+            case RENTAL -> "f";
+            case OLD_STORE -> "k";
+            case NEW_STORE -> "s";
+            default -> null;
+        };
     }
 
     @Override

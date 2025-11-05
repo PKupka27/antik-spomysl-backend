@@ -6,6 +6,7 @@ import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
@@ -39,7 +40,7 @@ public interface ProductService {
 
     List<Product> saveProducts(List<Product> products);
 
-    CustomIdResponse getLastCustomId();
+    CustomIdResponse getLastCustomId(ProductPlacement productPlacement);
 
     void deleteProducts(List<Product> products);
 

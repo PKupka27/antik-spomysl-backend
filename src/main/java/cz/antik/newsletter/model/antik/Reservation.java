@@ -40,4 +40,8 @@ public class Reservation {
     private Double transportPrice;
 
     private String generatedDocUrl;
+
+    private boolean approvedByOldStore;
+    private boolean approvedByNewStore;
+    private boolean approvedByRental;
 }

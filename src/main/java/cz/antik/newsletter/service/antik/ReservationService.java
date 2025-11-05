@@ -22,4 +22,6 @@ public interface ReservationService {
     Reservation generateDocument(String id);
 
     public void deleteOldReservations();
+
+    Reservation approveReservationSection(String id, String productPlacement, Reservation reservation);
 }

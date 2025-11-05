@@ -2,6 +2,7 @@ package cz.antik.newsletter.service.antik;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.exception.ReservationException;
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.*;
 import cz.antik.newsletter.model.mappers.ReservationMapper;
 import cz.antik.newsletter.repository.ProductRepository;
@@ -285,8 +286,38 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         productService.saveProducts(reservation.getProducts());
+
+        if(hasDifferentPlacements(reservation.getProducts())) {
+            reservation.setApprovedByOldStore(true);
+            reservation.setApprovedByNewStore(true);
+            reservation.setApprovedByRental(true);
+        } else {
+            Set<ProductPlacement> placements = reservation.getProducts().stream()
+                .map(Product::getPlacement)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+            // Set approved flags based on what is missing
+            reservation.setApprovedByOldStore(!placements.contains("OLD_STORE"));
+            reservation.setApprovedByNewStore(!placements.contains("NEW_STORE"));
+            reservation.setApprovedByRental(!placements.contains("RENTAL"));
+        }
+
         return reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
     }
+
+    private boolean hasDifferentPlacements(List<Product> products) {
+        if (products == null || products.size() < 2) {
+            return false;
+        }
+        long distinctPlacements = products.stream()
+            .map(Product::getPlacement)
+            .filter(Objects::nonNull)
+            .distinct()
+            .count();
+        return distinctPlacements > 1;
+    }
+
 
     private List<String> getUnavailableProductCustomIds(Reservation reservation) {
         return reservation.getProducts().stream()
@@ -342,6 +373,37 @@ public class ReservationServiceImpl implements ReservationService {
 
         logger.info("Found {} outdated reservations to delete", outdatedReservations.size());
         reservationRepository.deleteAll(outdatedReservations);
+    }
+
+    @Override
+    public Reservation approveReservationSection(String id, String productPlacement, Reservation reservation) {
+        ReservationDAO dao = reservationRepository.findById(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
+
+        updateCommonFields(reservation, dao);
+        dao.setNote(reservation.getNote());
+        dao.setCustomerNote(reservation.getCustomerNote());
+        dao.setEndOfReservation(reservation.getEndOfReservation());
+        removeUnavailableProducts(reservation, dao);
+
+        var prodPlacement = ProductPlacement.valueOf(productPlacement);
+        switch (prodPlacement) {
+            case ProductPlacement.OLD_STORE:
+                dao.setApprovedByOldStore(true);
+                break;
+            case ProductPlacement.NEW_STORE:
+                dao.setApprovedByNewStore(true);
+                break;
+            case ProductPlacement.RENTAL:
+                dao.setApprovedByRental(true);
+                break;
+        }
+
+        if(dao.isApprovedByRental() && dao.isApprovedByOldStore() && dao.isApprovedByNewStore()) {
+            return this.changeReservationStatus(reservation,ReservationAction.CONFIRM,true);
+        } else {
+            return reservationMapper.toDTO(reservationRepository.save(dao));
+        }
     }
 
 
