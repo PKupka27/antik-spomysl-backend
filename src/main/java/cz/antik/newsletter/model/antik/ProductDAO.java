@@ -1,7 +1,9 @@
 package cz.antik.newsletter.model.antik;
 
+import org.springframework.data.annotation.CreatedBy;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.TextIndexed;
 import org.springframework.data.mongodb.core.mapping.Field;
@@ -79,8 +81,10 @@ public class ProductDAO {
 
     private Instant publicated;
 
+    @CreatedBy
     private String usernameCreation;
 
+    @LastModifiedBy
     private String usernameUpdate;
 
     private ProductPlacement placement;

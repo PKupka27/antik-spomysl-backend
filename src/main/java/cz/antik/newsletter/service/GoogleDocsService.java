@@ -156,6 +156,11 @@ public class GoogleDocsService {
             ID umístění: \{nz(product.getRentalPlacementId())} Kč
             """;
         }
+        if (product.getNumberOfPieces() != null && product.getNumberOfPieces() > 1 && product.getQuantityToBook() != null) {
+            details += STR."""
+            Počet kusů: \{nz(product.getNumberOfPieces())}
+            """;
+        }
         return details.strip();
     }
 

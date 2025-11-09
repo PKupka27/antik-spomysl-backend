@@ -16,7 +16,7 @@ import java.util.Optional;
 @SpringBootApplication
 @EnableScheduling
 @EnableWebSecurity
-@EnableMongoAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
+@EnableMongoAuditing(auditorAwareRef = "auditorProvider", dateTimeProviderRef = "auditingDateTimeProvider")
 @EnableMongoRepositories("cz.antik.newsletter.repository")
 public class NewsletterApplication {
 

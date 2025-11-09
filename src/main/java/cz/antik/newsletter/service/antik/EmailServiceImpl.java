@@ -302,10 +302,18 @@ public class EmailServiceImpl implements EmailService {
         StringBuilder result = new StringBuilder(paymentInfoEmail1);
 
         Double totalAmount = reservation.getProducts().stream()
-                .filter(Objects::nonNull) // filtering null products if any
-                .map(product -> product.getDiscountedPrice() != null ? product.getDiscountedPrice() : product.getPrice())  // or use mapToDouble(Product::getPrice)
-                .filter(Objects::nonNull) // ensuring that prices are not null
-                .reduce(0.0, Double::sum);
+            .filter(Objects::nonNull)
+            .map(product -> {
+                Double price = product.getDiscountedPrice() != null ? product.getDiscountedPrice() : product.getPrice();
+                if (price == null) return 0.0;
+
+                int qty = (product.getQuantityToBook() != null && product.getQuantityToBook() > 0)
+                          ? product.getQuantityToBook()
+                          : 1;
+
+                return price * qty;
+            })
+            .reduce(0.0, Double::sum);
 
         if (reservation.getTransportPrice() != null && reservation.getTransportPrice() != 0) {
             totalAmount += reservation.getTransportPrice();
@@ -348,32 +356,53 @@ public class EmailServiceImpl implements EmailService {
     private String createProductListToEmail(List<Product> products, Double transportPrice) {
         StringBuilder productList = new StringBuilder("<ul>");
 
-        products
-            .stream()
-            .forEach(product -> {
-                productList.append("<li><a href=\"");
-                productList.append(this.domain);
-                productList.append(product.getCustomId());
-                productList.append("\" >" );
-                productList.append(product.getTitle());
-                productList.append(" - ");
-                productList.append(product.getCustomId());
-                productList.append("</a>");
-                productList.append(" - ");
-                if(product.getDiscountedPrice() != null) {
-                    productList.append(formatPriceDrop00(product.getDiscountedPrice()));
-                } else {
-                    productList.append(formatPriceDrop00(product.getPrice()));
-                }
-                productList.append(" Kč");
-                productList.append("</li>");
-            });
+        products.forEach(product -> {
+            productList.append("<li><a href=\"")
+                .append(this.domain)
+                .append(product.getCustomId())
+                .append("\" >")
+                .append(product.getTitle())
+                .append(" - ")
+                .append(product.getCustomId())
+                .append("</a> - ");
 
-        if(transportPrice != null) {
-            productList.append("<li>Doprava - ").append(formatPriceDrop00(transportPrice)).append(" Kč</li>");
+            // Pick discounted or regular price
+            Double unitPrice = product.getDiscountedPrice() != null ? product.getDiscountedPrice() : product.getPrice();
+            if (unitPrice == null) unitPrice = 0.0;
+
+            // Determine quantity
+            int qty = (product.getQuantityToBook() != null && product.getQuantityToBook() > 0)
+                      ? product.getQuantityToBook()
+                      : 1;
+
+            // Compute total for this product
+            double totalPrice = unitPrice * qty;
+
+            // Append info depending on pieces
+            if (product.getNumberOfPieces() != null && product.getNumberOfPieces() > 1) {
+                // Show both unit price and quantity
+                productList.append(String.format("%s Kč × %d ks = %s Kč",
+                                                 formatPriceDrop00(unitPrice),
+                                                 qty,
+                                                 formatPriceDrop00(totalPrice)
+                ));
+            } else {
+                // Just show single price
+                productList.append(formatPriceDrop00(totalPrice)).append(" Kč");
+            }
+
+            productList.append("</li>");
+        });
+
+        if (transportPrice != null) {
+            productList.append("<li>Doprava - ")
+                .append(formatPriceDrop00(transportPrice))
+                .append(" Kč</li>");
         }
+
         return productList.append("</ul>").toString();
     }
+
 
     public void sendEmails() {
         logger.info("Newsletter started");

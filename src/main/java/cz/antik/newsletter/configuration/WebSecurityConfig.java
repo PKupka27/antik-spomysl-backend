@@ -92,6 +92,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.POST, "/product-lists/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products/**").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
                                            .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
                                            .requestMatchers("/reservations/**").hasRole("ADMIN")
                                            .requestMatchers("/customers/**").hasRole("ADMIN")
