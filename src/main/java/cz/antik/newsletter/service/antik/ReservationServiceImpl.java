@@ -206,6 +206,7 @@ public class ReservationServiceImpl implements ReservationService {
                         && product.getNumberOfPieces() != null) {
                         // When cancelling a non-NEW reservation, return pieces back
                         product.setNumberOfPieces(product.getNumberOfPieces() + product.getQuantityToBook());
+                        product.setQuantityToBook(0);
                     }
 
                     if (action == ReservationAction.CANCEL && product.getDiscountedPrice() != null) {

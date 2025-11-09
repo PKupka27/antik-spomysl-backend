@@ -131,6 +131,63 @@ public class GoogleDocsService {
             docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(insertRequests)).execute();
         }
 
+        // 4. Compute total price
+        double totalAmount = products.stream()
+            .filter(p -> p != null)
+            .mapToDouble(p -> {
+                double price = p.getDiscountedPrice() != null ? p.getDiscountedPrice() :
+                               (p.getPrice() != null ? p.getPrice() : 0.0);
+                int qty = (p.getQuantityToBook() != null && p.getQuantityToBook() > 0)
+                          ? p.getQuantityToBook()
+                          : 1;
+                return price * qty;
+            })
+            .sum();
+
+        String totalText = "\n\nCena celkem: " + formatPriceDrop00(totalAmount) + " Kč";
+
+// ✅ 5. Get document to find end index
+        Document updatedDoc = docsService.documents().get(docId).execute();
+        int endIndex = updatedDoc.getBody().getContent()
+            .get(updatedDoc.getBody().getContent().size() - 1)
+            .getEndIndex();
+
+// Calculate where we will insert the text
+        int insertIndex = endIndex - 1;
+        int textLength = totalText.length();
+        int startOfInsertedText = insertIndex;
+        int endOfInsertedText = insertIndex + textLength;
+
+// ✅ 6. Build requests
+        List<Request> totalRequests = new ArrayList<>();
+
+// Insert text
+        totalRequests.add(new Request().setInsertText(new InsertTextRequest()
+                                                          .setText(totalText)
+                                                          .setLocation(new Location().setIndex(insertIndex))));
+
+// Align paragraph to the right (END)
+        totalRequests.add(new Request().setUpdateParagraphStyle(new UpdateParagraphStyleRequest()
+                                                                    .setFields("alignment")
+                                                                    .setRange(new Range()
+                                                                                  .setStartIndex(startOfInsertedText)
+                                                                                  .setEndIndex(endOfInsertedText))
+                                                                    .setParagraphStyle(new ParagraphStyle().setAlignment("END"))));
+
+// Make text bold + bigger
+        totalRequests.add(new Request().setUpdateTextStyle(new UpdateTextStyleRequest()
+                                                               .setFields("bold,fontSize")
+                                                               .setRange(new Range()
+                                                                             .setStartIndex(startOfInsertedText)
+                                                                             .setEndIndex(endOfInsertedText))
+                                                               .setTextStyle(new TextStyle()
+                                                                                 .setBold(true)
+                                                                                 .setFontSize(new Dimension().setMagnitude(16.0).setUnit("PT")))));
+
+// Execute
+        docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(totalRequests)).execute();
+
+
         // 4. Sdílej dokument s Google účtem
         Permission publicEditPermission = new Permission()
             .setType("anyone")
@@ -147,7 +204,7 @@ public class GoogleDocsService {
         String details = STR."""
         ID: \{nz(product.getCustomId())}
         Název: \{nz(product.getTitle())}
-        Cena: \{nz(formatPriceDrop00(product.getPrice()))} Kč
+        Cena za kus: \{nz(formatPriceDrop00(product.getPrice()))} Kč
         """;
 
         if (product.getPlacement() == ProductPlacement.RENTAL) {
@@ -158,7 +215,8 @@ public class GoogleDocsService {
         }
         if (product.getNumberOfPieces() != null && product.getNumberOfPieces() > 1 && product.getQuantityToBook() != null) {
             details += STR."""
-            Počet kusů: \{nz(product.getNumberOfPieces())}
+            Počet kusů: \{nz(product.getQuantityToBook())}
+            Cena celkem: \{nz(formatPriceDrop00(product.getQuantityToBook() * product.getPrice()))} Kč
             """;
         }
         return details.strip();
