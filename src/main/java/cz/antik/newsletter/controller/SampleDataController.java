@@ -15,19 +15,13 @@ import java.net.URL;
 
 import java.text.Normalizer;
 import java.util.Locale;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import cz.antik.newsletter.model.ProductPlacement;
-import cz.antik.newsletter.model.antik.ConfigurationDTO;
-import cz.antik.newsletter.model.antik.CustomerDAO;
-import cz.antik.newsletter.model.antik.CustomerDTO;
+
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CustomerRepository;
-import cz.antik.newsletter.repository.DuplicateCustomId;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
 import cz.antik.newsletter.repository.SoldProductRepository;
@@ -44,10 +38,7 @@ import cz.antik.newsletter.service.S3BucketStorageService;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @RestController
