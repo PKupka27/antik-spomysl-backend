@@ -28,7 +28,6 @@ public class ReservationDAO {
     String phone;
     String message;
 
-    @DBRef
     List<ProductDAO> products;
 
     private Boolean paid;

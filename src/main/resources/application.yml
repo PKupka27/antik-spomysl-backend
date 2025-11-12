@@ -4,7 +4,7 @@ spring:
 #      api-key: REMOVED_OPENAI_API_KEY
 #      model: gpt-4o
   profiles:
-    active: web
+    active: admin
   main:
     web-application-type: servlet
     allow-bean-definition-overriding: true

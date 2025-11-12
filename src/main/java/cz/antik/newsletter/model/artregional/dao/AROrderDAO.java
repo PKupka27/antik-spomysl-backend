@@ -22,6 +22,16 @@ public class AROrderDAO {
     @Id
     private String id;
 
+    private String name;
+
+    private String email;
+
+    private String address;
+
+    private String shipping;
+
+    private String payment;
+
     @DBRef
-    private List<ARProductDAO> productDAOS = new ArrayList<>();
+    private List<ARProductDAO> products = new ArrayList<>();
 }

@@ -2,6 +2,7 @@ package cz.antik.newsletter.service.antik;
 
 import java.util.List;
 
+import cz.antik.newsletter.model.ProductPieceAction;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.Reservation;
 import cz.antik.newsletter.model.antik.ReservationAction;
@@ -24,4 +25,5 @@ public interface ReservationService {
     public void deleteOldReservations();
 
     Reservation approveReservationSection(String id, String productPlacement, Reservation reservation);
+    Reservation editProdictPieceAmount(String id, String productId, ProductPieceAction action);
 }

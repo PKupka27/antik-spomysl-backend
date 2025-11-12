@@ -2,6 +2,7 @@ package cz.antik.newsletter.service.antik;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.exception.ReservationException;
+import cz.antik.newsletter.model.ProductPieceAction;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.*;
 import cz.antik.newsletter.model.mappers.ReservationMapper;
@@ -405,6 +406,48 @@ public class ReservationServiceImpl implements ReservationService {
         } else {
             return reservationMapper.toDTO(reservationRepository.save(dao));
         }
+    }
+
+    @Override
+    public Reservation editProdictPieceAmount(String id, String productId, ProductPieceAction action) {
+        ProductDAO product = productRepository.findById(productId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+
+        var reservation = reservationRepository.findById(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
+
+        switch (action) {
+            case PLUS -> {
+                if(reservation.getStatus() != ReservationStatus.NEW) {
+                    product.setNumberOfPieces(product.getNumberOfPieces() - 1);
+                }
+                product.setQuantityToBook(product.getQuantityToBook() + 1);
+                reservation.getProducts().stream().forEach(productDAO -> {
+                    if(productDAO.getId().equals(productId)) {
+                        if(reservation.getStatus() != ReservationStatus.NEW) {
+                            productDAO.setNumberOfPieces(productDAO.getNumberOfPieces() - 1);
+                        }
+                        productDAO.setQuantityToBook(productDAO.getQuantityToBook() + 1);
+                    }
+                });
+            }
+            case MINUS -> {
+                if(reservation.getStatus() != ReservationStatus.NEW) {
+                    product.setNumberOfPieces(product.getNumberOfPieces() + 1);
+                }
+                product.setQuantityToBook(product.getQuantityToBook() - 1);
+                reservation.getProducts().stream().forEach(productDAO -> {
+                    if(productDAO.getId().equals(productId)) {
+                        if(reservation.getStatus() != ReservationStatus.NEW) {
+                            productDAO.setNumberOfPieces(productDAO.getNumberOfPieces() + 1);
+                        }
+                        productDAO.setQuantityToBook(productDAO.getQuantityToBook() - 1);
+                    }
+                });
+            }
+        }
+        productRepository.save(product);
+        return reservationMapper.toDTO(reservationRepository.save(reservation));
     }
 
 

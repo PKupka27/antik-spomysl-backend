@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 import cz.antik.newsletter.controller.common.BaseController;
+import cz.antik.newsletter.model.ProductPieceAction;
 import cz.antik.newsletter.model.antik.Reservation;
 import cz.antik.newsletter.model.antik.ReservationAction;
 import cz.antik.newsletter.model.antik.ReservationStatus;
@@ -55,5 +56,10 @@ public class ReservationController extends BaseController {
     @PatchMapping("/{id}/approve/{productPlacement}")
     public Reservation approveReservationSection(@PathVariable String id, @PathVariable String productPlacement, @RequestBody Reservation reservation) {
         return reservationService.approveReservationSection(id, productPlacement, reservation);
+    }
+
+    @PatchMapping("/{id}/product/{productId}/edit/{action}")
+    public Reservation approveReservationSection(@PathVariable String id, @PathVariable String productId, @PathVariable ProductPieceAction action) {
+        return reservationService.editProdictPieceAmount(id, productId, action);
     }
 }

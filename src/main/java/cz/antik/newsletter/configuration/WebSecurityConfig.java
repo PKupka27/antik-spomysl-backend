@@ -63,6 +63,7 @@ public class WebSecurityConfig {
                 var config = new org.springframework.web.cors.CorsConfiguration();
                 config.setAllowedOriginPatterns(List.of(
                     "http://localhost:4200",
+                    "http://localhost:3000",
                     "https://antik-spomysl.cz",
                     "https://www.antik-spomysl.cz",
                     "https://app.antik-be.cz"
@@ -77,6 +78,7 @@ public class WebSecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
+//                                           .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
                                            .requestMatchers(HttpMethod.PUT, "/api/auth/role/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/products/new").hasRole("ADMIN")
@@ -93,7 +95,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.GET, "/artregional/products").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
-                                           .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
+                                           .requestMatchers(HttpMethod.POST, "/artregional/orders").permitAll()
                                            .requestMatchers("/reservations/**").hasRole("ADMIN")
                                            .requestMatchers("/customers/**").hasRole("ADMIN")
                                            .requestMatchers("/configurations/**").hasRole("ADMIN")

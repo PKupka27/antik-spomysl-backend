@@ -24,9 +24,6 @@ import java.util.List;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 
-import static java.lang.StringTemplate.STR;
-
-
 @Service
 public class GoogleDocsService {
 
@@ -48,11 +45,11 @@ public class GoogleDocsService {
             new HttpCredentialsAdapter(credentials)
         ).setApplicationName(APPLICATION_NAME).build();
 
-        // 1. Vytvoř nový dokument
+        // 1. Create new document
         Document doc = docsService.documents().create(new Document().setTitle(title)).execute();
         String docId = doc.getDocumentId();
 
-        // 2. Vlož tabulku
+        // 2. Insert table
         List<Request> requests = new ArrayList<>();
         requests.add(new Request().setInsertTable(new InsertTableRequest()
                                                       .setRows(products.size())
@@ -60,41 +57,38 @@ public class GoogleDocsService {
                                                       .setLocation(new Location().setIndex(1))));
         docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(requests)).execute();
 
-        // 3. Pro každý produkt zvlášť: získej aktuální indexy a vlož obsah
+        // 3. Fill table rows
         for (int i = 0; i < products.size(); i++) {
             Product product = products.get(i);
 
-            // Znovu načti dokument
             Document currentDoc = docsService.documents().get(docId).execute();
             Table table = null;
-
             for (StructuralElement element : currentDoc.getBody().getContent()) {
                 if (element.getTable() != null) {
                     table = element.getTable();
                     break;
                 }
             }
-
             if (table == null || table.getTableRows().size() <= i) {
                 continue;
             }
 
             TableRow row = table.getTableRows().get(i);
-            TableCell leftCell = row.getTableCells().get(0);   // Obrázek
-            TableCell rightCell = row.getTableCells().get(1);  // Text
+            TableCell leftCell = row.getTableCells().get(0);
+            TableCell rightCell = row.getTableCells().get(1);
 
             int leftCellIndex = leftCell.getStartIndex();
             int rightCellIndex = rightCell.getStartIndex();
 
             List<Request> insertRequests = new ArrayList<>();
 
-            // Text v pravé buňce
+            // Text in right cell
             String cellText = buildCellText(product);
             insertRequests.add(new Request().setInsertText(new InsertTextRequest()
                                                                .setText(cellText)
                                                                .setLocation(new Location().setIndex(rightCellIndex + 1))));
 
-            // Obrázek v levé buňce
+            // Image in left cell
             if (product.getProductImageUrl() != null && !product.getProductImageUrl().isBlank()) {
                 try (InputStream imageStream = new URL(product.getProductImageUrl()).openStream()) {
                     byte[] imageBytes = IOUtils.toByteArray(imageStream);
@@ -108,9 +102,7 @@ public class GoogleDocsService {
                         .setFields("id")
                         .execute();
 
-                    Permission permission = new Permission()
-                        .setType("anyone")
-                        .setRole("writer");
+                    Permission permission = new Permission().setType("anyone").setRole("writer");
                     driveService.permissions().create(uploadedImage.getId(), permission).execute();
 
                     String imageUrl = "https://drive.google.com/uc?id=" + uploadedImage.getId();
@@ -120,14 +112,13 @@ public class GoogleDocsService {
                                                                               .setLocation(new Location().setIndex(leftCellIndex + 1))
                                                                               .setObjectSize(new Size()
                                                                                                  .setHeight(new Dimension().setMagnitude(100.0).setUnit("PT"))
-                                                                                                 .setWidth(
-                                                                                                     new Dimension().setMagnitude(100.0).setUnit("PT")))));
+                                                                                                 .setWidth(new Dimension().setMagnitude(100.0).setUnit("PT")))));
                 } catch (Exception e) {
                     System.err.println("Chyba při vkládání obrázku: " + e.getMessage());
                 }
             }
 
-            // BatchUpdate pro tento jeden produkt
+            // Apply for this row
             docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(insertRequests)).execute();
         }
 
@@ -135,64 +126,46 @@ public class GoogleDocsService {
         double totalAmount = products.stream()
             .filter(p -> p != null)
             .mapToDouble(p -> {
-                double price = p.getDiscountedPrice() != null ? p.getDiscountedPrice() :
-                               (p.getPrice() != null ? p.getPrice() : 0.0);
-                int qty = (p.getQuantityToBook() != null && p.getQuantityToBook() > 0)
-                          ? p.getQuantityToBook()
-                          : 1;
+                double price = p.getDiscountedPrice() != null ? p.getDiscountedPrice()
+                                                              : (p.getPrice() != null ? p.getPrice() : 0.0);
+                int qty = (p.getQuantityToBook() != null && p.getQuantityToBook() > 0) ? p.getQuantityToBook() : 1;
                 return price * qty;
             })
             .sum();
 
         String totalText = "\n\nCena celkem: " + formatPriceDrop00(totalAmount) + " Kč";
 
-// ✅ 5. Get document to find end index
+        // 5. Find end index
         Document updatedDoc = docsService.documents().get(docId).execute();
         int endIndex = updatedDoc.getBody().getContent()
             .get(updatedDoc.getBody().getContent().size() - 1)
             .getEndIndex();
 
-// Calculate where we will insert the text
         int insertIndex = endIndex - 1;
         int textLength = totalText.length();
         int startOfInsertedText = insertIndex;
         int endOfInsertedText = insertIndex + textLength;
 
-// ✅ 6. Build requests
+        // 6. Style requests
         List<Request> totalRequests = new ArrayList<>();
-
-// Insert text
         totalRequests.add(new Request().setInsertText(new InsertTextRequest()
                                                           .setText(totalText)
                                                           .setLocation(new Location().setIndex(insertIndex))));
-
-// Align paragraph to the right (END)
         totalRequests.add(new Request().setUpdateParagraphStyle(new UpdateParagraphStyleRequest()
                                                                     .setFields("alignment")
-                                                                    .setRange(new Range()
-                                                                                  .setStartIndex(startOfInsertedText)
-                                                                                  .setEndIndex(endOfInsertedText))
+                                                                    .setRange(new Range().setStartIndex(startOfInsertedText).setEndIndex(endOfInsertedText))
                                                                     .setParagraphStyle(new ParagraphStyle().setAlignment("END"))));
-
-// Make text bold + bigger
         totalRequests.add(new Request().setUpdateTextStyle(new UpdateTextStyleRequest()
                                                                .setFields("bold,fontSize")
-                                                               .setRange(new Range()
-                                                                             .setStartIndex(startOfInsertedText)
-                                                                             .setEndIndex(endOfInsertedText))
+                                                               .setRange(new Range().setStartIndex(startOfInsertedText).setEndIndex(endOfInsertedText))
                                                                .setTextStyle(new TextStyle()
                                                                                  .setBold(true)
                                                                                  .setFontSize(new Dimension().setMagnitude(16.0).setUnit("PT")))));
 
-// Execute
         docsService.documents().batchUpdate(docId, new BatchUpdateDocumentRequest().setRequests(totalRequests)).execute();
 
-
-        // 4. Sdílej dokument s Google účtem
-        Permission publicEditPermission = new Permission()
-            .setType("anyone")
-            .setRole("writer");
-
+        // 7. Share document
+        Permission publicEditPermission = new Permission().setType("anyone").setRole("writer");
         driveService.permissions().create(docId, publicEditPermission)
             .setSendNotificationEmail(false)
             .execute();
@@ -201,25 +174,20 @@ public class GoogleDocsService {
     }
 
     private static String buildCellText(Product product) {
-        String details = STR."""
-        ID: \{nz(product.getCustomId())}
-        Název: \{nz(product.getTitle())}
-        Cena za kus: \{nz(formatPriceDrop00(product.getPrice()))} Kč
-        """;
+        StringBuilder details = new StringBuilder();
+        details.append("ID: ").append(nz(product.getCustomId())).append('\n')
+            .append("Název: ").append(nz(product.getTitle())).append('\n')
+            .append("Cena za kus: ").append(nz(formatPriceDrop00(product.getPrice()))).append(" Kč\n");
 
         if (product.getPlacement() == ProductPlacement.RENTAL) {
-            details += STR."""
-            Kauce: \{nz(formatPriceDrop00(product.getBail()))} Kč
-            ID umístění: \{nz(product.getRentalPlacementId())} Kč
-            """;
+            details.append("Kauce: ").append(nz(formatPriceDrop00(product.getBail()))).append(" Kč\n")
+                .append("ID umístění: ").append(nz(product.getRentalPlacementId())).append('\n');
         }
         if (product.getNumberOfPieces() != null && product.getNumberOfPieces() > 1 && product.getQuantityToBook() != null) {
-            details += STR."""
-            Počet kusů: \{nz(product.getQuantityToBook())}
-            Cena celkem: \{nz(formatPriceDrop00(product.getQuantityToBook() * product.getPrice()))} Kč
-            """;
+            details.append("Počet kusů: ").append(nz(product.getQuantityToBook())).append('\n')
+                .append("Cena celkem: ").append(nz(formatPriceDrop00(product.getQuantityToBook() * product.getPrice()))).append(" Kč\n");
         }
-        return details.strip();
+        return details.toString().strip();
     }
 
     private static String nz(Object o) { return o == null ? "-" : o.toString(); }
@@ -227,11 +195,9 @@ public class GoogleDocsService {
     public static String formatPriceDrop00(Double value) {
         if (value == null) return null;
         BigDecimal bd = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
-        // if it's an integer amount after rounding, print without decimals
         if (bd.remainder(BigDecimal.ONE).compareTo(BigDecimal.ZERO) == 0) {
             return bd.setScale(0, RoundingMode.UNNECESSARY).toPlainString();
         }
-        // otherwise keep 2 decimals
         return bd.toPlainString();
     }
 
