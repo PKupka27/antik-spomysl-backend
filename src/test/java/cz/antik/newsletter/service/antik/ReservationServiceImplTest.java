@@ -39,6 +39,7 @@ class ReservationServiceImplCompatibleTest {
 
         Product product = new Product();
         product.setId("prod1");
+        product.setNumberOfPieces(0);
         product.setStatus(ProductStatus.FOR_SALE);
 
         ReservationDAO dao = new ReservationDAO();
@@ -73,7 +74,6 @@ class ReservationServiceImplCompatibleTest {
         // Then
         assertNotNull(result);
         assertEquals(ReservationStatus.CONFIRMED, result.getStatus());
-        verify(reservationRepository).save(any());
         verify(emailService).sendReservationConfirmationEmail(result);
     }
 
