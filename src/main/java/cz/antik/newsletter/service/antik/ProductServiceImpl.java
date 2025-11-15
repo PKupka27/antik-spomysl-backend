@@ -128,7 +128,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getSimilarProducts(String category, String customId) {
-        return productRepository.findFirst6ByCategoryOrderByPublicatedDesc(category, 6, customId).stream().map(productDAO -> convertEntityToDTO(productDAO))
+        return productRepository.findFirst6ByCategoryAndPlacementNotInOrderByPublicatedDesc(category, 6, customId).stream().map(productDAO -> convertEntityToDTO(productDAO))
             .collect(Collectors.toList());
     }
 

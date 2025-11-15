@@ -8,6 +8,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.data.mongodb.repository.Query;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,6 +72,13 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String>, 
         "{'$limit':  ?1}"
     })
     List<ProductDAO> findFirst6ByCategoryOrderByPublicatedDesc(String category, int limit, String excludedProductId);
+
+    @Aggregation(pipeline = {
+        "{'$match': {'categories': ?0, 'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}, 'placement': {'$nin': ['RENTAL']}, 'customId': {'$ne': ?2 }}}",
+        "{'$sort': {'publicated':  -1}}",
+        "{'$limit':  ?1}"
+    })
+    List<ProductDAO> findFirst6ByCategoryAndPlacementNotInOrderByPublicatedDesc(String category, int limit, String excludedProductId);
 
     Page<ProductDAO> findByOrderByPublicatedDesc(Pageable pageable);
 
