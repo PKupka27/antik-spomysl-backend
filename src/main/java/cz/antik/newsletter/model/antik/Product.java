@@ -29,6 +29,7 @@ public class Product {
 
     private Double price;
     private Double bail;
+    private Double bailEur;
 
     private Integer numberOfPieces;
 

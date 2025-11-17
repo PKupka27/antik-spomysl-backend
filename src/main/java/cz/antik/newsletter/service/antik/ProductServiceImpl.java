@@ -228,12 +228,15 @@ public class ProductServiceImpl implements ProductService {
 
     public Product convertEntityToDTO(ProductDAO productDAO) {
         Product dto = productMapper.toDTO(productDAO);
+        Double currency = currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue();
         if (dto.getPrice() != null) {
-            dto.setPriceEur(dto.getStatus() == ProductStatus.DISCOUNTED || Objects.nonNull(dto.getDiscountedPrice()) ? dto.getDiscountedPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue() : dto.getPrice() / currencyRatesRepository.findByCurrencyName("CZK_EUR").getValue());
+            dto.setPriceEur(dto.getStatus() == ProductStatus.DISCOUNTED || Objects.nonNull(dto.getDiscountedPrice())
+                            ? dto.getDiscountedPrice() / currency : dto.getPrice() / currency);
         }
-//        if(dto.getNumberOfPieces() > 1) {
-//            dto.setTitle(String.format("%s (skladem %sks)", dto.getTitle(), dto.getNumberOfPieces()));
-//        }
+
+        if(dto.getBail() != null) {
+            dto.setBailEur(dto.getBail() / currency);
+        }
         return dto;
     }
 
