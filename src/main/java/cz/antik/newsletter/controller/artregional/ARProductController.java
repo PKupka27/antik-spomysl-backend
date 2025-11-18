@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.artregional.dto.ARProductDTO;
 import cz.antik.newsletter.service.artregional.ARProductService;
 
@@ -23,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/artregional/products")
 @RequiredArgsConstructor
-public class ARProductController extends BaseController {
+public class ARProductController {
 
     private final ARProductService productService;
 

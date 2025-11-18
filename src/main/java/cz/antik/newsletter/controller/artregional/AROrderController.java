@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+
 import cz.antik.newsletter.model.artregional.dto.AROrderDTO;
 import cz.antik.newsletter.service.artregional.AROrderService;
 

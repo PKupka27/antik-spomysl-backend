@@ -1,15 +1,5 @@
 package cz.antik.newsletter.service.antik;
 
-import cz.antik.newsletter.exception.ApiException;
-import cz.antik.newsletter.exception.ReservationException;
-import cz.antik.newsletter.model.ProductPieceAction;
-import cz.antik.newsletter.model.ProductPlacement;
-import cz.antik.newsletter.model.antik.*;
-import cz.antik.newsletter.model.mappers.ReservationMapper;
-import cz.antik.newsletter.repository.ProductRepository;
-import cz.antik.newsletter.repository.ReservationRepository;
-import cz.antik.newsletter.service.GoogleDocsService;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -19,9 +9,33 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
+
+import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.exception.ReservationException;
+import cz.antik.newsletter.model.ProductPieceAction;
+import cz.antik.newsletter.model.ProductPlacement;
+import cz.antik.newsletter.model.antik.CustomerDTO;
+import cz.antik.newsletter.model.antik.Product;
+import cz.antik.newsletter.model.antik.ProductDAO;
+import cz.antik.newsletter.model.antik.ProductStatus;
+import cz.antik.newsletter.model.antik.Reservation;
+import cz.antik.newsletter.model.antik.ReservationAction;
+import cz.antik.newsletter.model.antik.ReservationDAO;
+import cz.antik.newsletter.model.antik.ReservationStatus;
+import cz.antik.newsletter.model.mappers.ReservationMapper;
+import cz.antik.newsletter.repository.ProductRepository;
+import cz.antik.newsletter.repository.ReservationRepository;
+import cz.antik.newsletter.service.GoogleDocsService;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor

@@ -1,18 +1,17 @@
 package cz.antik.newsletter.wp;
-import com.amazonaws.services.s3.AmazonS3;
 
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.EOFException;
 import java.io.IOException;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
-import javax.net.ssl.SSLException;
 import java.time.Duration;
 import java.util.Map;
+
+import javax.net.ssl.SSLException;
 
 public final class Http {
     private Http() {}

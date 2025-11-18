@@ -1,6 +1,7 @@
 package cz.antik.newsletter.model.mappers;
 
 import org.mapstruct.Mapper;
+
 import cz.antik.newsletter.model.common.ScannerPasswordDAO;
 import cz.antik.newsletter.model.common.ScannerPasswordDTO;
 

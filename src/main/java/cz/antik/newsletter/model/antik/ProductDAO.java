@@ -33,43 +33,26 @@ public class ProductDAO {
     private Integer numberOfPieces;
     private Integer quantityToBook;
     private Integer numberOfSoldPieces;
-
     private String rentalSection;
-
     private String rentalPlacement;
-
     private Double price;
-
     private Double discountedPrice;
-
     // kauce for Rental
     private Double bail;
-
     private Long lastDiscountValue;
-
     private String linkToProduct;
-
     private String productImageUrl;
-
     private List<String> otherImagesUrl;
-
     private String category;
 
     @TextIndexed
     private String customId;
-
     private Dimension dimension;
-
     private String description;
-
     private ProductStatus status;
-
     private String usageStatus;
-
     private String countryOfOrigin;
-
     private List<String> categories = new ArrayList<>();
-
     private List<String> subcategories = new ArrayList<>();
 
     @CreatedDate
@@ -78,7 +61,6 @@ public class ProductDAO {
 
     @LastModifiedDate
     private Instant lastUpdated;
-
     private Instant publicated;
 
     @CreatedBy
@@ -86,10 +68,9 @@ public class ProductDAO {
 
     @LastModifiedBy
     private String usernameUpdate;
-
     private ProductPlacement placement;
-
     private String additionalInfo;
+    private List<String> keywords;
 
     @Override
     public boolean equals(Object o) {

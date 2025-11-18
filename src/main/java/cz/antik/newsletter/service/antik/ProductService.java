@@ -9,9 +9,9 @@ import java.util.List;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
+import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
 import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
 import cz.antik.newsletter.model.payload.response.CustomIdResponse;
-import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
 
 
 public interface ProductService {

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.artregional.dto.ARAuthorDTO;
 import cz.antik.newsletter.service.artregional.ARAuthorService;
 
@@ -20,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/artregional/authors")
 @RequiredArgsConstructor
-public class ARAuthorController extends BaseController {
+public class ARAuthorController {
 
     private final ARAuthorService authorService;
 

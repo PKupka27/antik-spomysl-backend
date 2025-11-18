@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.antik.Category;
 import cz.antik.newsletter.service.antik.CategoryService;
 
@@ -20,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/categories")
 @RequiredArgsConstructor
-public class CategoryController extends BaseController {
+public class CategoryController {
 
     private final CategoryService categoryService;
 

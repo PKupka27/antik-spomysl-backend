@@ -4,6 +4,7 @@ import java.util.List;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductStatus;
+
 import lombok.Data;
 
 @Data

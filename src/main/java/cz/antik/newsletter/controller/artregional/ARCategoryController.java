@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.artregional.dto.ARCategoryDTO;
 import cz.antik.newsletter.service.artregional.ARCategoryService;
 
@@ -20,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/artregional/categories")
 @RequiredArgsConstructor
-public class ARCategoryController extends BaseController {
+public class ARCategoryController {
 
     private final ARCategoryService categoryService;
 

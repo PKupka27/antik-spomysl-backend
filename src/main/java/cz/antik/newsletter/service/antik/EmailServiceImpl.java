@@ -31,7 +31,34 @@ import cz.antik.newsletter.repository.SubscriberRepository;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
-import static cz.antik.newsletter.configuration.Constants.*;
+import static cz.antik.newsletter.configuration.Constants.BOTTOM_EMAIL;
+import static cz.antik.newsletter.configuration.Constants.TOP_EMAIL;
+import static cz.antik.newsletter.configuration.Constants.cancelReservationEmail;
+import static cz.antik.newsletter.configuration.Constants.email;
+import static cz.antik.newsletter.configuration.Constants.email2;
+import static cz.antik.newsletter.configuration.Constants.emailWithoutButtons;
+import static cz.antik.newsletter.configuration.Constants.noNewProducts;
+import static cz.antik.newsletter.configuration.Constants.paymentInfoEmail1;
+import static cz.antik.newsletter.configuration.Constants.paymentInfoEmail2;
+import static cz.antik.newsletter.configuration.Constants.paymentInfoEmail3;
+import static cz.antik.newsletter.configuration.Constants.paymentInfoEmail4;
+import static cz.antik.newsletter.configuration.Constants.paymentInfoEmail5;
+import static cz.antik.newsletter.configuration.Constants.productNotAvailableEMail1;
+import static cz.antik.newsletter.configuration.Constants.productNotAvailableEMail3;
+import static cz.antik.newsletter.configuration.Constants.rentalRegistrationEmailContent;
+import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail1;
+import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail2;
+import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail3;
+import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail4;
+import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmailCustomerNote;
+import static cz.antik.newsletter.configuration.Constants.reservationCreationConfirmationEmail;
+import static cz.antik.newsletter.configuration.Constants.reservationCreationConfirmationEmail1;
+import static cz.antik.newsletter.configuration.Constants.reservationEndsReminderEmail;
+import static cz.antik.newsletter.configuration.Constants.simpleProduct;
+import static cz.antik.newsletter.configuration.Constants.simpleProductWithPrice;
+import static cz.antik.newsletter.configuration.Constants.subscriptionAfterConfirmationEmail;
+import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail;
+import static cz.antik.newsletter.configuration.Constants.subscriptionConfirmationEmail2;
 import static cz.antik.newsletter.service.GoogleDocsService.formatPriceDrop00;
 
 @Service

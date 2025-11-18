@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.artregional.dto.ARMotiveDTO;
 import cz.antik.newsletter.service.artregional.ARMotiveService;
 
@@ -20,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/artregional/motives")
 @RequiredArgsConstructor
-public class ARMotiveController extends BaseController {
+public class ARMotiveController {
 
     private final ARMotiveService arMotiveService;
 

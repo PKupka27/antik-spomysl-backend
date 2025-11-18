@@ -33,7 +33,6 @@ import cz.antik.newsletter.model.payload.response.TokenRefreshResponse;
 import cz.antik.newsletter.repository.RoleRepository;
 import cz.antik.newsletter.repository.UserRepository;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 

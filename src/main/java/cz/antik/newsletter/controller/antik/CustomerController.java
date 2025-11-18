@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.antik.CustomerDTO;
 import cz.antik.newsletter.service.antik.CustomerService;
 
@@ -18,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/customers")
 @RequiredArgsConstructor
-public class CustomerController extends BaseController {
+public class CustomerController {
 
     private final CustomerService customerService;
 

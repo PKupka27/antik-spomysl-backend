@@ -5,8 +5,8 @@ import com.amazonaws.services.s3.model.ObjectMetadata;
 
 import org.springframework.stereotype.Service;
 
-import java.io.InputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;

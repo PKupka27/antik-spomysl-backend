@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.service.artregional.ARImageUploadService;
 
 import lombok.RequiredArgsConstructor;
@@ -13,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/images")
 @RequiredArgsConstructor
-public class ARImageUploadController extends BaseController {
+public class ARImageUploadController {
 
     private final ARImageUploadService s3Service;
 

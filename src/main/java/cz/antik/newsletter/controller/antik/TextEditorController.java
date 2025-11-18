@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.antik.TextEditor;
 import cz.antik.newsletter.service.TextEditorService;
 
@@ -18,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/text-editor")
 @RequiredArgsConstructor
-public class TextEditorController extends BaseController {
+public class TextEditorController {
 
     private final TextEditorService textEditorService;
 

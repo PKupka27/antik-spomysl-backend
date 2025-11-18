@@ -1,9 +1,9 @@
 package cz.antik.newsletter.wp;
 
+import java.util.List;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
-import java.util.List;
 
 public record AdminScrapeRequest(
     @NotBlank String baseUrl,

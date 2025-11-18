@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.SubscriberDAO;
 import cz.antik.newsletter.model.antik.SubscriberDTO;
@@ -25,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/subscribers")
 @RequiredArgsConstructor
-public class SubscriberController extends BaseController {
+public class SubscriberController {
 
     private final ProductService productService;
     private final EmailService emailService;

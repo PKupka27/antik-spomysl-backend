@@ -3,8 +3,8 @@ package cz.antik.newsletter.model.antik;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import cz.antik.newsletter.model.ContactPersonDAO;
 import cz.antik.newsletter.model.CompanyDAO;
+import cz.antik.newsletter.model.ContactPersonDAO;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

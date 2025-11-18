@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.artregional.dto.ARBackgroundDTO;
 import cz.antik.newsletter.service.artregional.ARBackgroundService;
 
@@ -20,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/artregional/backgrounds")
 @RequiredArgsConstructor
-public class ARBackgroundController extends BaseController {
+public class ARBackgroundController {
 
     private final ARBackgroundService arBackgroundService;
 

@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.Question;
 import cz.antik.newsletter.model.antik.Reservation;
 import cz.antik.newsletter.service.antik.EmailService;
@@ -17,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-public class EmailController extends BaseController {
+public class EmailController {
 
     private final EmailService emailService;
 

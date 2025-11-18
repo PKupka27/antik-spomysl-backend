@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.service.antik.SoldProductService;
 
 import lombok.RequiredArgsConstructor;
@@ -16,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/sold-products")
 @RequiredArgsConstructor
-public class SoldProductController extends BaseController {
+public class SoldProductController {
 
     private final SoldProductService soldProductService;
 

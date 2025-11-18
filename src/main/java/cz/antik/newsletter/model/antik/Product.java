@@ -1,7 +1,5 @@
 package cz.antik.newsletter.model.antik;
 
-import org.springframework.data.annotation.Id;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,67 +15,40 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Product {
-
-    @Id
     private String id;
     private String title;
-
     private String rentalSection;
-
     private String rentalPlacement;
     private String rentalPlacementId;
-
     private Double price;
     private Double bail;
     private Double bailEur;
-
     private Integer numberOfPieces;
-
     private Integer quantityToBook;
     private Integer numberOfSoldPieces;
-
     private Double discountedPrice;
-
     private Long lastDiscountValue;
-
     private Double priceEur;
     private String linkToProduct;
-
     private String productImageUrl;
-
     private List<String> otherImagesUrl;
-
     private String category;
-
     private String customId;
-
     private Dimension dimension;
-
     private String description;
-
     private ProductStatus status;
-
     private String usageStatus;
-
     private String countryOfOrigin;
-
     private List<String> categories = new ArrayList<>();
-
     private List<String> subcategories = new ArrayList<>();
-
     private Instant dateCreated;
-
     private Instant lastUpdated;
-
     private Instant publicated;
-
     private String usernameCreation;
-
     private String usernameUpdate;
-
     private ProductPlacement placement;
-
     private String additionalInfo;
+    private List<String> keywords;
 
     @Override
     public boolean equals(Object o) {

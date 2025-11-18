@@ -1,27 +1,30 @@
 package cz.antik.newsletter.wp;
+
 import com.amazonaws.services.s3.AmazonS3;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import java.text.Normalizer;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-
+import java.text.Normalizer;
 import java.time.Instant;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import cz.antik.newsletter.model.ProductPlacement;
-import cz.antik.newsletter.model.antik.ProductStatus;
-import cz.antik.newsletter.model.common.Dimension;
-
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductDAO;
+import cz.antik.newsletter.model.antik.ProductStatus;
+import cz.antik.newsletter.model.common.Dimension;
 import cz.antik.newsletter.repository.ProductRepository;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api")

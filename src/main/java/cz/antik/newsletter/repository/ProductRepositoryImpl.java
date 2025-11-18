@@ -1,17 +1,22 @@
 package cz.antik.newsletter.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Repository;
+
 import java.util.ArrayList;
 import java.util.List;
-
-import org.springframework.data.domain.*;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.*;
-import org.springframework.stereotype.Repository;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.model.antik.ProductStatus;
 import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
+
 import lombok.RequiredArgsConstructor;
 
 @Repository
@@ -38,9 +43,10 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         if (f.getQ() != null && !f.getQ().isBlank()) {
             String rx = diacriticSensitiveRegex(f.getQ()); // optional: keep your helper
             Criteria cTitle = Criteria.where("title").regex(rx, "i");
-            Criteria cId    = Criteria.where("customId").regex(f.getQ(), "i");
-            Criteria cDesc  = Criteria.where("description").regex(f.getQ(), "i");
-            and.add(new Criteria().orOperator(cTitle, cId, cDesc));
+            Criteria cId    = Criteria.where("customId").regex(rx, "i");
+            Criteria cDesc  = Criteria.where("description").regex(rx, "i");
+            Criteria cKeywords  = Criteria.where("keywords").regex(rx, "i");
+            and.add(new Criteria().orOperator(cTitle, cId, cDesc, cKeywords));
         }
 
         // ---------- filters (all optional) ----------

@@ -2,21 +2,21 @@ package cz.antik.newsletter.controller;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-
-import java.util.Map;
-
-import lombok.RequiredArgsConstructor;
-import reactor.core.publisher.Mono;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import cz.antik.newsletter.controller.common.BaseController;
+import java.util.Map;
+
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.service.OpenAiService;
+
+import lombok.RequiredArgsConstructor;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/ai")
 @RequiredArgsConstructor
-public class AiController extends BaseController {
+public class AiController {
 
     private final OpenAiService openAiService;
 
@@ -25,6 +25,7 @@ public class AiController extends BaseController {
         String imageUrl = request.get("imageUrl");
         String keywords = request.getOrDefault("keywords", "");
         String additionalQuery = request.getOrDefault("additionalQuery", "");
-        return openAiService.generateDescription(imageUrl, keywords, additionalQuery);
+        ProductPlacement productPlacement = ProductPlacement.valueOf(request.getOrDefault("productPlacement", ""));
+        return openAiService.generateDescription(imageUrl, keywords, additionalQuery, productPlacement);
     }
 }

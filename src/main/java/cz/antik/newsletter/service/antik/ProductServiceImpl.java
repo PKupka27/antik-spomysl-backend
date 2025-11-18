@@ -20,20 +20,18 @@ import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
-import cz.antik.newsletter.model.antik.SoldProduct;
-import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
-import cz.antik.newsletter.model.payload.response.CustomIdResponse;
-import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
 import cz.antik.newsletter.model.antik.ProductStatus;
+import cz.antik.newsletter.model.antik.SoldProduct;
 import cz.antik.newsletter.model.mappers.ProductMapper;
 import cz.antik.newsletter.model.mappers.SoldProductMapper;
+import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
+import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
+import cz.antik.newsletter.model.payload.response.CustomIdResponse;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.SoldProductRepository;
 
 import lombok.RequiredArgsConstructor;
-
-import static java.lang.Long.parseLong;
 
 @Service
 @RequiredArgsConstructor

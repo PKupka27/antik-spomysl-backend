@@ -11,7 +11,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.payload.response.FileUploadResponse;
 import cz.antik.newsletter.service.S3BucketStorageService;
 
@@ -22,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/upload")
 @Slf4j
 @RequiredArgsConstructor
-public class S3BucketStorageController extends BaseController {
+public class S3BucketStorageController {
 
     private final S3BucketStorageService service;
 

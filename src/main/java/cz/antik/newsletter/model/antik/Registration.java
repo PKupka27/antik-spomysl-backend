@@ -1,7 +1,7 @@
 package cz.antik.newsletter.model.antik;
 
-import cz.antik.newsletter.model.ContactPerson;
 import cz.antik.newsletter.model.Company;
+import cz.antik.newsletter.model.ContactPerson;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

@@ -10,17 +10,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.antik.ProductListDTO;
-import cz.antik.newsletter.service.antik.ProductListService;
 import cz.antik.newsletter.service.ScannerPasswordService;
+import cz.antik.newsletter.service.antik.ProductListService;
 
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/product-lists")
 @RequiredArgsConstructor
-public class ProductListController extends BaseController {
+public class ProductListController {
 
     private final ProductListService productListService;
 

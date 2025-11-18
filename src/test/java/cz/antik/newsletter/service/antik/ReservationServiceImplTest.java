@@ -1,19 +1,33 @@
 package cz.antik.newsletter.service.antik;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 import cz.antik.newsletter.exception.ApiException;
-import cz.antik.newsletter.model.antik.*;
+import cz.antik.newsletter.model.antik.Product;
+import cz.antik.newsletter.model.antik.ProductStatus;
+import cz.antik.newsletter.model.antik.Reservation;
+import cz.antik.newsletter.model.antik.ReservationAction;
+import cz.antik.newsletter.model.antik.ReservationDAO;
+import cz.antik.newsletter.model.antik.ReservationStatus;
 import cz.antik.newsletter.model.mappers.ReservationMapper;
 import cz.antik.newsletter.repository.ReservationRepository;
 import cz.antik.newsletter.service.GoogleDocsService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.*;
 
-import java.time.Instant;
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ReservationServiceImplCompatibleTest {
 

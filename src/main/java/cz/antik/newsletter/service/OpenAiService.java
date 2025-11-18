@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 
 import reactor.core.publisher.Mono;
@@ -17,6 +18,7 @@ import reactor.core.publisher.Mono;
 public class OpenAiService {
 
     private static final String PRODUCT_DESCRIPTION_CONFIG_KEY = "product-description-prompt";
+    private static final String RENTAL_DESCRIPTION_CONFIG_KEY = "rental-description-prompt";
 
     private final WebClient webClient;
     private final ConfigurationService configurationService;
@@ -32,14 +34,15 @@ public class OpenAiService {
         this.configurationService = configurationService;
     }
 
-    public Mono<Map<String, String>> generateDescription(String imageUrl, String keywords, String additionalQuery) {
-        String systemPrompt = configurationService.findByKey(PRODUCT_DESCRIPTION_CONFIG_KEY).getValue();
+    public Mono<Map<String, String>> generateDescription(String imageUrl, String keywords, String additionalQuery, ProductPlacement productPlacement) {
+        String systemPrompt = productPlacement == ProductPlacement.RENTAL
+                              ? configurationService.findByKey(RENTAL_DESCRIPTION_CONFIG_KEY).getValue()
+                              : configurationService.findByKey(PRODUCT_DESCRIPTION_CONFIG_KEY).getValue();
 
         String userPrompt = "";
 
         if (keywords != null && !keywords.isBlank()) {
-            userPrompt = "Použij následující klíčová slova pro vytvoření názvu a popisu: "
-                         + keywords;
+            userPrompt = "Použij následující klíčová slova pro vytvoření názvu a popisu: " + keywords;
         }
 
         if (additionalQuery != null && !additionalQuery.isBlank()) {

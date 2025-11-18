@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.antik.Registration;
 import cz.antik.newsletter.service.antik.RegistrationService;
 
@@ -18,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/registrations")
 @RequiredArgsConstructor
-public class RegistrationController extends BaseController {
+public class RegistrationController {
 
     private final RegistrationService registrationService;
 

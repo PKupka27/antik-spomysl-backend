@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.artregional.dto.ARTechniqueDTO;
 import cz.antik.newsletter.service.artregional.ARTechniqueService;
 
@@ -20,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/artregional/techniques")
 @RequiredArgsConstructor
-public class ARTechniqueController extends BaseController {
+public class ARTechniqueController {
 
     private final ARTechniqueService arTechniqueService;
 

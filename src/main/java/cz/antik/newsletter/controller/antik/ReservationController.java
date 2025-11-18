@@ -10,12 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-import cz.antik.newsletter.controller.common.BaseController;
 import cz.antik.newsletter.model.ProductPieceAction;
+import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.Reservation;
 import cz.antik.newsletter.model.antik.ReservationAction;
 import cz.antik.newsletter.model.antik.ReservationStatus;
-import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.payload.request.ChangeReservationRequest;
 import cz.antik.newsletter.service.antik.ReservationService;
 
@@ -24,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/reservations")
 @RequiredArgsConstructor
-public class ReservationController extends BaseController {
+public class ReservationController {
 
     private final ReservationService reservationService;
 
