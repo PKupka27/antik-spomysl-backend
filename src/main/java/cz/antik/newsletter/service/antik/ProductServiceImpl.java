@@ -3,6 +3,7 @@ package cz.antik.newsletter.service.antik;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -126,7 +127,16 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getSimilarProducts(String category, String customId) {
-        return productRepository.findFirst6ByCategoryAndPlacementNotInOrderByPublicatedDesc(category, 6, customId).stream().map(productDAO -> convertEntityToDTO(productDAO))
+        ProductFilterRequest f = new ProductFilterRequest();
+        f.setCategory(category);
+        f.setExcludedCustomId(customId);
+        f.setLimit(6);
+
+        Pageable pageable = PageRequest.of(0, 6);
+        Page<ProductDAO> results = productRepository.search(f, pageable, Sort.by(Sort.Direction.DESC, "publicated"));
+
+        return results.getContent().stream()
+            .map(this::convertEntityToDTO)
             .collect(Collectors.toList());
     }
 

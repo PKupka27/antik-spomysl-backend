@@ -76,6 +76,15 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             and.add(Criteria.where("usernameUpdate").is(f.getUsernameUpdate()));
         }
 
+        // === Similar products: category filter ===
+        if (f.getCategory() != null && !f.getCategory().isBlank()) {
+            and.add(Criteria.where("categories").is(f.getCategory()));
+        }
+
+        if (f.getExcludedCustomId() != null) {
+            and.add(Criteria.where("customId").ne(f.getExcludedCustomId()));
+        }
+
         Query query = new Query();
         if (!and.isEmpty()) {
             query.addCriteria(new Criteria().andOperator(and.toArray(new Criteria[0])));
@@ -86,6 +95,10 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         // sorting + paging
         if (sort != null) query.with(sort);
         if (pageable != null) query.with(pageable);
+
+        if (f.getLimit() != null) {
+            query.limit(f.getLimit());
+        }
 
         List<ProductDAO> data = mongoTemplate.find(query, ProductDAO.class);
         return new PageImpl<>(data, pageable, total);

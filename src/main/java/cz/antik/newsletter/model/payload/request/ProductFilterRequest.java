@@ -21,6 +21,9 @@ public class ProductFilterRequest {
     private List<String> subcategories;             // match ANY of provided subcategories
     private String usernameCreation;
     private String usernameUpdate;
+    private String category;
+    private String excludedCustomId;
+    private Integer limit;
 
     // sorting
     // e.g. ["publicated","price"] + ["desc","asc"]
