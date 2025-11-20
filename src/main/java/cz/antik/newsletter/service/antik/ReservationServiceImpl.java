@@ -318,19 +318,19 @@ public class ReservationServiceImpl implements ReservationService {
         productService.saveProducts(reservation.getProducts());
 
         if(hasDifferentPlacements(reservation.getProducts())) {
-            reservation.setApprovedByOldStore(true);
-            reservation.setApprovedByNewStore(true);
-            reservation.setApprovedByRental(true);
-        } else {
             Set<ProductPlacement> placements = reservation.getProducts().stream()
                 .map(Product::getPlacement)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
             // Set approved flags based on what is missing
-            reservation.setApprovedByOldStore(!placements.contains("OLD_STORE"));
-            reservation.setApprovedByNewStore(!placements.contains("NEW_STORE"));
-            reservation.setApprovedByRental(!placements.contains("RENTAL"));
+            reservation.setApprovedByOldStore(!placements.contains(ProductPlacement.OLD_STORE));
+            reservation.setApprovedByNewStore(!placements.contains(ProductPlacement.NEW_STORE));
+            reservation.setApprovedByRental(!placements.contains(ProductPlacement.RENTAL));
+        } else {
+            reservation.setApprovedByOldStore(true);
+            reservation.setApprovedByNewStore(true);
+            reservation.setApprovedByRental(true);
         }
 
         return reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
