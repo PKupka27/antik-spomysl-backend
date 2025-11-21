@@ -10,13 +10,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import java.io.IOException;
-import java.net.URL;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
@@ -30,16 +35,10 @@ import cz.antik.newsletter.repository.artregional.ARCategoryRepository;
 import cz.antik.newsletter.repository.artregional.ARMotiveRepository;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 import cz.antik.newsletter.repository.artregional.legacy.ARImageInfoRepository;
+import cz.antik.newsletter.service.S3BucketStorageService;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.service.antik.CustomerService;
 import cz.antik.newsletter.service.antik.ProductService;
-import cz.antik.newsletter.service.S3BucketStorageService;
-
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/sample")
@@ -96,9 +95,7 @@ public class SampleDataController {
 
     @GetMapping("/testt")
     public String test() {
-        ProductDAO latest = productRepository
-            .findTopByCustomIdStartingWithOrderByCustomIdDesc("f")
-            .orElseThrow(() -> new RuntimeException("No products found"));
+        ProductDAO latest = null;
 
 //        List<DuplicateCustomId> duplicates = productRepository.findDuplicateCustomIds();
 //
@@ -108,6 +105,18 @@ public class SampleDataController {
 //
 //        List<ProductDAO> duplicateProducts = productRepository.findByCustomIdIn(duplicateIds);
 
+        List<ProductDAO> list =
+            productRepository.findAll().stream().map(productDAO -> {
+            if(productDAO.getNumberOfPieces() == null || productDAO.getNumberOfPieces() == 1) {
+                productDAO.setNumberOfPieces(0);
+            }
+            return productDAO;
+        }).collect(Collectors.toList());
+
+//        var list2 = list.stream().filter(productDAO -> productDAO.getCustomId().equals("s40834")).collect(Collectors.toSet());
+
+
+        productRepository.saveAll(list);
         return latest.getCustomId();
 
     }
