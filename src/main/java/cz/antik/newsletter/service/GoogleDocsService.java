@@ -146,7 +146,7 @@ public class GoogleDocsService {
             .mapToDouble(p -> {
                 double price = p.getDiscountedPrice() != null ? p.getDiscountedPrice()
                                                               : (p.getPrice() != null ? p.getPrice() : 0.0);
-                int qty = (p.getQuantityToBook() != null && p.getQuantityToBook() > 0) ? p.getQuantityToBook() : 1;
+                int qty = p.getQuantityToBook() > 0 ? p.getQuantityToBook() : 1;
                 return price * qty;
             })
             .sum();
@@ -201,7 +201,7 @@ public class GoogleDocsService {
             details.append("Kauce: ").append(nz(formatPriceDrop00(product.getBail()))).append(" Kč\n")
                 .append("ID umístění: ").append(nz(product.getRentalPlacementId())).append('\n');
         }
-        if (product.getNumberOfPieces() != null && product.getNumberOfPieces() > 1 && product.getQuantityToBook() != null) {
+        if (product.getNumberOfPieces() > 1) {
             details.append("Počet kusů: ").append(nz(product.getQuantityToBook())).append('\n')
                 .append("Cena celkem: ").append(nz(formatPriceDrop00(product.getQuantityToBook() * product.getPrice()))).append(" Kč\n");
         }

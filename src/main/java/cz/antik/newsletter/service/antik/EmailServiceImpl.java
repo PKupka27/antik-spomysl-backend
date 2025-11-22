@@ -334,7 +334,7 @@ public class EmailServiceImpl implements EmailService {
                 Double price = product.getDiscountedPrice() != null ? product.getDiscountedPrice() : product.getPrice();
                 if (price == null) return 0.0;
 
-                int qty = (product.getQuantityToBook() != null && product.getQuantityToBook() > 0)
+                int qty = product.getQuantityToBook() > 0
                           ? product.getQuantityToBook()
                           : 1;
 
@@ -398,7 +398,7 @@ public class EmailServiceImpl implements EmailService {
             if (unitPrice == null) unitPrice = 0.0;
 
             // Determine quantity
-            int qty = (product.getQuantityToBook() != null && product.getQuantityToBook() > 0)
+            int qty = product.getQuantityToBook() > 0
                       ? product.getQuantityToBook()
                       : 1;
 
@@ -406,7 +406,7 @@ public class EmailServiceImpl implements EmailService {
             double totalPrice = unitPrice * qty;
 
             // Append info depending on pieces
-            if (product.getNumberOfPieces() != null && product.getNumberOfPieces() > 1) {
+            if (product.getNumberOfPieces() > 1) {
                 // Show both unit price and quantity
                 productList.append(String.format("%s Kč × %d ks = %s Kč",
                                                  formatPriceDrop00(unitPrice),

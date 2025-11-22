@@ -148,7 +148,8 @@ public class AuthServiceImpl implements AuthService {
         return ResponseCookie.from("jwt", value)
             .httpOnly(true)
             .secure(true)       // ⚠️ must use HTTPS for SameSite=None
-            .sameSite("None")   // needed if frontend runs on a different domain/port
+            .sameSite("None")
+//            .domain("antik-spomysl.cz")// needed if frontend runs on a different domain/port
             .path("/")
             .maxAge(maxAgeSeconds)
             .build();

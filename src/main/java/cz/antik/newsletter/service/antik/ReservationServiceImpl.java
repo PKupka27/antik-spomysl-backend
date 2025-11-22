@@ -197,18 +197,13 @@ public class ReservationServiceImpl implements ReservationService {
 
                     if (action == ReservationAction.COMPLETE) {
                         // When confirming, reduce numberOfPieces by quantityToBook
-                        if (product.getQuantityToBook() != null && product.getNumberOfPieces() != null) {
 
                             product.setNumberOfSoldPieces(product.getQuantityToBook());
                             product.setQuantityToBook(0);// prevent negative
-                        }
                     }
 
                     if (action == ReservationAction.WAIT_FOR_PAYMENT) {
                         // When confirming, reduce numberOfPieces by quantityToBook
-                        if (product.getQuantityToBook() != null && product.getNumberOfPieces() != null) {
-
-
                             product.setNumberOfSoldPieces(product.getQuantityToBook());
                             product.setQuantityToBook(0);// prevent negative
                             if(product.getNumberOfPieces() == 0) {
@@ -218,15 +213,12 @@ public class ReservationServiceImpl implements ReservationService {
                                 product.setStatus(ProductStatus.FOR_SALE);
                                 return product;
                             }
-                        }
                     }
 
                     if (action == ReservationAction.CANCEL
-                        && dto.getStatus() != ReservationStatus.NEW
-                        && product.getQuantityToBook() != null
-                        && product.getNumberOfPieces() != null) {
+                        && dto.getStatus() != ReservationStatus.NEW) {
                         // When cancelling a non-NEW reservation, return pieces back
-                        var newNumberOfPieces = product.getNumberOfPieces().intValue() + product.getQuantityToBook().intValue();
+                        var newNumberOfPieces = product.getNumberOfPieces() + product.getQuantityToBook();
                         product.setNumberOfPieces(newNumberOfPieces);
                         product.setQuantityToBook(0);
                     }
@@ -281,9 +273,7 @@ public class ReservationServiceImpl implements ReservationService {
             List<Product> updatedProducts = productService.saveProducts(
                 reservation.getProducts().stream()
                     .peek(product -> {
-                        if((product.getQuantityToBook() != null
-                            && product.getNumberOfPieces() != null
-                            && product.getQuantityToBook() < product.getNumberOfPieces())) {
+                        if((product.getQuantityToBook() < product.getNumberOfPieces())) {
                             product.setNumberOfPieces(product.getNumberOfPieces() - product.getQuantityToBook());
                         } else {
                             product.setStatus(

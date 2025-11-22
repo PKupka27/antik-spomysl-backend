@@ -23,9 +23,9 @@ public class Product {
     private Double price;
     private Double bail;
     private Double bailEur;
-    private Integer numberOfPieces;
-    private Integer quantityToBook;
-    private Integer numberOfSoldPieces;
+    private int numberOfPieces;
+    private int quantityToBook;
+    private int numberOfSoldPieces;
     private Double discountedPrice;
     private Long lastDiscountValue;
     private Double priceEur;

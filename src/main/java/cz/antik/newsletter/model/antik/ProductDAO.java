@@ -30,9 +30,9 @@ public class ProductDAO {
     @TextIndexed
     private String title;
 
-    private Integer numberOfPieces;
-    private Integer quantityToBook;
-    private Integer numberOfSoldPieces;
+    private int numberOfPieces;
+    private int quantityToBook;
+    private int numberOfSoldPieces;
     private String rentalSection;
     private String rentalPlacement;
     private Double price;
