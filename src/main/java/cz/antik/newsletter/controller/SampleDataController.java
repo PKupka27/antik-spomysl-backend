@@ -107,7 +107,7 @@ public class SampleDataController {
 
         List<ProductDAO> list =
             productRepository.findAll().stream().map(productDAO -> {
-            if(productDAO.getNumberOfPieces() == null || productDAO.getNumberOfPieces() == 1) {
+            if(productDAO.getNumberOfPieces() == 1) {
                 productDAO.setNumberOfPieces(0);
             }
             return productDAO;
