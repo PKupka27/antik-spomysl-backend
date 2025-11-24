@@ -20,6 +20,7 @@ import cz.antik.newsletter.model.payload.request.SignupRequest;
 import cz.antik.newsletter.model.payload.request.TokenRefreshRequest;
 import cz.antik.newsletter.service.AuthService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,8 +33,8 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/signin")
-    public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
-        return authService.authenticateUser(loginRequest);
+    public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request) {
+        return authService.authenticateUser(loginRequest, request);
     }
 
     @PostMapping("/refreshtoken")

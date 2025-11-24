@@ -12,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -33,6 +34,7 @@ import cz.antik.newsletter.model.payload.response.TokenRefreshResponse;
 import cz.antik.newsletter.repository.RoleRepository;
 import cz.antik.newsletter.repository.UserRepository;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
@@ -110,7 +112,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public ResponseEntity<?> authenticateUser(LoginRequest loginRequest) {
+    public ResponseEntity<?> authenticateUser(LoginRequest loginRequest, HttpServletRequest request) {
         Authentication authentication = authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword())
         );
@@ -127,7 +129,7 @@ public class AuthServiceImpl implements AuthService {
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
 
-        ResponseCookie jwtCookie = buildJwtCookie(jwt, 60L * 60L * 12L); // 12 hours
+        ResponseCookie jwtCookie = buildJwtCookie(jwt, 60L * 60L * 12L, request); // 12 hours
 
         JwtResponse body = new JwtResponse(
             jwt,
@@ -144,15 +146,21 @@ public class AuthServiceImpl implements AuthService {
             .body(body);
     }
 
-    private ResponseCookie buildJwtCookie(String value, long maxAgeSeconds) {
-        return ResponseCookie.from("jwt", value)
+    private ResponseCookie buildJwtCookie(String value, long maxAgeSeconds, HttpServletRequest request) {
+        String origin = request.getHeader("Origin");
+        String domain = extractDomain(origin);
+
+        ResponseCookie cookie = ResponseCookie.from("jwt", value)
             .httpOnly(true)
-            .secure(true)       // ⚠️ must use HTTPS for SameSite=None
+            .secure(true)
             .sameSite("None")
-//            .domain("antik-spomysl.cz")// needed if frontend runs on a different domain/port
+            .domain(domain)
             .path("/")
-            .maxAge(maxAgeSeconds)
+            .maxAge(60*60*12)
             .build();
+
+
+        return cookie;
     }
 
     @Override
@@ -185,5 +193,40 @@ public class AuthServiceImpl implements AuthService {
         user.setRoles(roles);
         return ResponseEntity.ok(userRepository.save(user));
     }
+
+    private String extractDomain(String origin) {
+        if (origin == null) {
+            return null;
+        }
+
+        try {
+            // Convert to java.net.URI for proper parsing
+            URI uri = new URI(origin);
+            String host = uri.getHost(); // e.g. "app.antik-be.cz"
+
+            if (host == null) return null;
+
+            // LOCALHOST → return null (no domain attribute)
+            if (host.equals("localhost") || host.startsWith("localhost")) {
+                return null;
+            }
+
+            // EXAMPLE: host = "app.antik-be.cz"
+            // split and take last 2-3 parts
+            String[] parts = host.split("\\.");
+
+            if (parts.length >= 3) {
+                // "app.antik-be.cz" → "antik-be.cz"
+                return "." + parts[parts.length - 2] + "." + parts[parts.length - 1];
+            }
+
+            // Already a root domain: "antik-spomysl.cz"
+            return "." + host;
+
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
 
 }
