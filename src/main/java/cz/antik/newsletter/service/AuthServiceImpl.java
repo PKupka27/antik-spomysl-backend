@@ -127,21 +127,8 @@ public class AuthServiceImpl implements AuthService {
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
 
-        ResponseCookie jwtCookie = buildJwtCookie(jwt, 60L * 60L * 12L); // 12 hours
-
-        JwtResponse body = new JwtResponse(
-            jwt,
-            "Bearer",
-            refreshToken.getToken(),
-            userDetails.getId(),
-            userDetails.getUsername(),
-            userDetails.getEmail(),
-            roles
-        );
-
-        return ResponseEntity.ok()
-            .header(HttpHeaders.SET_COOKIE, jwtCookie.toString())
-            .body(body);
+        return ResponseEntity.ok(new JwtResponse(jwt, "Bearer", refreshToken.getToken(), userDetails.getId(),
+                                                 userDetails.getUsername(), userDetails.getEmail(), roles));
     }
 
     private ResponseCookie buildJwtCookie(String value, long maxAgeSeconds) {
@@ -149,7 +136,6 @@ public class AuthServiceImpl implements AuthService {
             .httpOnly(true)
             .secure(true)       // ⚠️ must use HTTPS for SameSite=None
             .sameSite("None")
-//            .domain("antik-spomysl.cz")// needed if frontend runs on a different domain/port
             .path("/")
             .maxAge(maxAgeSeconds)
             .build();
