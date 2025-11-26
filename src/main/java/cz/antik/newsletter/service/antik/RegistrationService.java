@@ -1,5 +1,7 @@
 package cz.antik.newsletter.service.antik;
 
+import org.springframework.http.ResponseEntity;
+
 import java.util.List;
 
 import cz.antik.newsletter.model.antik.Registration;
@@ -7,7 +9,7 @@ import cz.antik.newsletter.model.antik.Registration;
 
 public interface RegistrationService {
 
-    void createRegistration(Registration registration);
+    ResponseEntity<?> createRegistration(Registration registration);
 
     List<Registration> getAllRegistrations();
 

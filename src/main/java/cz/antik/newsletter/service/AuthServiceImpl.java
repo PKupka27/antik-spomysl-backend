@@ -54,9 +54,11 @@ public class AuthServiceImpl implements AuthService {
     public ResponseEntity<?> registerUser(SignupRequest signupRequest) {
         logger.info("User registration started");
         if (userRepository.existsByUsername(signupRequest.getUsername())) {
-            return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken!"));
+            logger.info("Error: Username is already taken!: {}", signupRequest.getUsername());
+            return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken! : {}"));
         }
         if (userRepository.existsByEmail(signupRequest.getEmail())) {
+            logger.info("Error: Email is already in use!: {}", signupRequest.getEmail());
             return ResponseEntity.badRequest().body(new MessageResponse("Error: Email is already in use!"));
         }
 
@@ -91,6 +93,7 @@ public class AuthServiceImpl implements AuthService {
         user.setRoles(roles);
         userRepository.save(user);
 
+        logger.info("User registered successfully!");
         return ResponseEntity.ok(new MessageResponse("User registered successfully!"));
     }
 
@@ -129,16 +132,6 @@ public class AuthServiceImpl implements AuthService {
 
         return ResponseEntity.ok(new JwtResponse(jwt, "Bearer", refreshToken.getToken(), userDetails.getId(),
                                                  userDetails.getUsername(), userDetails.getEmail(), roles));
-    }
-
-    private ResponseCookie buildJwtCookie(String value, long maxAgeSeconds) {
-        return ResponseCookie.from("jwt", value)
-            .httpOnly(true)
-            .secure(true)       // ⚠️ must use HTTPS for SameSite=None
-            .sameSite("None")
-            .path("/")
-            .maxAge(maxAgeSeconds)
-            .build();
     }
 
     @Override

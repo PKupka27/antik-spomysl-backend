@@ -6,4 +6,6 @@ import cz.antik.newsletter.model.antik.RegistrationDAO;
 
 
 public interface RegistrationRepository extends MongoRepository<RegistrationDAO, String> {
+
+    Boolean existsByContactPersonEmail(String email);
 }

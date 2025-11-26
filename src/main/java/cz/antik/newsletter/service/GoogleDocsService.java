@@ -41,8 +41,15 @@ import java.util.List;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
+import cz.antik.newsletter.model.mappers.ProductMapper;
+import cz.antik.newsletter.repository.ProductRepository;
+
+import lombok.RequiredArgsConstructor;
+
+import static cz.antik.newsletter.model.mappers.ProductMapper.trim;
 
 @Service
+@RequiredArgsConstructor
 public class GoogleDocsService {
 
     private static final String APPLICATION_NAME = "Product Catalog Generator";
@@ -199,7 +206,7 @@ public class GoogleDocsService {
 
         if (product.getPlacement() == ProductPlacement.RENTAL) {
             details.append("Kauce: ").append(nz(formatPriceDrop00(product.getBail()))).append(" Kč\n")
-                .append("ID umístění: ").append(nz(product.getRentalPlacementId())).append('\n');
+                .append("ID umístění: ").append(nz(buildRentalPlacementId(product))).append('\n');
         }
         if (product.getNumberOfPieces() > 1) {
             details.append("Počet kusů: ").append(nz(product.getQuantityToBook())).append('\n')
@@ -226,5 +233,9 @@ public class GoogleDocsService {
                 "https://www.googleapis.com/auth/documents",
                 "https://www.googleapis.com/auth/drive"
             ));
+    }
+
+    private static String buildRentalPlacementId(Product product) {
+        return ProductMapper.buildRentalPlacementId(product.getRentalSection(), product.getRentalPlacement(), product.getCustomId());
     }
 }

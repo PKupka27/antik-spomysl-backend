@@ -32,7 +32,9 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 
 import static cz.antik.newsletter.configuration.Constants.BOTTOM_EMAIL;
+import static cz.antik.newsletter.configuration.Constants.BOTTOM_EMAIL_RENTAL;
 import static cz.antik.newsletter.configuration.Constants.TOP_EMAIL;
+import static cz.antik.newsletter.configuration.Constants.TOP_EMAIL_RENTAL;
 import static cz.antik.newsletter.configuration.Constants.cancelReservationEmail;
 import static cz.antik.newsletter.configuration.Constants.email;
 import static cz.antik.newsletter.configuration.Constants.email2;
@@ -69,7 +71,6 @@ public class EmailServiceImpl implements EmailService {
     private static String RESERVATION_SUBJECT = "ANTIK - SPOMYŠL - rezervace";
     private static String MESSAGE_SUBJECT = "ANTIK - SPOMYŠL - vzkaz";
     private static String RESERVATION_CREATION_CONFIRMATION_SUBJECT = "Potvrzení o vytvořené rezervaci";
-    private static String RENATL_REGISTRATINO_CONFIRMATION_SUBJECT = "Potvrzení o schválené registraci do půjčovny";
     private static String RESERVATION_EXPIRATION_REMINDER_SUBJECT = "Upozornění na brzy končící platnost Vaší rezervace - Nábytek Spomyšl s.r.o.";
     private static String PAYMENT_INFO_SUBJECT = "Platební informace (Payment information) - Nábytek Spomyšl s.r.o.";
     private static String CANCELLED_RESERVATION_SUBJECT = "Zrušení rezervace - Nábytek Spomyšl s.r.o.";
@@ -77,6 +78,8 @@ public class EmailServiceImpl implements EmailService {
     private static String RESERVATION_CONFIRMATION_SUBJECT = "Potvrzení rezervace";
     private static String SOLD_PROUCTS_EMAIL_SUBJECT = "Prodané produkty za minulý týden";
     private static String SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT = "Potvrzení odběru novinek";
+    private static String RENTAL_REGISTRATION_CREATION = "Registrace přijata ke schválení Nábytek Spomyšl – půjčovna rekvizit";
+    private static String RENTAL_REGISTRATION_CONFIRMATION = "Registrace schválena Nábytek Spomyšl – půjčovna rekvizit";
 
     private static final String PATTERN_FORMAT = "dd.MM.yyyy";
 
@@ -190,33 +193,10 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendRegistrationEmail(Registration registration) {
-        // prepare email for admin
-        SimpleMailMessage registrationForAdmin = new SimpleMailMessage();
-        registrationForAdmin.setFrom(sendRegistrationFrom);
-        registrationForAdmin.setTo(sendRegistrationForAdminTo);
-        registrationForAdmin.setSubject("ANTIK - Půjčovna - Registrace");
-
-        StringBuilder textBuilder = new StringBuilder();
-        textBuilder.append("Jméno: ").append(registration.getContactPerson().getName())
-                .append("\nPříjmení: ").append(registration.getContactPerson().getSurname())
-                .append("\nEmail: ").append(registration.getContactPerson().getEmail())
-                .append("\nTelefon: ").append(registration.getContactPerson().getPhone())
-                .append("\nZpráva: ").append(registration.getMessage());
-
-        registrationForAdmin.setText(textBuilder.toString());
-
-        // prepare email for customer
-        SimpleMailMessage registrationForCustomer = new SimpleMailMessage();
-        registrationForCustomer.setFrom(sendRegistrationFrom);
-        registrationForCustomer.setTo(registration.getContactPerson().getEmail());
-        registrationForCustomer.setSubject("ANTIK - Půjčovna - Registrace");
-        registrationForCustomer.setText("""
-                Registrace byla úspěšně zaslána administrátorovi na schválení.
-                Jakmile bude registracce schválena budeme vás informovat emailem
-                """);
-
-        emailSender.send(registrationForAdmin);
-        emailSender.send(registrationForCustomer);
+        StringBuilder htmlContent = new StringBuilder(TOP_EMAIL_RENTAL);
+        htmlContent.append(rentalRegistrationEmailContent);
+        htmlContent.append(BOTTOM_EMAIL_RENTAL);
+        sendEmail(registration.getContactPerson().getEmail(), htmlContent.toString(), RENTAL_REGISTRATION_CREATION, null, emailToSend, false);
     }
 
     @Override
@@ -281,7 +261,10 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendRentalReservationConfirmed(String email) {
-        sendEmail(email, rentalRegistrationEmailContent, RENATL_REGISTRATINO_CONFIRMATION_SUBJECT, null, null, true);
+        StringBuilder htmlContent = new StringBuilder(TOP_EMAIL_RENTAL);
+        htmlContent.append(rentalRegistrationEmailContent);
+        htmlContent.append(BOTTOM_EMAIL_RENTAL);
+        sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, null, null, false);
     }
 
     private void sendEmail(String email, String content, String subject, String cc, String from, boolean forCustomer) {

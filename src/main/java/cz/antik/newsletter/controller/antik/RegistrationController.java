@@ -22,9 +22,8 @@ public class RegistrationController {
     private final RegistrationService registrationService;
 
     @PostMapping
-    public ResponseEntity<Void> sendRegistration(@RequestBody Registration registration) {
-        this.registrationService.createRegistration(registration);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<?> sendRegistration(@RequestBody Registration registration) {
+        return registrationService.createRegistration(registration);
     }
 
     @PostMapping("/confirm")

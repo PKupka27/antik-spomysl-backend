@@ -1,5 +1,8 @@
 package cz.antik.newsletter.service.antik;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -11,14 +14,18 @@ import cz.antik.newsletter.model.antik.RegistrationDAO;
 import cz.antik.newsletter.model.antik.RegistrationStatus;
 import cz.antik.newsletter.model.mappers.RegistrationMapper;
 import cz.antik.newsletter.model.payload.request.SignupRequest;
+import cz.antik.newsletter.model.payload.response.MessageResponse;
 import cz.antik.newsletter.repository.RegistrationRepository;
 import cz.antik.newsletter.service.AuthService;
+import cz.antik.newsletter.service.AuthServiceImpl;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class RegistrationServiceImpl implements RegistrationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(RegistrationServiceImpl.class);
 
     private final RegistrationRepository registrationRepository;
 
@@ -29,9 +36,14 @@ public class RegistrationServiceImpl implements RegistrationService {
     private final RegistrationMapper registrationMapper;
 
     @Override
-    public void createRegistration(Registration registration) {
-        registrationRepository.save(convertToDAO(registration));
+    public ResponseEntity<?> createRegistration(Registration registration) {
+        if (registrationRepository.existsByContactPersonEmail(registration.getContactPerson().getEmail())) {
+            logger.info("Error: Username is already taken!: {}", registration.getContactPerson().getEmail());
+            return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken! : {}"));
+        }
+        RegistrationDAO dao = registrationRepository.save(convertToDAO(registration));
         emailService.sendRegistrationEmail(registration);
+        return ResponseEntity.ok(convertToDTO(dao));
     }
 
     @Override

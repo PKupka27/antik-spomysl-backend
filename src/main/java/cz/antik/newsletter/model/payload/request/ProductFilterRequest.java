@@ -21,6 +21,8 @@ public class ProductFilterRequest {
     private List<String> subcategories;             // match ANY of provided subcategories
     private String usernameCreation;
     private String usernameUpdate;
+    private String rentalSection;
+    private String rentalPlacement;
     private String category;
     private String excludedCustomId;
     private Integer limit;

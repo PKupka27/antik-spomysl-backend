@@ -131,6 +131,7 @@ public class ProductServiceImpl implements ProductService {
         f.setCategory(category);
         f.setExcludedCustomId(customId);
         f.setLimit(6);
+        f.setLoggedIn(isLoggedIn());
 
         Pageable pageable = PageRequest.of(0, 6);
         Page<ProductDAO> results = productRepository.search(f, pageable, Sort.by(Sort.Direction.DESC, "publicated"));

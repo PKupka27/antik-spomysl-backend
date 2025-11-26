@@ -76,6 +76,14 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             and.add(Criteria.where("usernameUpdate").is(f.getUsernameUpdate()));
         }
 
+        if (f.getRentalPlacement() != null && !f.getRentalPlacement().isBlank()) {
+            and.add(Criteria.where("rentalPlacement").is(f.getRentalPlacement()));
+        }
+
+        if (f.getRentalSection() != null && !f.getRentalSection().isBlank()) {
+            and.add(Criteria.where("rentalSection").is(f.getRentalSection()));
+        }
+
         // === Similar products: category filter ===
         if (f.getCategory() != null && !f.getCategory().isBlank()) {
             and.add(Criteria.where("categories").is(f.getCategory()));

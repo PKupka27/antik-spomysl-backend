@@ -186,6 +186,19 @@ public class Constants {
         <strong> Vážený pane/Vážená paní,</strong></p>
             """;
 
+    public static String TOP_EMAIL_RENTAL = """
+            <!DOCTYPE html>
+            <html lang="cs">
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport"content="width=device-width, initial-scale=1.0">
+        <title> Potvrzení registrace</title>
+            </head>
+            <body>
+            <p>
+        <strong> Vážený pane/Vážená paní,</strong></p>
+            """;
+
     public static String BOTTOM_EMAIL = """
         <p> V případě
             jakýchkoliv dotazů
@@ -210,6 +223,37 @@ public class Constants {
             <p> S pozdravem, <br> Nábytek Spomyšl
             s.r.o .</p>
                 <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png"alt="Logo"></p>
+                
+            <p> Toto je
+            automatický e-mail,
+            prosím neodpovídejte.</p>
+                </body>
+                </html>""";
+
+    public static String BOTTOM_EMAIL_RENTAL = """
+        <p> V případě
+            jakýchkoliv dotazů
+            nás neváhejte
+            kontaktovat:</p>
+        <ul>
+            <li>
+            <strong> STARÁ PRODEJNA</strong>-Spomyšl 147,277 05,tel.číslo +420 721 691 250,e-
+            mail<a href = "mailto:obchod@antik-spomysl.cz" > obchod
+            @antik-spomysl.cz</a>
+            </li>
+            <li>
+            <strong> NOVÁ
+                PRODEJNA</strong>-Spomyšl 146,277 05,tel.číslo +420 736 275 595,e-mail: <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a>
+            </li>
+        </ul>
+            <p> Děkujeme a
+            těšíme se
+            na Vaši
+            návštěvu!</p>
+                
+            <p> S pozdravem, <br> Nábytek Spomyšl - půjčovna rekvizit
+            s.r.o .</p>
+                <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/pujcovna-logo.png"alt="Logo"></p>
                 
             <p> Toto je
             automatický e-mail,
@@ -268,7 +312,6 @@ public class Constants {
         <p>Mezi 12:00 a 13:00 prosím počítejte s možným čekáním při výdeji z důvodu oběda.</p>
         """;
 
-
     public static String reservationEndsReminderEmail = """
         <p>chtěli bychom Vás upozornit, že platnost Vaší rezervace zítra končí a v případě, že si zboží nevyzvednete, bude Vaše rezervace následující pracovní den automaticky zrušena. Prodloužení rezervace je možné pouze po telefonické domluvě.</p>
         <strong>Rezervované produkty: </strong>
@@ -282,9 +325,8 @@ public class Constants {
             <strong>SWIFT/BIC:</strong> FIOZSKBAXXX<br>
         """;
 
-    public static String
-        paymentInfoEmail2 =
-        "<strong>Celková částka (total amount):</strong> %s CZK<br><strong>variabilní symbol (variable symbol):</strong> %s<br>";
+    public static String paymentInfoEmail2 = "<strong>Celková částka (total amount):</strong> %s CZK<br><strong>variabilní symbol (variable symbol):</strong> %s<br>";
+
     public static String paymentInfoEmail3 = """
         </div>
         <p style="color: red;">Prosíme o včasné uhrazení, při neuhrazení do 4 pracovních dnů od přijetí tohoto e-mailu, se Vám rezervace automaticky stornuje.</p>
@@ -293,6 +335,7 @@ public class Constants {
             <strong>Položky (items):</strong>
             <br>
         """;
+
     public static String paymentInfoEmail4 = """
         <br>
         </div>
@@ -324,17 +367,18 @@ public class Constants {
         """;
 
     public static String rentalRegistrationEmailContent = """
-        <div class="container">
-            <div class="header">
-                <h1>Vaše registracce do půjčovny byla schválena</h1>
-            </div>
-            <div class="content">
-                <p>Můžete se přihlásit  pomocí vašeho emailu a hesla které jste zadávali při registraci\s
-                    <a href="https://www.antik-spomysl.cz/rental" target="_blank">ZDE</a></p>
-                <p>Děkujeme za Vaši pozornost.</p>
-            </div>
-        </div>
+        <p>
+            Vaše registrace byla úspěšně odeslána administrátorovi ke schválení.<br>
+            Jakmile bude schválena, obdržíte potvrzující e-mail.
+          </p>
         """;
 
-
+    public static String rentalRegistrationConfirmationEmailContent = """
+        <p>
+        Vaše registrace byla schválena a účet je nyní aktivní.<br>
+        Přihlašovací údaje jsou email a heslo, které jste zadávali při registraci <br>
+        Pokud potřebujete s přihlášením pomoci, kontaktuje nás, rádi pomůžeme.
+        Pro přihlášení klikněte zde: https://www.antik-spomysl.cz/rental.
+          </p>
+       """;
 }
