@@ -38,4 +38,6 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String>, 
     Optional<ProductDAO> findTopByCustomIdStartingWithOrderByPublicatedDesc(String prefix);
 
     List<ProductDAO> findByStatusAndLastUpdatedBefore(ProductStatus status, Instant date);
+
+    List<ProductDAO> findByCustomIdBetween(String from, String to);
 }

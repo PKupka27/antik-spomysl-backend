@@ -68,6 +68,22 @@ public class RegistrationServiceImpl implements RegistrationService {
         return convertToDTO(registrationRepository.save(convertToDAO(registration)));
     }
 
+    @Override
+    public Registration changeStatus(String registrationId, RegistrationStatus status) {
+        registrationRepository.findById(registrationId).ifPresent(registration -> {
+            registration.setStatus(status);
+            registrationRepository.save(registration);
+        });
+        return convertToDTO(registrationRepository.findById(registrationId).get());
+    }
+
+    @Override
+    public void deleteRegistrationById(String id) {
+        registrationRepository.findById(id).ifPresent(registration -> {
+            registrationRepository.delete(registration);
+        });
+    }
+
     private Registration convertToDTO(RegistrationDAO registrationDAO) {
         return registrationMapper.toDTO(registrationDAO);
     }
