@@ -18,7 +18,7 @@ spring:
             connectiontimeout: 5000
             timeout: 5000
             writetimeout: 5000
-    username: antik.novinky@gmail.com
+    username: antik.spomysl.no.reply@gmail.com
     password: REMOVED_SMTP_PASSWORD
     port: 587
     host: smtp.gmail.com
@@ -29,6 +29,12 @@ spring:
       auto-index-creation: true
   session:
     store-type: mongodb
+  graphql:
+    schema:
+      locations: classpath:graphql/
+    graphiql:
+      enabled: true
+    path: /artregional/graphql
 
 server:
   port: 5000

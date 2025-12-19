@@ -19,12 +19,16 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
+import cz.antik.newsletter.model.antik.ProductStatus;
+import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CustomerRepository;
 import cz.antik.newsletter.repository.ProductRepository;
@@ -35,10 +39,14 @@ import cz.antik.newsletter.repository.artregional.ARCategoryRepository;
 import cz.antik.newsletter.repository.artregional.ARMotiveRepository;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 import cz.antik.newsletter.repository.artregional.legacy.ARImageInfoRepository;
+import cz.antik.newsletter.service.OpenAiService;
 import cz.antik.newsletter.service.S3BucketStorageService;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.service.antik.CustomerService;
 import cz.antik.newsletter.service.antik.ProductService;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/sample")
@@ -83,6 +91,8 @@ public class SampleDataController {
 
     @Autowired
     ConfigurationService configurationService;
+    @Autowired
+    OpenAiService openAiService;
 
     @Autowired
     private AmazonS3 amazonS3Client;
@@ -95,31 +105,62 @@ public class SampleDataController {
 
     @GetMapping("/testt")
     public String test() {
-        ProductDAO latest = null;
 
-//        List<DuplicateCustomId> duplicates = productRepository.findDuplicateCustomIds();
-//
-//        List<String> duplicateIds = duplicates.stream()
-//            .map(DuplicateCustomId::getId)
-//            .toList();
-//
-//        List<ProductDAO> duplicateProducts = productRepository.findByCustomIdIn(duplicateIds);
+        // 1) Load the products in the customId range
+        List<ProductDAO> products =
+            productRepository.findByCustomIdBetween("s21036", "s21097");
 
-        List<ProductDAO> list =
-            productRepository.findAll().stream().map(productDAO -> {
-            if(productDAO.getNumberOfPieces() == 1) {
-                productDAO.setNumberOfPieces(0);
-            }
-            return productDAO;
-        }).collect(Collectors.toList());
+        // OPTIONAL: filter only discounted products
+        var filtered = products.stream()
+            .filter(p -> p.getStatus() == ProductStatus.DISCOUNTED)
+            .collect(Collectors.toSet());
 
-//        var list2 = list.stream().filter(productDAO -> productDAO.getCustomId().equals("s40834")).collect(Collectors.toSet());
+        System.out.println("Found " + filtered.size() + " products");
 
+        Flux.fromIterable(filtered)
 
-        productRepository.saveAll(list);
-        return latest.getCustomId();
+            // 2) For each product, call OpenAI
+            .flatMap(product -> {
 
+                String imageUrl = product.getProductImageUrl();
+
+                return openAiService
+                    .generateDescription(imageUrl, null, null, product.getPlacement())
+                    .doOnSubscribe(s ->
+                                       System.out.println("Calling OpenAI for product " + product.getCustomId())
+                    )
+                    .doOnError(e ->
+                                   System.err.println("OpenAI ERROR for " + product.getCustomId() + ": " + e.getMessage())
+                    )
+                    // If OpenAI fails → skip this product, continue with others
+                    .onErrorResume(e -> Mono.empty())
+                    // If OK → wrap in Map.Entry
+                    .map(ai -> Map.entry(product, ai));
+            })
+
+            // 3) Update and save product
+            .flatMap(entry -> {
+
+                ProductDAO p = entry.getKey();
+                Map<String, String> ai = entry.getValue();
+
+                System.out.println("Updating product " + p.getCustomId());
+
+                p.setTitle(ai.get("title"));
+                p.setDescription(ai.get("description"));
+                productRepository.save(p);
+
+                return Mono.fromCallable(() -> productRepository.save(p));
+            })
+
+            // 4) When everything is done
+            .doOnComplete(() -> System.out.println("All updates finished."))
+            .subscribe();
+
+        // 5) Controller always returns early (async)
+        return "OK - processing started";
     }
+
 
 
     @PostMapping()

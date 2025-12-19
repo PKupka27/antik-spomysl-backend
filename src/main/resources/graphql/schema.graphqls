@@ -1,0 +1,58 @@
+type ARProduct {
+  id: ID!
+  title: String!
+  customId: String
+  price: Int!
+  description: String
+  productImageUrl: String
+  # přidej další pole podle potřeby
+}
+
+type ARProductPageDTO {
+  products: [ARProduct!]!
+  totalPages: Int!
+  currentPage: Int!
+}
+
+input ARProductFilterInput {
+  search: String
+  authorIds: [ID!]
+  categoryIds: [ID!]
+  subcategoryIds: [ID!]
+  techniqueIds: [ID!]
+  page: Int = 0
+  size: Int = 12
+}
+
+type ARFilterOptions {
+  authors: [ARAuthorDTO!]!
+  categories: [ARCategoryDTO!]!
+  subcategories: [ARCategoryDTO!]!
+  techniques: [ARTechniqueDTO!]!
+}
+
+type ARAuthorDTO {
+  id: ID!
+  name: String
+  surname: String
+  description: String
+  yearOfBirth: Int
+  yearOfDeath: Int
+}
+
+type ARCategoryDTO {
+  id: ID!
+  title: String
+  parentId: String
+  subcategories: [ARCategoryDTO!]
+}
+
+type ARTechniqueDTO {
+  id: ID!
+  title: String
+}
+
+type Query {
+  filterProducts(filterInput: ARProductFilterInput): ARProductPageDTO!
+  filterOptions: ARFilterOptions!
+}

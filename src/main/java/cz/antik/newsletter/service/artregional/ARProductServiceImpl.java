@@ -15,8 +15,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.artregional.ARProductFilterInput;
 import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
 import cz.antik.newsletter.model.artregional.dto.ARProductDTO;
+import cz.antik.newsletter.model.artregional.dto.ARProductPageDTO;
 import cz.antik.newsletter.model.artregional.mappers.ARProductMapper;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 
@@ -119,6 +121,10 @@ public class ARProductServiceImpl implements ARProductService {
             default:
                 return arProductRepository.findByOrderByPublicatedDesc(paging);
         }
+    }
+
+    public ARProductPageDTO filterProducts(ARProductFilterInput input) {
+        return arProductRepository.filterProducts(input);
     }
 
 
