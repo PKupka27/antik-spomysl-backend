@@ -215,11 +215,11 @@ public class ReservationServiceImpl implements ReservationService {
                             }
                     }
 
-                    if (action == ReservationAction.CANCEL
-                        && dto.getStatus() != ReservationStatus.NEW) {
-                        // When cancelling a non-NEW reservation, return pieces back
-                        var newNumberOfPieces = product.getNumberOfPieces() + product.getQuantityToBook();
-                        product.setNumberOfPieces(newNumberOfPieces);
+                    if (action == ReservationAction.CANCEL) {
+                        if(dto.getStatus() != ReservationStatus.NEW) {
+                            var newNumberOfPieces = product.getNumberOfPieces() + product.getQuantityToBook();
+                            product.setNumberOfPieces(newNumberOfPieces);
+                        }
                         product.setQuantityToBook(0);
                     }
 

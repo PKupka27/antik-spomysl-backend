@@ -64,7 +64,7 @@ public class ARProductCustomRepositoryImpl implements ARProductCustomRepository 
         }
 
         // Pagination
-        int page = filterInput.getPage();
+        int page = filterInput.getPage() - 1;
         int size = filterInput.getSize();
         long total = mongoTemplate.count(query, ARProductDAO.class);
         query.with(PageRequest.of(page, size));

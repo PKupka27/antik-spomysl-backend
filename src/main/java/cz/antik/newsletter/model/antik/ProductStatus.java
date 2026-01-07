@@ -14,6 +14,8 @@ public enum ProductStatus {
 
     TRAITORS,
 
+    WITHDRAWN,
+
     LENT;
 
 }
