@@ -1,5 +1,7 @@
 package cz.antik.newsletter.controller.antik;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +17,7 @@ import java.util.List;
 import cz.antik.newsletter.model.antik.Registration;
 import cz.antik.newsletter.model.antik.RegistrationStatus;
 import cz.antik.newsletter.service.antik.RegistrationService;
+import cz.antik.newsletter.service.artregional.ARAuthorServiceImpl;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +25,8 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/registrations")
 @RequiredArgsConstructor
 public class RegistrationController {
+
+    Logger logger = LoggerFactory.getLogger(RegistrationController.class);
 
     private final RegistrationService registrationService;
 
@@ -31,8 +36,10 @@ public class RegistrationController {
     }
 
     @PostMapping("/confirm")
-    public ResponseEntity<Registration> confirmRegistration(@RequestBody Registration registration) {
-        return ResponseEntity.ok(registrationService.confirmRegistration(registration));
+    public ResponseEntity<?> confirmRegistration(@RequestBody Registration registration) {
+        logger.info("Confirm registration for : {}", registration.getContactPerson().getEmail());
+        registrationService.confirmRegistration(registration);
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping

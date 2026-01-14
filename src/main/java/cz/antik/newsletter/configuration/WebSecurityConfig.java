@@ -96,6 +96,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.GET, "/artregional/products/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
                                            .requestMatchers(HttpMethod.POST, "/artregional/orders").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/registrations/confirm").hasRole("ADMIN")
                                            .requestMatchers("/reservations/**").hasRole("ADMIN")
                                            .requestMatchers("/customers/**").hasRole("ADMIN")
                                            .requestMatchers("/configurations/**").hasRole("ADMIN")

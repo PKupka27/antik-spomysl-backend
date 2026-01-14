@@ -109,6 +109,9 @@ public class EmailServiceImpl implements EmailService {
     @Value("${app.email.suskaEmail}")
     public String suskaEmail;
 
+    @Value("${app.email.rentalEmail}")
+    public String rentalEmail;
+
     @Value("${app.email.marie}")
     public String marie;
 
@@ -265,7 +268,8 @@ public class EmailServiceImpl implements EmailService {
         StringBuilder htmlContent = new StringBuilder(TOP_EMAIL_RENTAL);
         htmlContent.append(rentalRegistrationConfirmationEmailContent);
         htmlContent.append(BOTTOM_EMAIL_RENTAL);
-        sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, null, null, false);
+        sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, rentalEmail + "," + emailToSend, null, false);
+//        sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, rentalEmail, null, false);
     }
 
     private void sendEmail(String email, String content, String subject, String cc, String from, boolean forCustomer) {
