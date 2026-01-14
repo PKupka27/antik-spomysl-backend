@@ -47,6 +47,7 @@ import static cz.antik.newsletter.configuration.Constants.paymentInfoEmail4;
 import static cz.antik.newsletter.configuration.Constants.paymentInfoEmail5;
 import static cz.antik.newsletter.configuration.Constants.productNotAvailableEMail1;
 import static cz.antik.newsletter.configuration.Constants.productNotAvailableEMail3;
+import static cz.antik.newsletter.configuration.Constants.rentalRegistrationConfirmationEmailContent;
 import static cz.antik.newsletter.configuration.Constants.rentalRegistrationEmailContent;
 import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail1;
 import static cz.antik.newsletter.configuration.Constants.reservationConfirmationEmail2;
@@ -262,7 +263,7 @@ public class EmailServiceImpl implements EmailService {
     @Override
     public void sendRentalReservationConfirmed(String email) {
         StringBuilder htmlContent = new StringBuilder(TOP_EMAIL_RENTAL);
-        htmlContent.append(rentalRegistrationEmailContent);
+        htmlContent.append(rentalRegistrationConfirmationEmailContent);
         htmlContent.append(BOTTOM_EMAIL_RENTAL);
         sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, null, null, false);
     }
@@ -389,7 +390,7 @@ public class EmailServiceImpl implements EmailService {
             double totalPrice = unitPrice * qty;
 
             // Append info depending on pieces
-            if (product.getNumberOfPieces() > 1) {
+            if (product.getQuantityToBook() > 1) {
                 // Show both unit price and quantity
                 productList.append(String.format("%s Kč × %d ks = %s Kč",
                                                  formatPriceDrop00(unitPrice),

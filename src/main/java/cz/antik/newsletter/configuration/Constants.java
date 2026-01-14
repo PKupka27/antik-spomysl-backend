@@ -368,8 +368,8 @@ public class Constants {
 
     public static String rentalRegistrationEmailContent = """
         <p>
-            Vaše registrace byla úspěšně odeslána administrátorovi ke schválení.<br>
-            Jakmile bude schválena, obdržíte potvrzující e-mail.
+            Vaše registrace byla schválena a účet je nyní aktivní<br>
+            Pro přihlášení klikněte zde: <a .
           </p>
         """;
 
@@ -378,7 +378,9 @@ public class Constants {
         Vaše registrace byla schválena a účet je nyní aktivní.<br>
         Přihlašovací údaje jsou email a heslo, které jste zadávali při registraci <br>
         Pokud potřebujete s přihlášením pomoci, kontaktuje nás, rádi pomůžeme.
-        Pro přihlášení klikněte zde: https://www.antik-spomysl.cz/rental.
+        Pro přihlášení klikněte zde:
+        <a href="http://www.antik-spomysl.cz/rental" target="_blank" style="text-decoration: none ;
+                     color: white;">http://www.antik-spomysl.cz/rental</a>
           </p>
        """;
 }
