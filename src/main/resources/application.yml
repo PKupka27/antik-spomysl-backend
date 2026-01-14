@@ -9,19 +9,22 @@ spring:
     web-application-type: servlet
     allow-bean-definition-overriding: true
   mail:
-    properties:
-      mail:
-        smtp:
-          ssl:
-            protocols: TLSv1.2
-            auth: true
-            connectiontimeout: 5000
-            timeout: 5000
-            writetimeout: 5000
     username: antik.spomysl.no.reply@gmail.com
     password: REMOVED_SMTP_PASSWORD
     port: 587
     host: smtp.gmail.com
+    properties:
+      mail:
+        smtp:
+          auth: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+          starttls:
+            enable: true
+          ssl:
+            trust: smtp.gmail.com
+            protocols: TLSv1.2
   data:
     mongodb:
       uri: mongodb://localhost:27017/antik
@@ -39,6 +42,12 @@ spring:
 server:
   port: 5000
 
+bezkoder:
+  app:
+    jwtRefreshExpirationMs: 864000000
+    jwtExpirationMs: 864000000
+    jwtSecret: REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE
+
 app:
   email:
     sendTo: obchod@antik-spomysl.cz
@@ -48,6 +57,7 @@ app:
     sendReservationsFrom: antik.spomysl.no.reply@gmail.com
     sendNewsletterFrom: antik-novinky@gmail.com
     suskaEmail: nabytekspomysl@gmail.com
+    rentalEmail: barcca97@gmail.com
     accountingEmail: antik@antik-spomysl.cz
     domain: https://www.antik-spomysl.cz/products/
 
