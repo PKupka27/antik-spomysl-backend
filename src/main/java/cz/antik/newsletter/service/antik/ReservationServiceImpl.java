@@ -133,6 +133,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void handleConfirm(Reservation dto, ReservationDAO dao) {
+        dao.setDateConfirmed(Instant.now());
         updateCommonFields(dto, dao);
         updateProductsAfterStatusChange(dto, ReservationAction.CONFIRM);
     }
@@ -146,6 +147,8 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void handleLend(Reservation dto, ReservationDAO dao) {
+        dao.setDateOfLending(Instant.now());
+        updateProductsAfterStatusChange(dto, ReservationAction.LEND);
         updateCommonFields(dto, dao);
     }
 

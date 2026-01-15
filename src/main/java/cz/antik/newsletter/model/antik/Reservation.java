@@ -29,6 +29,7 @@ public class Reservation {
 
     private Instant dateCreated;
     private Instant dateConfirmed;
+    private Instant dateOfLending;
 
     private Instant lastUpdated;
 

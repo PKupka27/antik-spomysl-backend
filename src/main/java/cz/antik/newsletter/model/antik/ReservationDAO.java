@@ -42,6 +42,7 @@ public class ReservationDAO {
 
     @Field("dateConfirmed")
     private Instant dateConfirmed;
+    private Instant dateOfLending;
     private Instant endOfReservation;
 
     private String note;
