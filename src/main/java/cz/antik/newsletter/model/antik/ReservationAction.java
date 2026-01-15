@@ -11,5 +11,6 @@ public enum ReservationAction {
     ARCHIVE,
     EDIT,
     RETURN,
-    RETURN_FROM_LENDING
+    RETURN_FROM_LENDING,
+    DIVIDE
 }

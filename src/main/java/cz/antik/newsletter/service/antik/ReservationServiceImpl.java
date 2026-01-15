@@ -59,7 +59,8 @@ public class ReservationServiceImpl implements ReservationService {
         ReservationAction.RETURN, this::handleReturn,
         ReservationAction.RETURN_FROM_LENDING, this::handleReturnFromLending,
         ReservationAction.PAID, this::handlePaid,
-        ReservationAction.WAIT_FOR_PAYMENT, this::handleWaitForPayment
+        ReservationAction.WAIT_FOR_PAYMENT, this::handleWaitForPayment,
+        ReservationAction.DIVIDE, this::handleDivide
     ));
     private final ProductRepository productRepository;
 
@@ -90,7 +91,7 @@ public class ReservationServiceImpl implements ReservationService {
 
         handlers.get(action).accept(reservation, dao);
 
-        if(action != ReservationAction.EDIT) {
+        if(action != ReservationAction.EDIT && action != ReservationAction.DIVIDE) {
             dao.setStatus(getReservationStatusByReservationStatus(action));
         }
 
@@ -115,9 +116,9 @@ public class ReservationServiceImpl implements ReservationService {
                 }
             }
             case WAIT_FOR_PAYMENT -> emailService.sendPaymentInfoEmail(result);
-            case CONFIRM, LEND, RETURN, EDIT -> {
+            case CONFIRM, LEND, RETURN, EDIT, DIVIDE -> {
                 result.setUnavailableProducts(originalRequest.getUnavailableProducts());
-                if (result.getStatus() != ReservationStatus.PAID) {
+                if (result.getStatus() != ReservationStatus.PAID && action != ReservationAction.DIVIDE) {
                     emailService.sendReservationConfirmationEmail(result);
                 }
             }
@@ -167,6 +168,15 @@ public class ReservationServiceImpl implements ReservationService {
     private void handleWaitForPayment(Reservation dto, ReservationDAO dao) {
         dao.setEndOfReservation(LocalDate.now().plusDays(4).atStartOfDay(ZoneId.systemDefault()).toInstant());
         dao.setTransportPrice(dto.getTransportPrice());
+    }
+
+    private void handleDivide(Reservation dto, ReservationDAO dao) {
+        ReservationDAO duplicated = reservationMapper.duplicate(dao);
+        duplicated.setProducts(dto.getUnavailableProducts().stream()
+                                   .map(productService::convertDTOtoEntity)
+                                   .collect(Collectors.toList()));
+        reservationRepository.save(duplicated);
+        removeUnavailableProducts(dto, dao);
     }
 
     private void updateCommonFields(Reservation dto, ReservationDAO dao) {
@@ -226,7 +236,7 @@ public class ReservationServiceImpl implements ReservationService {
                         product.setQuantityToBook(0);
                     }
 
-                    if (action == ReservationAction.CANCEL && product.getDiscountedPrice() != null) {
+                    if ((action == ReservationAction.CANCEL || action == ReservationAction.RETURN_FROM_LENDING) && product.getDiscountedPrice() != null) {
                         product.setStatus(ProductStatus.DISCOUNTED);
                     } else {
                         if(product.getNumberOfPieces() == 0) {
@@ -480,15 +490,13 @@ public class ReservationServiceImpl implements ReservationService {
 
     private ReservationStatus getReservationStatusByReservationStatus(ReservationAction action) {
         return switch (action) {
-            case CONFIRM -> ReservationStatus.CONFIRMED;
+            case CONFIRM,RETURN -> ReservationStatus.CONFIRMED;
             case CANCEL -> ReservationStatus.CANCELLED;
             case COMPLETE -> ReservationStatus.SOLD;
             case WAIT_FOR_PAYMENT -> ReservationStatus.WAITING_FOR_PAYMENT;
             case LEND -> ReservationStatus.LENT;
             case PAID -> ReservationStatus.PAID;
-            case ARCHIVE -> ReservationStatus.RESOLVED;
-            case RETURN -> ReservationStatus.CONFIRMED;
-            case RETURN_FROM_LENDING -> ReservationStatus.RETURNED;
+            case RETURN_FROM_LENDING,ARCHIVE -> ReservationStatus.RESOLVED;
             default -> throw new ApiException(HttpStatus.NOT_FOUND, "Invalid action for reservation status mapping");
         };
     }
