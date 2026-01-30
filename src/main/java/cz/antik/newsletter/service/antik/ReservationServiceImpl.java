@@ -303,6 +303,7 @@ public class ReservationServiceImpl implements ReservationService {
             return saved;
         }
 
+        Reservation finalReservation;
         Optional<ReservationDAO> existing = reservationRepository.findByEmailIgnoreCaseAndStatus(reservation.getEmail(), ReservationStatus.NEW);
         if (existing.isPresent()) {
             ReservationDAO dao = existing.get();
@@ -315,11 +316,17 @@ public class ReservationServiceImpl implements ReservationService {
             if (!newProducts.isEmpty()) {
                 dao.getProducts().addAll(newProducts.stream().map(productService::convertDTOtoEntity).collect(Collectors.toList()));
             }
-            return reservationMapper.toDTO(reservationRepository.save(dao));
+            finalReservation = reservationMapper.toDTO(dao);
+        } else {
+            productService.saveProducts(reservation.getProducts());
+            finalReservation = reservation;
         }
+        checkStoreApprovals(finalReservation);
+        ReservationDAO finalDao = reservationRepository.save(reservationMapper.toDAO(finalReservation));
+        return reservationMapper.toDTO(finalDao);
+    }
 
-        productService.saveProducts(reservation.getProducts());
-
+    private void checkStoreApprovals(Reservation reservation) {
         if(hasDifferentPlacements(reservation.getProducts())) {
             Set<ProductPlacement> placements = reservation.getProducts().stream()
                 .map(Product::getPlacement)
@@ -335,8 +342,6 @@ public class ReservationServiceImpl implements ReservationService {
             reservation.setApprovedByNewStore(true);
             reservation.setApprovedByRental(true);
         }
-
-        return reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
     }
 
     private boolean hasDifferentPlacements(List<Product> products) {
@@ -357,6 +362,7 @@ public class ReservationServiceImpl implements ReservationService {
             .map(product -> productRepository.findByCustomId(product.getCustomId()))
             .filter(product -> product.getStatus() == ProductStatus.BOOKED
                                || product.getStatus() == ProductStatus.SOLD
+                               || product.getStatus() == ProductStatus.WITHDRAWN
                                || product.getStatus() == ProductStatus.LENT)
             .map(ProductDAO::getCustomId)
             .collect(Collectors.toList());
