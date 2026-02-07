@@ -9,10 +9,10 @@ spring:
     web-application-type: servlet
     allow-bean-definition-overriding: true
   mail:
-    username: antik.novinky@gmail.com
+    username: REMOVED_AWS_ACCESS_KEY_ID
     password: REMOVED_SMTP_PASSWORD
     port: 587
-    host: smtp.gmail.com
+    host: email-smtp.eu-central-1.amazonaws.com
     properties:
       mail:
         smtp:
@@ -23,7 +23,7 @@ spring:
           starttls:
             enable: true
           ssl:
-            trust: smtp.gmail.com
+            trust: email-smtp.eu-central-1.amazonaws.com
             protocols: TLSv1.2
   data:
     mongodb:
@@ -54,8 +54,8 @@ app:
     marie: marie@antik-spomysl.cz
     sendRegistrationFrom: obchod@antik-spomysl.cz
     sendRegistrationForAdminTo: obchod@antik-spomysl.cz
-    sendReservationsFrom: noreply.antikspomysl@gmail.com
-    sendNewsletterFrom: noreply.antikspomysl@gmail.com
+    sendReservationsFrom: noreply@antik-be.cz
+    sendNewsletterFrom: noreply@antik-be.cz
     suskaEmail: nabytekspomysl@gmail.com
     rentalEmail: barcca97@gmail.com
     accountingEmail: antik@antik-spomysl.cz
