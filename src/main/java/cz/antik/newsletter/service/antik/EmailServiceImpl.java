@@ -444,7 +444,7 @@ public class EmailServiceImpl implements EmailService {
             if (!nonFilteredAdresses.isEmpty()) {
                 try {
                     nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
-                    nonFilteredMessage.setFrom(sendNewsletterFrom);
+                    nonFilteredMessage.setFrom(sendReservationsFrom);
                     logger.info("Sending newsletter for " + nonFilteredAdresses);
                     emailSender.send(nonFilteredMessage);
                 } catch (MessagingException exception) {
@@ -464,6 +464,7 @@ public class EmailServiceImpl implements EmailService {
         MimeMessage filteredMessage = createMessage(products, NEWSLETTER_TITLE, true, false);
 
         filteredMessage.setRecipients(MimeMessage.RecipientType.TO, subscriberDAO.getEmail());
+        filteredMessage.setFrom(sendReservationsFrom);
 
         emailSender.send(filteredMessage);
     }
