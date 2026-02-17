@@ -52,7 +52,7 @@ app:
   email:
     sendTo: obchod@antik-spomysl.cz
     marie: marie@antik-spomysl.cz
-    sendRegistrationFrom: obchod@antik-spomysl.cz
+    sendRegistrationFrom: noreply@antik-be.cz
     sendRegistrationForAdminTo: obchod@antik-spomysl.cz
     sendReservationsFrom: noreply@antik-be.cz
     sendNewsletterFrom: noreply@antik-be.cz

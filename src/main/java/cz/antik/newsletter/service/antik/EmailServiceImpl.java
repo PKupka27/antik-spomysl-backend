@@ -268,7 +268,7 @@ public class EmailServiceImpl implements EmailService {
         StringBuilder htmlContent = new StringBuilder(TOP_EMAIL_RENTAL);
         htmlContent.append(rentalRegistrationConfirmationEmailContent);
         htmlContent.append(BOTTOM_EMAIL_RENTAL);
-        sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, rentalEmail + "," + emailToSend, null, false);
+        sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, rentalEmail + "," + emailToSend, sendRegistrationFrom, false);
 //        sendEmail(email, htmlContent.toString(), RENTAL_REGISTRATION_CONFIRMATION, rentalEmail, null, false);
     }
 
