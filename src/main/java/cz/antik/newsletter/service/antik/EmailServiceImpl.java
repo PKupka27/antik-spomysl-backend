@@ -208,13 +208,13 @@ public class EmailServiceImpl implements EmailService {
         MimeMessage nonFilteredMessage = createMessage(productService.getSoldProductsForLastWeek(), SOLD_PROUCTS_EMAIL_SUBJECT, false, true);
         try {
             nonFilteredMessage.setRecipients(MimeMessage.RecipientType.TO, emailToSend);
+            nonFilteredMessage.setFrom(sendReservationsFrom);
         } catch (MessagingException e) {
             logger.info("Error when sending sold products email");
             logger.info(e.getMessage());
         }
         logger.info("Sending sold products email");
         emailSender.send(nonFilteredMessage);
-
     }
 
     @Override
