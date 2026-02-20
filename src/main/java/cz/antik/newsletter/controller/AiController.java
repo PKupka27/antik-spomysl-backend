@@ -29,6 +29,6 @@ public class AiController {
         String keywords = request.getOrDefault("keywords", "");
         String additionalQuery = request.getOrDefault("additionalQuery", "");
         ProductPlacement productPlacement = ProductPlacement.valueOf(request.getOrDefault("productPlacement", ""));
-        return openAiService.generateDescription(imageUrl, keywords, additionalQuery, productPlacement);
+        return openAiService.generateDescription(imageUrl, otherImages, keywords, additionalQuery, productPlacement);
     }
 }

@@ -34,37 +34,45 @@ public class OpenAiService {
         this.configurationService = configurationService;
     }
 
-    public Mono<Map<String, String>> generateDescription(String imageUrl, String keywords, String additionalQuery, ProductPlacement productPlacement) {
+    public Mono<Map<String, String>> generateDescription(String imageUrl, List<String> otherImages, String keywords, String additionalQuery, ProductPlacement productPlacement) {
         String systemPrompt = productPlacement == ProductPlacement.RENTAL
                               ? configurationService.findByKey(RENTAL_DESCRIPTION_CONFIG_KEY).getValue()
                               : configurationService.findByKey(PRODUCT_DESCRIPTION_CONFIG_KEY).getValue();
-
-        String userPrompt = "";
-
-        if (keywords != null && !keywords.isBlank()) {
-            userPrompt = "Použij následující klíčová slova pro vytvoření názvu a popisu: " + keywords;
-        }
 
         if (additionalQuery != null && !additionalQuery.isBlank()) {
             systemPrompt = systemPrompt + " " + additionalQuery;
         }
 
+        String userPrompt = (keywords != null && !keywords.isBlank())
+                            ? "Použij následující klíčová slova pro vytvoření názvu a popisu: " + keywords
+                            : "Vytvoř název a popis na základě přiložených obrázků.";
+
+        // 1. Create the content list starting with the text prompt
+        List<Map<String, Object>> contentList = new java.util.ArrayList<>();
+        contentList.add(Map.of("type", "text", "text", userPrompt));
+
+        // 2. Add the main image
+        if (imageUrl != null && !imageUrl.isBlank()) {
+            contentList.add(Map.of("type", "image_url", "image_url", Map.of("url", imageUrl)));
+        }
+
+        // 3. Loop through and add all other images
+        if (otherImages != null) {
+            for (String url : otherImages) {
+                if (url != null && !url.isBlank()) {
+                    contentList.add(Map.of("type", "image_url", "image_url", Map.of("url", url)));
+                }
+            }
+        }
+
+        // 4. Build the final payload
         Map<String, Object> payload = Map.of(
             "model", "gpt-4o",
             "messages", List.of(
-                Map.of(
-                    "role", "system",
-                    "content", systemPrompt
-                ),
-                Map.of(
-                    "role", "user",
-                    "content", List.of(
-                        Map.of("type", "text", "text", userPrompt),
-                        Map.of("type", "image_url", "image_url", Map.of("url", imageUrl))
-                    )
-                )
+                Map.of("role", "system", "content", systemPrompt),
+                Map.of("role", "user", "content", contentList)
             ),
-            "max_tokens", 400
+            "max_tokens", 600 // Increased slightly as multiple images require more reasoning
         );
 
         return webClient.post()
