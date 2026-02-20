@@ -43,8 +43,10 @@ import cz.antik.newsletter.service.OpenAiService;
 import cz.antik.newsletter.service.S3BucketStorageService;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.service.antik.CustomerService;
+import cz.antik.newsletter.service.antik.EmailService;
 import cz.antik.newsletter.service.antik.ProductService;
 
+import jakarta.mail.MessagingException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -95,6 +97,9 @@ public class SampleDataController {
     OpenAiService openAiService;
 
     @Autowired
+    private EmailService emailService;
+
+    @Autowired
     private AmazonS3 amazonS3Client;
 
     @Value("${application.bucket.artregionalOriginal}")
@@ -104,61 +109,8 @@ public class SampleDataController {
     private static final Pattern PLACEMENT_RE = Pattern.compile("^[A-Z0-9]{2}$");
 
     @GetMapping("/testt")
-    public String test() {
-
-        // 1) Load the products in the customId range
-        List<ProductDAO> products =
-            productRepository.findByCustomIdBetween("s21036", "s21097");
-
-        // OPTIONAL: filter only discounted products
-        var filtered = products.stream()
-            .filter(p -> p.getStatus() == ProductStatus.DISCOUNTED)
-            .collect(Collectors.toSet());
-
-        System.out.println("Found " + filtered.size() + " products");
-
-        Flux.fromIterable(filtered)
-
-            // 2) For each product, call OpenAI
-            .flatMap(product -> {
-
-                String imageUrl = product.getProductImageUrl();
-
-                return openAiService
-                    .generateDescription(imageUrl, null, null, product.getPlacement())
-                    .doOnSubscribe(s ->
-                                       System.out.println("Calling OpenAI for product " + product.getCustomId())
-                    )
-                    .doOnError(e ->
-                                   System.err.println("OpenAI ERROR for " + product.getCustomId() + ": " + e.getMessage())
-                    )
-                    // If OpenAI fails → skip this product, continue with others
-                    .onErrorResume(e -> Mono.empty())
-                    // If OK → wrap in Map.Entry
-                    .map(ai -> Map.entry(product, ai));
-            })
-
-            // 3) Update and save product
-            .flatMap(entry -> {
-
-                ProductDAO p = entry.getKey();
-                Map<String, String> ai = entry.getValue();
-
-                System.out.println("Updating product " + p.getCustomId());
-
-                p.setTitle(ai.get("title"));
-                p.setDescription(ai.get("description"));
-                productRepository.save(p);
-
-                return Mono.fromCallable(() -> productRepository.save(p));
-            })
-
-            // 4) When everything is done
-            .doOnComplete(() -> System.out.println("All updates finished."))
-            .subscribe();
-
-        // 5) Controller always returns early (async)
-        return "OK - processing started";
+    public String test() throws MessagingException {
+        return "";
     }
 
 
