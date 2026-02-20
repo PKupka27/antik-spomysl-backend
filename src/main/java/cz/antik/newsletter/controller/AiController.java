@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.List;
 
+import cz.antik.newsletter.model.DescriptionRequest;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.service.OpenAiService;
 
@@ -23,12 +24,13 @@ public class AiController {
     private final OpenAiService openAiService;
 
     @PostMapping("/generate-description")
-    public Mono<Map<String, String>> generateDescription(@RequestBody Map<String, String> request) {
-        String imageUrl = request.get("imageUrl");
-        List<String> otherImages = Collections.singletonList(request.get("otherImages"));
-        String keywords = request.getOrDefault("keywords", "");
-        String additionalQuery = request.getOrDefault("additionalQuery", "");
-        ProductPlacement productPlacement = ProductPlacement.valueOf(request.getOrDefault("productPlacement", ""));
-        return openAiService.generateDescription(imageUrl, otherImages, keywords, additionalQuery, productPlacement);
+    public Mono<Map<String, String>> generateDescription(@RequestBody DescriptionRequest request) {
+
+        return openAiService.generateDescription(
+            request.imageUrl(),
+            request.otherImages(), // This is now correctly a List<String>
+            request.keywords(),
+            request.additionalQuery(),
+            ProductPlacement.valueOf(request.productPlacement()));
     }
 }
