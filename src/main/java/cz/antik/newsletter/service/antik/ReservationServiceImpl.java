@@ -191,7 +191,7 @@ public class ReservationServiceImpl implements ReservationService {
                                    .map(productService::convertDTOtoEntity)
                                    .collect(Collectors.toList()));
         reservationRepository.save(duplicated);
-        removeUnavailableProducts(dto, dao);
+        removeProducts(dto, dao);
     }
 
     private void updateCommonFields(Reservation dto, ReservationDAO dao) {
@@ -217,6 +217,12 @@ public class ReservationServiceImpl implements ReservationService {
                                             .peek(p -> p.setStatus(ProductStatus.FOR_SALE))
                                             .collect(Collectors.toList()));
         }
+    }
+
+    private void removeProducts(Reservation dto, ReservationDAO dao) {
+        dao.getProducts().removeAll(dto.getUnavailableProducts().stream()
+                                        .map(productService::convertDTOtoEntity)
+                                        .collect(Collectors.toList()));
     }
 
     private void updateProductsAfterStatusChange(Reservation dto, ReservationAction action) {
