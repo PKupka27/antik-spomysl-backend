@@ -179,7 +179,7 @@ public class EmailServiceImpl implements EmailService {
 
             var cc =  anyProductFromOldStore.isPresent() ? suskaEmail + "," + marie : suskaEmail;
 
-            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationFrom);
+            message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationForAdminTo);
             message.setRecipients(MimeMessage.RecipientType.CC, cc);
 
             emailSender.send(message);
