@@ -73,7 +73,15 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public Reservation saveReservation(Reservation reservation) {
-        return reservationMapper.toDTO(reservationRepository.save(reservationMapper.toDAO(reservation)));
+        // 1. Fetch existing entity from DB
+        ReservationDAO existingDAO = reservationRepository.findById(reservation.getId())
+            .orElse(new ReservationDAO());
+
+        // 2. Map changes onto the existing managed object
+        reservationMapper.updateDAOFromDTO(reservation, existingDAO);
+
+        // 3. Save the managed object
+        return reservationMapper.toDTO(reservationRepository.save(existingDAO));
     }
 
     @Override
@@ -91,10 +99,11 @@ public class ReservationServiceImpl implements ReservationService {
 
         handlers.get(action).accept(reservation, dao);
 
-        if(action != ReservationAction.EDIT && action != ReservationAction.DIVIDE) {
+        dao = reservationRepository.findById(reservation.getId())
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
+        if (action != ReservationAction.EDIT && action != ReservationAction.DIVIDE) {
             dao.setStatus(getReservationStatusByReservationStatus(action));
         }
-
         ReservationDAO saved = reservationRepository.save(dao);
         Reservation result = reservationMapper.toDTO(saved);
 
@@ -104,8 +113,11 @@ public class ReservationServiceImpl implements ReservationService {
         return result;
     }
 
-    private void handlePostActions(Reservation result, ReservationAction action, ReservationStatus previousStatus, Reservation originalRequest, boolean sendEmail) {
-        if (!sendEmail) return;
+    private void handlePostActions(Reservation result, ReservationAction action, ReservationStatus previousStatus, Reservation originalRequest,
+                                   boolean sendEmail) {
+        if (!sendEmail) {
+            return;
+        }
 
         switch (action) {
             case CANCEL -> {
@@ -122,7 +134,8 @@ public class ReservationServiceImpl implements ReservationService {
                     emailService.sendReservationConfirmationEmail(result);
                 }
             }
-            default -> {}
+            default -> {
+            }
         }
     }
 
@@ -189,7 +202,9 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void removeUnavailableProducts(Reservation dto, ReservationDAO dao) {
-        if (dto.getUnavailableProducts() == null || dto.getUnavailableProducts().isEmpty()) return;
+        if (dto.getUnavailableProducts() == null || dto.getUnavailableProducts().isEmpty()) {
+            return;
+        }
 
         dao.getProducts().removeAll(dto.getUnavailableProducts().stream()
                                         .map(productService::convertDTOtoEntity)
@@ -211,35 +226,40 @@ public class ReservationServiceImpl implements ReservationService {
                     if (action == ReservationAction.COMPLETE) {
                         // When confirming, reduce numberOfPieces by quantityToBook
 
-                            product.setNumberOfSoldPieces(product.getQuantityToBook());
-                            product.setQuantityToBook(0);// prevent negative
+                        product.setNumberOfSoldPieces(product.getQuantityToBook());
+                        product.setQuantityToBook(0);// prevent negative
                     }
 
                     if (action == ReservationAction.WAIT_FOR_PAYMENT) {
                         // When confirming, reduce numberOfPieces by quantityToBook
-                            product.setNumberOfSoldPieces(product.getQuantityToBook());
-                            product.setQuantityToBook(0);// prevent negative
-                            if(product.getNumberOfPieces() == 0) {
-                                product.setStatus(getProductStatusByReservationStatus(action));
-                                return product;
-                            } else {
-                                product.setStatus(ProductStatus.FOR_SALE);
-                                return product;
-                            }
+                        product.setNumberOfSoldPieces(product.getQuantityToBook());
+                        product.setQuantityToBook(0);// prevent negative
+                        if (product.getNumberOfPieces() == 0) {
+                            product.setStatus(getProductStatusByReservationStatus(action));
+                            return product;
+                        } else {
+                            product.setStatus(ProductStatus.FOR_SALE);
+                            return product;
+                        }
                     }
 
                     if (action == ReservationAction.CANCEL) {
-                        if(dto.getStatus() != ReservationStatus.NEW) {
+                        if (dto.getStatus() != ReservationStatus.NEW) {
                             var newNumberOfPieces = product.getNumberOfPieces() + product.getQuantityToBook();
                             product.setNumberOfPieces(newNumberOfPieces);
                         }
                         product.setQuantityToBook(0);
                     }
 
+                    if (action == ReservationAction.CONFIRM) {
+                        var newNumberOfPieces = product.getNumberOfPieces() - product.getQuantityToBook();
+                        product.setNumberOfPieces(newNumberOfPieces);
+                    }
+
                     if ((action == ReservationAction.CANCEL || action == ReservationAction.RETURN_FROM_LENDING) && product.getDiscountedPrice() != null) {
                         product.setStatus(ProductStatus.DISCOUNTED);
                     } else {
-                        if(product.getNumberOfPieces() == 0) {
+                        if (product.getNumberOfPieces() == 0) {
                             product.setStatus(getProductStatusByReservationStatus(action));
                             return product;
                         } else {
@@ -252,7 +272,8 @@ public class ReservationServiceImpl implements ReservationService {
             })
             .collect(Collectors.toList());
 
-        productService.saveProducts(changed);
+
+        dto.setProducts(productService.saveProducts(changed));
         saveReservation(dto);
     }
 
@@ -286,7 +307,7 @@ public class ReservationServiceImpl implements ReservationService {
             List<Product> updatedProducts = productService.saveProducts(
                 reservation.getProducts().stream()
                     .peek(product -> {
-                        if((product.getQuantityToBook() < product.getNumberOfPieces())) {
+                        if ((product.getQuantityToBook() < product.getNumberOfPieces())) {
                             product.setNumberOfPieces(product.getNumberOfPieces() - product.getQuantityToBook());
                         } else {
                             product.setStatus(
@@ -327,7 +348,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void checkStoreApprovals(Reservation reservation) {
-        if(hasDifferentPlacements(reservation.getProducts())) {
+        if (hasDifferentPlacements(reservation.getProducts())) {
             Set<ProductPlacement> placements = reservation.getProducts().stream()
                 .map(Product::getPlacement)
                 .filter(Objects::nonNull)
@@ -438,8 +459,8 @@ public class ReservationServiceImpl implements ReservationService {
                 break;
         }
 
-        if(dao.isApprovedByRental() && dao.isApprovedByOldStore() && dao.isApprovedByNewStore()) {
-            return this.changeReservationStatus(reservation,ReservationAction.CONFIRM,true);
+        if (dao.isApprovedByRental() && dao.isApprovedByOldStore() && dao.isApprovedByNewStore()) {
+            return this.changeReservationStatus(reservation, ReservationAction.CONFIRM, true);
         } else {
             return reservationMapper.toDTO(reservationRepository.save(dao));
         }
@@ -456,25 +477,31 @@ public class ReservationServiceImpl implements ReservationService {
         switch (action) {
             case PLUS -> {
                 reservation.getProducts().stream().forEach(productDAO -> {
-                    if(productDAO.getId().equals(productId)) {
-                        productDAO.setNumberOfPieces(productDAO.getNumberOfPieces() - 1);
-                        productDAO.setQuantityToBook(productDAO.getQuantityToBook() + 1);
-                        if(reservation.getStatus() != ReservationStatus.NEW) {
-                            product.setNumberOfPieces(product.getNumberOfPieces() - 1);
-                            product.setQuantityToBook(product.getQuantityToBook() + 1);
+                    if (productDAO.getId().equals(productId)) {
+                        if (reservation.getStatus() != ReservationStatus.NEW) {
+                            productDAO.setNumberOfPieces(productDAO.getNumberOfPieces() - 1);
                         }
+                        productDAO.setQuantityToBook(productDAO.getQuantityToBook() + 1);
+                        if (reservation.getStatus() != ReservationStatus.NEW) {
+                            product.setNumberOfPieces(product.getNumberOfPieces() - 1);
+                        }
+                        product.setQuantityToBook(product.getQuantityToBook() + 1);
+
                     }
                 });
             }
             case MINUS -> {
                 reservation.getProducts().stream().forEach(productDAO -> {
-                    if(productDAO.getId().equals(productId)) {
-                        productDAO.setNumberOfPieces(productDAO.getNumberOfPieces() + 1);
-                        productDAO.setQuantityToBook(productDAO.getQuantityToBook() - 1);
-                        if(reservation.getStatus() != ReservationStatus.NEW) {
-                            product.setNumberOfPieces(product.getNumberOfPieces() + 1);
-                            product.setQuantityToBook(product.getQuantityToBook() - 1);
+                    if (productDAO.getId().equals(productId)) {
+                        if (reservation.getStatus() != ReservationStatus.NEW) {
+                            productDAO.setNumberOfPieces(productDAO.getNumberOfPieces() + 1);
                         }
+                        productDAO.setQuantityToBook(productDAO.getQuantityToBook() - 1);
+                        if (reservation.getStatus() != ReservationStatus.NEW) {
+                            product.setNumberOfPieces(product.getNumberOfPieces() + 1);
+                        }
+                        product.setQuantityToBook(product.getQuantityToBook() - 1);
+
                     }
                 });
             }
@@ -496,13 +523,13 @@ public class ReservationServiceImpl implements ReservationService {
 
     private ReservationStatus getReservationStatusByReservationStatus(ReservationAction action) {
         return switch (action) {
-            case CONFIRM,RETURN -> ReservationStatus.CONFIRMED;
+            case CONFIRM, RETURN -> ReservationStatus.CONFIRMED;
             case CANCEL -> ReservationStatus.CANCELLED;
             case COMPLETE -> ReservationStatus.SOLD;
             case WAIT_FOR_PAYMENT -> ReservationStatus.WAITING_FOR_PAYMENT;
             case LEND -> ReservationStatus.LENT;
             case PAID -> ReservationStatus.PAID;
-            case RETURN_FROM_LENDING,ARCHIVE -> ReservationStatus.RESOLVED;
+            case RETURN_FROM_LENDING, ARCHIVE -> ReservationStatus.RESOLVED;
             default -> throw new ApiException(HttpStatus.NOT_FOUND, "Invalid action for reservation status mapping");
         };
     }
