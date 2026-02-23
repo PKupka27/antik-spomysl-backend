@@ -99,8 +99,10 @@ public class ReservationServiceImpl implements ReservationService {
 
         handlers.get(action).accept(reservation, dao);
 
-        dao = reservationRepository.findById(reservation.getId())
-            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
+        if(action != ReservationAction.DIVIDE) {
+            dao = reservationRepository.findById(reservation.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
+        }
         if (action != ReservationAction.EDIT && action != ReservationAction.DIVIDE) {
             dao.setStatus(getReservationStatusByReservationStatus(action));
         }
