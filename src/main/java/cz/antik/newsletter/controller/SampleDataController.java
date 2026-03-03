@@ -1,8 +1,5 @@
 package cz.antik.newsletter.controller;
 
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.model.ObjectMetadata;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,24 +8,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
-import cz.antik.newsletter.model.antik.ProductDAO;
-import cz.antik.newsletter.model.antik.ProductStatus;
-import cz.antik.newsletter.model.payload.request.DiscountProductsRequest;
 import cz.antik.newsletter.repository.CategoryRepository;
 import cz.antik.newsletter.repository.CustomerRepository;
 import cz.antik.newsletter.repository.ProductRepository;
@@ -40,22 +28,16 @@ import cz.antik.newsletter.repository.artregional.ARMotiveRepository;
 import cz.antik.newsletter.repository.artregional.ARProductRepository;
 import cz.antik.newsletter.repository.artregional.legacy.ARImageInfoRepository;
 import cz.antik.newsletter.service.OpenAiService;
-import cz.antik.newsletter.service.S3BucketStorageService;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.service.antik.CustomerService;
 import cz.antik.newsletter.service.antik.EmailService;
 import cz.antik.newsletter.service.antik.ProductService;
 
 import jakarta.mail.MessagingException;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/sample")
 public class SampleDataController {
-
-    @Autowired
-    S3BucketStorageService service;
 
     @Autowired
     ProductRepository productRepository;
@@ -98,9 +80,6 @@ public class SampleDataController {
 
     @Autowired
     private EmailService emailService;
-
-    @Autowired
-    private AmazonS3 amazonS3Client;
 
     @Value("${application.bucket.artregionalOriginal}")
     private String bucketName;
@@ -235,39 +214,5 @@ public class SampleDataController {
 //    }
 
 
-    public String uploadImageFromUrl(String imageUrl, String keyName) {
-        try {
-            // Step 1: Download the image from the URL
-            URL url = new URL(imageUrl);
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.connect();
-
-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Failed to download image. HTTP Code: " + connection.getResponseCode());
-            }
-
-            try (InputStream inputStream = connection.getInputStream()) {
-                // Step 2: Create ObjectMetadata
-                ObjectMetadata metadata = new ObjectMetadata();
-                metadata.setContentType("image/jpeg");
-                metadata.setCacheControl("max-age=1864000");
-
-                // Optionally set content length if known
-                int contentLength = connection.getContentLength();
-                if (contentLength > 0) {
-                    metadata.setContentLength(contentLength);
-                }
-
-                // Step 3: Upload to S3
-                amazonS3Client.putObject(bucketName, keyName, inputStream, metadata);
-
-                System.out.println("Image uploaded successfully to S3 with key: " + keyName);
-                return "https://artregional-original.s3.eu-north-1.amazonaws.com/" + keyName;
-            }
-        } catch (Exception e) {
-            throw new RuntimeException("Error downloading or uploading image: " + e.getMessage(), e);
-        }
-    }
 
 }
