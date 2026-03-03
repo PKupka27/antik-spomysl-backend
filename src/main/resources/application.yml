@@ -1,8 +1,13 @@
 spring:
-#  ai:
-#    openai:
-#      api-key: REMOVED_OPENAI_API_KEY
-#      model: gpt-4o
+  ai:
+    google:
+      genai:
+        api-key: REMOVED_GOOGLE_GEMINI_API_KEY
+        project-id: gen-lang-client-0657046394
+        location: "us-central1"
+        chat:
+          options:
+            model: gemini-2.5-flash
   profiles:
     active: admin
   main:
@@ -60,26 +65,11 @@ app:
     rentalEmail: barcca97@gmail.com
     accountingEmail: antik@antik-spomysl.cz
     domain: https://www.antik-spomysl.cz/products/
-
-cloud:
-  aws:
-    region:
-      static: eu-north-1
-    stack:
-      auto: false
-    credentials:
-      accessKey: REMOVED_AWS_ACCESS_KEY_ID
-      secretKey: REMOVED_AWS_SECRET_ACCESS_KEY
-
 application:
   bucket:
     name: antik-pictures2
     artregional: artregional-watermarks
     artregionalOriginal: artregional-origin
-aws:
-  s3:
-    bucket-name: artregionalnew
-    region: eu-north-1
 logging:
   level:
     root: INFO

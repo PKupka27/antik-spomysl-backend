@@ -11,6 +11,7 @@ import java.util.List;
 
 import cz.antik.newsletter.model.DescriptionRequest;
 import cz.antik.newsletter.model.ProductPlacement;
+import cz.antik.newsletter.service.GeminiService;
 import cz.antik.newsletter.service.OpenAiService;
 
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import reactor.core.publisher.Mono;
 public class AiController {
 
     private final OpenAiService openAiService;
+    private final GeminiService geminiService;
 
     @PostMapping("/generate-description")
     public Mono<Map<String, String>> generateDescription(@RequestBody DescriptionRequest request) {
@@ -32,5 +34,18 @@ public class AiController {
             request.keywords(),
             request.additionalQuery(),
             ProductPlacement.valueOf(request.productPlacement()));
+    }
+
+    @PostMapping("/generate-description/gemini")
+    public GeminiService.ProductDescription generateDescriptionGemini(@RequestBody DescriptionRequest request) {
+
+        GeminiService.ProductDescription result =  geminiService.generateDescription(
+            request.imageUrl(),
+            request.otherImages(), // This is now correctly a List<String>
+            request.keywords(),
+            request.additionalQuery(),
+            ProductPlacement.valueOf(request.productPlacement()));
+
+        return result;
     }
 }

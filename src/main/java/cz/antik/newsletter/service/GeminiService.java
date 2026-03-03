@@ -1,0 +1,74 @@
+package cz.antik.newsletter.service;
+
+import cz.antik.newsletter.model.ProductPlacement;
+import cz.antik.newsletter.service.antik.ConfigurationService;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import org.springframework.stereotype.Service;
+import org.springframework.util.MimeTypeUtils;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class GeminiService {
+
+    private final ChatClient chatClient;
+    private final ConfigurationService configurationService;
+
+    public record ProductDescription(String title, String description) {}
+
+    public GeminiService(ChatClient.Builder chatClientBuilder, ConfigurationService configurationService) {
+        // Build the client from the builder
+        this.chatClient = chatClientBuilder.build();
+        this.configurationService = configurationService;
+    }
+
+    public ProductDescription generateDescription(
+        String imageUrl,
+        List<String> otherImages,
+        String keywords,
+        String additionalQuery,
+        ProductPlacement productPlacement) {
+
+        String systemPrompt = (productPlacement == ProductPlacement.RENTAL)
+                              ? configurationService.findByKey("rental-description-prompt").getValue()
+                              : configurationService.findByKey("gemini-product-description-prompt").getValue();
+
+        if (additionalQuery != null && !additionalQuery.isBlank()) {
+            systemPrompt += " " + additionalQuery;
+        }
+
+        String userPrompt = (keywords != null && !keywords.isBlank())
+                            ? "Použij následující klíčová slova: " + keywords
+                            : "Vytvoř název a popis na základě přiložených obrázků.";
+
+        // Collect all image URLs as Spring Resources
+        List<Resource> imageResources = new ArrayList<>();
+        addImageResource(imageResources, imageUrl);
+        if (otherImages != null) {
+            otherImages.forEach(url -> addImageResource(imageResources, url));
+        }
+
+        return chatClient.prompt()
+            .system(systemPrompt)
+            .user(userSpec -> {
+                userSpec.text(userPrompt);
+                // Attach images using the Resource and MimeType
+                for (Resource resource : imageResources) {
+                    userSpec.media(MimeTypeUtils.IMAGE_JPEG, resource);
+                }
+            })
+            .call()
+            .entity(ProductDescription.class);
+    }
+
+    private void addImageResource(List<Resource> list, String url) {
+        if (url != null && !url.isBlank()) {
+            try {
+                list.add(new UrlResource(url));
+            } catch (Exception ignored) {}
+        }
+    }
+}
