@@ -148,6 +148,7 @@ public class ReservationServiceImpl implements ReservationService {
         dao.setNote(dto.getNote());
         dao.setCustomerNote(dto.getCustomerNote());
         removeUnavailableProducts(dto, dao);
+        reservationRepository.save(dao);
     }
 
     private void handleConfirm(Reservation dto, ReservationDAO dao) {
@@ -210,15 +211,35 @@ public class ReservationServiceImpl implements ReservationService {
             return;
         }
 
-        dao.getProducts().removeAll(dto.getUnavailableProducts().stream()
-                                        .map(productService::convertDTOtoEntity)
-                                        .collect(Collectors.toList()));
+        List<ProductDAO> productsToReturn = dto.getUnavailableProducts().stream()
+            .map(productService::convertDTOtoEntity)
+            .collect(Collectors.toList());
+
+        for (ProductDAO productToReturn : productsToReturn) {
+            dao.getProducts().stream()
+                .filter(p -> p.getId().equals(productToReturn.getId()))
+                .findFirst()
+                .ifPresent(p -> {
+                    productToReturn.setNumberOfPieces(productToReturn.getNumberOfPieces() + p.getBookedQuantity() + p.getQuantityToBook());
+                    productToReturn.setBookedQuantity(0);
+                    productToReturn.setQuantityToBook(0);
+                    if (productToReturn.getNumberOfPieces() > 0) {
+                        if (productToReturn.getDiscountedPrice() != null) {
+                            productToReturn.setStatus(ProductStatus.DISCOUNTED);
+                        } else {
+                            productToReturn.setStatus(ProductStatus.FOR_SALE);
+                        }
+                    }
+                });
+        }
 
         if (dao.getStatus() != ReservationStatus.PAID) {
-            productService.saveProducts(dto.getUnavailableProducts().stream()
-                                            .peek(p -> p.setStatus(ProductStatus.FOR_SALE))
+            productService.saveProducts(productsToReturn.stream()
+                                            .map(productService::convertEntityToDTO)
                                             .collect(Collectors.toList()));
         }
+
+        dao.getProducts().removeAll(productsToReturn);
     }
 
     private void removeProducts(Reservation dto, ReservationDAO dao) {
@@ -471,15 +492,31 @@ public class ReservationServiceImpl implements ReservationService {
         ReservationDAO dao = reservationRepository.findById(id)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
 
-        dao.getProducts().addAll(products.stream().map(productService::convertDTOtoEntity).collect(Collectors.toList()));
+        List<ProductDAO> productDAOs = products.stream()
+            .map(productService::convertDTOtoEntity)
+            .collect(Collectors.toList());
 
-        if (dao.getStatus() == ReservationStatus.CONFIRMED) {
-            productService.saveProducts(products.stream()
-                                            .peek(product -> product.setStatus(ProductStatus.BOOKED))
-                                            .collect(Collectors.toList()));
-        } else if (dao.getStatus() == ReservationStatus.PAID) {
-            productService.saveProducts(products.stream()
-                                            .peek(product -> product.setStatus(ProductStatus.SOLD))
+        dao.getProducts().addAll(productDAOs);
+
+        if (dao.getStatus() == ReservationStatus.CONFIRMED || dao.getStatus() == ReservationStatus.PAID) {
+            for (ProductDAO product : productDAOs) {
+                if (product.getNumberOfPieces() > 0) {
+                    product.setNumberOfPieces(product.getNumberOfPieces() - 1);
+                    product.setBookedQuantity(product.getBookedQuantity() + 1);
+
+                    if (product.getNumberOfPieces() == 0) {
+                        product.setStatus(dao.getStatus() == ReservationStatus.PAID ? ProductStatus.SOLD : ProductStatus.BOOKED);
+                    } else {
+                        if (product.getDiscountedPrice() != null) {
+                            product.setStatus(ProductStatus.DISCOUNTED);
+                        } else {
+                            product.setStatus(ProductStatus.FOR_SALE);
+                        }
+                    }
+                }
+            }
+            productService.saveProducts(productDAOs.stream()
+                                            .map(productService::convertEntityToDTO)
                                             .collect(Collectors.toList()));
         }
 
@@ -522,6 +559,7 @@ public class ReservationServiceImpl implements ReservationService {
         dao.setCustomerNote(reservation.getCustomerNote());
         dao.setEndOfReservation(reservation.getEndOfReservation());
         removeUnavailableProducts(reservation, dao);
+        reservationRepository.save(dao);
 
         var prodPlacement = ProductPlacement.valueOf(productPlacement);
         switch (prodPlacement) {
