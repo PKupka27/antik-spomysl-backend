@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -211,35 +212,37 @@ public class ReservationServiceImpl implements ReservationService {
             return;
         }
 
-        List<ProductDAO> productsToReturn = dto.getUnavailableProducts().stream()
-            .map(productService::convertDTOtoEntity)
-            .collect(Collectors.toList());
+        List<ProductDAO> productsToSave = new ArrayList<>();
 
-        for (ProductDAO productToReturn : productsToReturn) {
+        for (Product unavailableProduct : dto.getUnavailableProducts()) {
+            ProductDAO globalProduct = productRepository.findById(unavailableProduct.getId()).orElse(null);
+            if (globalProduct == null) {
+                continue;
+            }
+
             dao.getProducts().stream()
-                .filter(p -> p.getId().equals(productToReturn.getId()))
+                .filter(p -> p.getId().equals(globalProduct.getId()))
                 .findFirst()
                 .ifPresent(p -> {
-                    productToReturn.setNumberOfPieces(productToReturn.getNumberOfPieces() + p.getBookedQuantity() + p.getQuantityToBook() + p.getSoldQuantity());
-                    productToReturn.setNumberOfSoldPieces(productToReturn.getNumberOfSoldPieces() - p.getSoldQuantity());
-                    productToReturn.setSoldQuantity(0);
-                    productToReturn.setBookedQuantity(0);
-                    productToReturn.setQuantityToBook(0);
-                    if (productToReturn.getNumberOfPieces() > 0) {
-                        if (productToReturn.getDiscountedPrice() != null) {
-                            productToReturn.setStatus(ProductStatus.DISCOUNTED);
+                    globalProduct.setNumberOfPieces(globalProduct.getNumberOfPieces() + p.getBookedQuantity() + p.getQuantityToBook() + p.getSoldQuantity());
+                    globalProduct.setNumberOfSoldPieces(globalProduct.getNumberOfSoldPieces() - p.getSoldQuantity());
+                    globalProduct.setSoldQuantity(0);
+                    globalProduct.setBookedQuantity(0);
+                    globalProduct.setQuantityToBook(0);
+                    
+                    if (globalProduct.getNumberOfPieces() > 0) {
+                        if (globalProduct.getDiscountedPrice() != null) {
+                            globalProduct.setStatus(ProductStatus.DISCOUNTED);
                         } else {
-                            productToReturn.setStatus(ProductStatus.FOR_SALE);
+                            globalProduct.setStatus(ProductStatus.FOR_SALE);
                         }
                     }
+                    productsToSave.add(globalProduct);
                 });
         }
 
-        productService.saveProducts(productsToReturn.stream()
-                                        .map(productService::convertEntityToDTO)
-                                        .collect(Collectors.toList()));
-
-        dao.getProducts().removeAll(productsToReturn);
+        productRepository.saveAll(productsToSave);
+        dao.getProducts().removeIf(p -> dto.getUnavailableProducts().stream().anyMatch(up -> up.getId().equals(p.getId())));
     }
 
     private void removeProducts(Reservation dto, ReservationDAO dao) {
@@ -500,10 +503,14 @@ public class ReservationServiceImpl implements ReservationService {
         dao.getProducts().addAll(productDAOs);
 
         if (dao.getStatus() == ReservationStatus.CONFIRMED || dao.getStatus() == ReservationStatus.PAID) {
-            for (ProductDAO product : productDAOs) {
-                if (product.getNumberOfPieces() > 0) {
-                    product.setNumberOfPieces(product.getNumberOfPieces() - 1);
-                    product.setBookedQuantity(product.getBookedQuantity() + 1);
+            for (int i = 0; i < productDAOs.size(); i++) {
+                ProductDAO product = productDAOs.get(i);
+                int quantityToBook = products.get(i).getQuantityToBook() > 0 ? products.get(i).getQuantityToBook() : 1;
+                
+                if (product.getNumberOfPieces() >= quantityToBook) {
+                    product.setNumberOfPieces(product.getNumberOfPieces() - quantityToBook);
+                    product.setBookedQuantity(product.getBookedQuantity() + quantityToBook);
+                    product.setQuantityToBook(0);
 
                     if (product.getNumberOfPieces() == 0) {
                         product.setStatus(dao.getStatus() == ReservationStatus.PAID ? ProductStatus.SOLD : ProductStatus.BOOKED);
@@ -514,6 +521,8 @@ public class ReservationServiceImpl implements ReservationService {
                             product.setStatus(ProductStatus.FOR_SALE);
                         }
                     }
+                } else {
+                    throw new ReservationException(HttpStatus.BAD_REQUEST, "Nedostatek kusů na skladě pro produkt: " + product.getCustomId());
                 }
             }
             productService.saveProducts(productDAOs.stream()
