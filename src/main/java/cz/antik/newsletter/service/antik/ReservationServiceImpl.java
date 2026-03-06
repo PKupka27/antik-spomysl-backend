@@ -143,7 +143,7 @@ public class ReservationServiceImpl implements ReservationService {
         }
     }
 
-    private void handleEdit(Reservation dto, ReservationDAO dao) {
+    public void handleEdit(Reservation dto, ReservationDAO dao) {
         dao.setEndOfReservation(dto.getEndOfReservation());
         dao.setNote(dto.getNote());
         dao.setCustomerNote(dto.getCustomerNote());
@@ -220,7 +220,9 @@ public class ReservationServiceImpl implements ReservationService {
                 .filter(p -> p.getId().equals(productToReturn.getId()))
                 .findFirst()
                 .ifPresent(p -> {
-                    productToReturn.setNumberOfPieces(productToReturn.getNumberOfPieces() + p.getBookedQuantity() + p.getQuantityToBook());
+                    productToReturn.setNumberOfPieces(productToReturn.getNumberOfPieces() + p.getBookedQuantity() + p.getQuantityToBook() + p.getSoldQuantity());
+                    productToReturn.setNumberOfSoldPieces(productToReturn.getNumberOfSoldPieces() - p.getSoldQuantity());
+                    productToReturn.setSoldQuantity(0);
                     productToReturn.setBookedQuantity(0);
                     productToReturn.setQuantityToBook(0);
                     if (productToReturn.getNumberOfPieces() > 0) {
@@ -233,11 +235,9 @@ public class ReservationServiceImpl implements ReservationService {
                 });
         }
 
-        if (dao.getStatus() != ReservationStatus.PAID) {
-            productService.saveProducts(productsToReturn.stream()
-                                            .map(productService::convertEntityToDTO)
-                                            .collect(Collectors.toList()));
-        }
+        productService.saveProducts(productsToReturn.stream()
+                                        .map(productService::convertEntityToDTO)
+                                        .collect(Collectors.toList()));
 
         dao.getProducts().removeAll(productsToReturn);
     }
@@ -276,14 +276,15 @@ public class ReservationServiceImpl implements ReservationService {
                     }
 
                     if (action == ReservationAction.CANCEL) {
-                        if (dto.getStatus() == ReservationStatus.CONFIRMED || dto.getStatus() == ReservationStatus.LENT) {
-                            product.setNumberOfPieces(product.getNumberOfPieces() + product.getBookedQuantity());
-                            if (product.getNumberOfPieces() > 0 && (product.getStatus() == ProductStatus.BOOKED || product.getStatus() == ProductStatus.LENT)) {
-                                if (product.getDiscountedPrice() != null) {
-                                    product.setStatus(ProductStatus.DISCOUNTED);
-                                } else {
-                                    product.setStatus(ProductStatus.FOR_SALE);
-                                }
+                        product.setNumberOfPieces(product.getNumberOfPieces() + product.getBookedQuantity() + product.getSoldQuantity());
+                        product.setNumberOfSoldPieces(product.getNumberOfSoldPieces() - product.getSoldQuantity());
+                        product.setSoldQuantity(0);
+
+                        if (product.getNumberOfPieces() > 0) {
+                            if (product.getDiscountedPrice() != null) {
+                                product.setStatus(ProductStatus.DISCOUNTED);
+                            } else {
+                                product.setStatus(ProductStatus.FOR_SALE);
                             }
                         }
                         product.setBookedQuantity(0);
