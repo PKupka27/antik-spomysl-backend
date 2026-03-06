@@ -63,6 +63,7 @@ public class WebSecurityConfig {
                 var config = new org.springframework.web.cors.CorsConfiguration();
                 config.setAllowedOriginPatterns(List.of(
                     "http://localhost:4200",
+                    "http://localhost:4201",
                     "http://localhost:3000",
                     "https://antik-spomysl.cz",
                     "https://www.antik-spomysl.cz",

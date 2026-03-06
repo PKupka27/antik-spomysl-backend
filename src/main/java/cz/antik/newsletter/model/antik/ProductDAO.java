@@ -32,6 +32,8 @@ public class ProductDAO {
 
     private int numberOfPieces;
     private int quantityToBook;
+    private int bookedQuantity;
+    private int soldQuantity;
     private int numberOfSoldPieces;
     private String rentalSection;
     private String rentalPlacement;
