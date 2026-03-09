@@ -23,7 +23,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 
 @SpringBootTest
-@ActiveProfiles("test")
+@ActiveProfiles("local")
 class ReservationServiceImplIntegrationTest {
 
     @Autowired
