@@ -182,12 +182,13 @@ public class EmailServiceImpl implements EmailService {
             message.setRecipients(MimeMessage.RecipientType.TO, sendRegistrationForAdminTo);
             message.setRecipients(MimeMessage.RecipientType.CC, cc);
 
+            reservation.setStatus(ReservationStatus.NEW);
+            Reservation result = reservationService.createNewReservation(reservation, false);
+
             emailSender.send(message);
 
             this.sendReservationCreationConfirmationEmail(reservation.getEmail(), reservation.getProducts());
-
-            reservation.setStatus(ReservationStatus.NEW);
-            return reservationService.createNewReservation(reservation, false);
+            return result;
 
         } catch (MessagingException e) {
             logger.info("Error when sending reservation for products to admin");
