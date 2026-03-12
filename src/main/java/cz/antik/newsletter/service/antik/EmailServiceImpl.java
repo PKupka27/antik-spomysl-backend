@@ -146,7 +146,7 @@ public class EmailServiceImpl implements EmailService {
                 + question.getProduct().getCustomId() + "</a>";
 
         var cc =  question.getProduct().getPlacement() == ProductPlacement.OLD_STORE ? marie : suskaEmail;
-        sendEmail(emailToSend, htmlContent, MESSAGE_SUBJECT, cc, null, false);
+        sendEmail(emailToSend, htmlContent, MESSAGE_SUBJECT, cc, sendReservationsFrom, false);
     }
 
     @Override
