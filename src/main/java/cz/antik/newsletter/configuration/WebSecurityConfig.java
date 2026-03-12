@@ -67,7 +67,8 @@ public class WebSecurityConfig {
                     "http://localhost:3000",
                     "https://antik-spomysl.cz",
                     "https://www.antik-spomysl.cz",
-                    "https://app.antik-be.cz"
+                    "https://app.antik-be.cz",
+                    "http://89.168.106.167:3000"
                 ));
                 config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"));
                 config.setAllowedHeaders(List.of("*"));
