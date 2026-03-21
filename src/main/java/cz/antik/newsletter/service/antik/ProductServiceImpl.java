@@ -2,6 +2,7 @@ package cz.antik.newsletter.service.antik;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.env.Environment;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -22,6 +24,8 @@ import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.Product;
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.model.antik.ProductStatus;
+import cz.antik.newsletter.model.antik.ReservationDAO;
+import cz.antik.newsletter.model.antik.ReservationStatus;
 import cz.antik.newsletter.model.antik.SoldProduct;
 import cz.antik.newsletter.model.mappers.ProductMapper;
 import cz.antik.newsletter.model.mappers.SoldProductMapper;
@@ -30,6 +34,7 @@ import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
 import cz.antik.newsletter.model.payload.response.CustomIdResponse;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
 import cz.antik.newsletter.repository.ProductRepository;
+import cz.antik.newsletter.repository.ReservationRepository;
 import cz.antik.newsletter.repository.SoldProductRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -49,6 +54,10 @@ public class ProductServiceImpl implements ProductService {
     private final ProductMapper productMapper;
 
     private final SoldProductMapper soldProductMapper;
+
+    private final ReservationRepository reservationRepository;
+
+    private final Environment environment;
 
     @Override
     public Page<Product> search(ProductFilterRequest filter, Pageable pageable, Sort sort) {
@@ -261,4 +270,86 @@ public class ProductServiceImpl implements ProductService {
                && !"anonymousUser".equals(authentication.getPrincipal());
     }
 
+    @Override
+    @Transactional
+    public void fixZeroStockForAvailableProducts() {
+        List<ProductDAO> productsToFix = productRepository.findAll().stream()
+            .filter(p -> p.getStatus() == ProductStatus.FOR_SALE && p.getNumberOfPieces() == 0)
+            .peek(p -> {
+                p.setNumberOfPieces(1);
+            })
+            .collect(Collectors.toList());
+
+        if (!productsToFix.isEmpty()) {
+            productRepository.saveAll(productsToFix);
+            logger.info("Migration: Fixed {} products by setting numberOfPieces to 1", productsToFix.size());
+        } else {
+            logger.info("No products found for stock fix migration.");
+        }
+    }
+
+    @Override
+    public void syncBookedQuantities() {
+//        if (isTestProfile()) {
+//            logger.info("Skipping booked quantity sync migration in test profile.");
+//            return;
+//        }
+
+        List<ReservationStatus> activeStatuses = List.of(
+            ReservationStatus.CONFIRMED,
+            ReservationStatus.WAITING_FOR_PAYMENT,
+            ReservationStatus.LENT
+        );
+
+        List<ReservationDAO> activeReservations = reservationRepository.findBystatusesIn(activeStatuses);
+        int updatedCount = 0;
+
+        for (ReservationDAO res : activeReservations) {
+            boolean resUpdated = false;
+            for (ProductDAO p : res.getProducts()) {
+                if (p.getBookedQuantity() == 0 && p.getQuantityToBook() > 0) {
+                    p.setBookedQuantity(p.getQuantityToBook());
+                    p.setQuantityToBook(0);
+                    resUpdated = true;
+                    updatedCount++;
+                }
+            }
+            if (resUpdated) {
+                reservationRepository.save(res);
+            }
+        }
+
+        // Now update global products based on ALL active reservations
+        recalculateGlobalBookedQuantities(activeStatuses);
+
+        logger.info("Synchronized bookedQuantity for {} product occurrences in active reservations.", updatedCount);
+    }
+
+    private void recalculateGlobalBookedQuantities(List<ReservationStatus> activeStatuses) {
+        List<ReservationDAO> allActiveRes = reservationRepository.findBystatusesIn(activeStatuses);
+        
+        // productId -> sumOfBookedQuantity
+        java.util.Map<String, Integer> bookedSums = new java.util.HashMap<>();
+        for (ReservationDAO res : allActiveRes) {
+            for (ProductDAO p : res.getProducts()) {
+                if (p.getId() != null) {
+                    bookedSums.merge(p.getId(), p.getBookedQuantity(), Integer::sum);
+                }
+            }
+        }
+
+        List<ProductDAO> productsToUpdate = productRepository.findAllById(bookedSums.keySet());
+        for (ProductDAO p : productsToUpdate) {
+            p.setBookedQuantity(bookedSums.getOrDefault(p.getId(), 0));
+        }
+
+        if (!productsToUpdate.isEmpty()) {
+            productRepository.saveAll(productsToUpdate);
+            logger.info("Updated global bookedQuantity for {} products.", productsToUpdate.size());
+        }
+    }
+
+    private boolean isTestProfile() {
+        return List.of(environment.getActiveProfiles()).contains("test");
+    }
 }
