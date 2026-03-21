@@ -201,7 +201,7 @@ public class EmailServiceImpl implements EmailService {
         StringBuilder htmlContent = new StringBuilder(TOP_EMAIL_RENTAL);
         htmlContent.append(rentalRegistrationEmailContent);
         htmlContent.append(BOTTOM_EMAIL_RENTAL);
-        sendEmail(registration.getContactPerson().getEmail(), htmlContent.toString(), RENTAL_REGISTRATION_CREATION, null, emailToSend, false);
+        sendEmail(registration.getContactPerson().getEmail(), htmlContent.toString(), RENTAL_REGISTRATION_CREATION, null, sendReservationsFrom, false);
     }
 
     @Override
