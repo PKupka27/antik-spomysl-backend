@@ -1,5 +1,8 @@
 package cz.antik.newsletter.service.artregional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
@@ -7,7 +10,6 @@ import java.util.Map;
 
 import cz.antik.newsletter.model.artregional.ARProductFilterInput;
 import cz.antik.newsletter.model.artregional.dto.ARProductDTO;
-import cz.antik.newsletter.model.artregional.dto.ARProductPageDTO;
 
 public interface ARProductService {
 
@@ -25,5 +27,5 @@ public interface ARProductService {
 
     void deleteProducts(List<ARProductDTO> products);
 
-    ARProductPageDTO filterProducts(ARProductFilterInput input);
+    Page<ARProductDTO> search(ARProductFilterInput filter, Pageable pageable, Sort sort);
 }

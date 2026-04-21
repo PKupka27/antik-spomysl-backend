@@ -2,7 +2,7 @@ type ARProduct {
   id: ID!
   title: String!
   customId: String
-  price: Int!
+  price: Float!
   description: String
   productImageUrl: String
   # přidej další pole podle potřeby
@@ -12,6 +12,27 @@ type ARProductPageDTO {
   products: [ARProduct!]!
   totalPages: Int!
   currentPage: Int!
+  totalElements: Int!
+}
+
+enum ARProductStatus {
+  FRAME
+  BLANK_SHEET
+  DAMAGE
+  RESTORED
+  GLAZED
+}
+
+enum ARSignature {
+  RIGHT_DOWN
+  LEFT_DOWN
+  RIGHT_UP
+  LEFT_UP
+  UNSIGNED
+  PENCIL_SIGNATURE
+  ETCHED_INTO_WET_PAINTING
+  BY_MONOGRAM
+  SIGNED_IN_PLAIN
 }
 
 input ARProductFilterInput {
@@ -20,8 +41,16 @@ input ARProductFilterInput {
   categoryIds: [ID!]
   subcategoryIds: [ID!]
   techniqueIds: [ID!]
+  statuses: [ARProductStatus!]
+  priceFrom: Float
+  priceTo: Float
+  usernameCreation: String
+  usernameUpdate: String
+  excludedCustomId: String
   page: Int = 0
   size: Int = 12
+  sortFields: [String!]
+  sortDirections: [String!]
 }
 
 type ARFilterOptions {

@@ -3,6 +3,7 @@ package cz.antik.newsletter.service.artregional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -123,10 +124,11 @@ public class ARProductServiceImpl implements ARProductService {
         }
     }
 
-    public ARProductPageDTO filterProducts(ARProductFilterInput input) {
-        return arProductRepository.filterProducts(input);
+    @Override
+    public Page<ARProductDTO> search(ARProductFilterInput filter, Pageable pageable, Sort sort) {
+        Page<ARProductDAO> page = arProductRepository.search(filter, pageable, sort);
+        return page.map(this::convertToDTO);
     }
-
 
     public ARProductDTO convertToDTO(ARProductDAO arProductDAO) {
         return arProductMapper.toDTO(arProductDAO);

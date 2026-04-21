@@ -2,6 +2,9 @@ package cz.antik.newsletter.service.artregional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -9,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.model.artregional.ARAuthorFilterInput;
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.dao.ARAuthorDAO;
 import cz.antik.newsletter.model.artregional.dto.ARAuthorDTO;
@@ -73,5 +77,11 @@ public class ARAuthorServiceImpl implements ARAuthorService {
             logger.info("AR Author with id: %s does not exist", id);
             throw new ApiException(HttpStatus.NOT_FOUND, String.format("AR Author with id: %s does not exist", id));
         }
+    }
+
+    @Override
+    public Page<ARAuthorDTO> search(ARAuthorFilterInput filter, Pageable pageable, Sort sort) {
+        Page<ARAuthorDAO> page = authorRepository.search(filter, pageable, sort);
+        return page.map(this::convertToDTO);
     }
 }

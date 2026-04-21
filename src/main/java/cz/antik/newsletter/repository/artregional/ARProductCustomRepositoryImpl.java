@@ -1,76 +1,111 @@
 package cz.antik.newsletter.repository.artregional;
 
-import cz.antik.newsletter.model.artregional.ARProductFilterInput;
-import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
-import cz.antik.newsletter.model.artregional.dto.ARProductPageDTO;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.bson.types.ObjectId;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
-import java.util.List;
+import cz.antik.newsletter.model.artregional.ARProductFilterInput;
+import cz.antik.newsletter.model.artregional.dao.ARProductDAO;
+import lombok.RequiredArgsConstructor;
+
+import static cz.antik.newsletter.service.antik.ProductServiceImpl.diacriticSensitiveRegex;
 
 @Repository
+@RequiredArgsConstructor
 public class ARProductCustomRepositoryImpl implements ARProductCustomRepository {
 
-    @Autowired
-    private MongoTemplate mongoTemplate;
+    private final MongoTemplate mongoTemplate;
 
     @Override
-    public ARProductPageDTO filterProducts(ARProductFilterInput filterInput) {
+    public Page<ARProductDAO> search(ARProductFilterInput f, Pageable pageable, Sort sort) {
+        final List<Criteria> and = new ArrayList<>();
+
+        // ---------- fulltext (contains) ----------
+        if (f.getQ() != null && !f.getQ().isBlank()) {
+            String rx = diacriticSensitiveRegex(f.getQ());
+            Criteria cTitle = Criteria.where("title").regex(rx, "i");
+            Criteria cId    = Criteria.where("customId").regex(rx, "i");
+            Criteria cDesc  = Criteria.where("description").regex(rx, "i");
+            and.add(new Criteria().orOperator(cTitle, cId, cDesc));
+        }
+
+        // ---------- filters (all optional) ----------
+        if (notEmpty(f.getAuthorIds())) {
+            List<ObjectId> authorObjectIds = f.getAuthorIds().stream()
+                .map(ObjectId::new)
+                .toList();
+            and.add(Criteria.where("author.$id").in(authorObjectIds));
+        }
+
+        if (notEmpty(f.getCategoryIds())) {
+            List<ObjectId> categoryObjectIds = f.getCategoryIds().stream()
+                .map(ObjectId::new)
+                .toList();
+            and.add(Criteria.where("categories.$id").in(categoryObjectIds));
+        }
+
+        if (notEmpty(f.getSubcategoryIds())) {
+            List<ObjectId> subcategoryObjectIds = f.getSubcategoryIds().stream()
+                .map(ObjectId::new)
+                .toList();
+            and.add(Criteria.where("subcategories.$id").in(subcategoryObjectIds));
+        }
+
+        if (notEmpty(f.getTechniqueIds())) {
+            List<ObjectId> techniqueObjectIds = f.getTechniqueIds().stream()
+                .map(ObjectId::new)
+                .toList();
+            and.add(Criteria.where("techniques.$id").in(techniqueObjectIds));
+        }
+
+        if (notEmpty(f.getStatuses())) {
+            and.add(Criteria.where("statuses").in(f.getStatuses()));
+        }
+
+        if (f.getPriceFrom() != null || f.getPriceTo() != null) {
+            Criteria priceC = Criteria.where("price");
+            if (f.getPriceFrom() != null) priceC = priceC.gte(f.getPriceFrom());
+            if (f.getPriceTo() != null)   priceC = priceC.lte(f.getPriceTo());
+            and.add(priceC);
+        }
+
+        if (f.getUsernameCreation() != null && !f.getUsernameCreation().isBlank()) {
+            and.add(Criteria.where("usernameCreation").is(f.getUsernameCreation()));
+        }
+
+        if (f.getUsernameUpdate() != null && !f.getUsernameUpdate().isBlank()) {
+            and.add(Criteria.where("usernameUpdate").is(f.getUsernameUpdate()));
+        }
+
+        if (f.getExcludedCustomId() != null) {
+            and.add(Criteria.where("customId").ne(f.getExcludedCustomId()));
+        }
+
         Query query = new Query();
-        List<Criteria> criteriaList = new ArrayList<>();
-
-        // Fulltext search (title)
-        if (filterInput.getSearch() != null && !filterInput.getSearch().isBlank()) {
-            criteriaList.add(Criteria.where("title").regex(filterInput.getSearch(), "i"));
+        if (!and.isEmpty()) {
+            query.addCriteria(new Criteria().andOperator(and.toArray(new Criteria[0])));
         }
 
-        // Categories
-        if (filterInput.getCategoryIds() != null && !filterInput.getCategoryIds().isEmpty()) {
-            List<ObjectId> categoryObjectIds = filterInput.getCategoryIds().stream()
-                .map(ObjectId::new)
-                .toList();
-
-            criteriaList.add(Criteria.where("categories.$id").in(categoryObjectIds));
-        }
-
-// Subcategories
-        if (filterInput.getSubcategoryIds() != null && !filterInput.getSubcategoryIds().isEmpty()) {
-            List<ObjectId> subcategoryObjectIds = filterInput.getSubcategoryIds().stream()
-                .map(ObjectId::new)
-                .toList();
-
-            criteriaList.add(Criteria.where("subcategories.$id").in(subcategoryObjectIds));
-        }
-
-// Techniques
-        if (filterInput.getTechniqueIds() != null && !filterInput.getTechniqueIds().isEmpty()) {
-            List<ObjectId> techniqueObjectIds = filterInput.getTechniqueIds().stream()
-                .map(ObjectId::new)
-                .toList();
-
-            criteriaList.add(Criteria.where("techniques.$id").in(techniqueObjectIds));
-        }
-
-
-        // Combine all criteria
-        if (!criteriaList.isEmpty()) {
-            query.addCriteria(new Criteria().andOperator(criteriaList.toArray(new Criteria[0])));
-        }
-
-        // Pagination
-        int page = filterInput.getPage() - 1;
-        int size = filterInput.getSize();
         long total = mongoTemplate.count(query, ARProductDAO.class);
-        query.with(PageRequest.of(page, size));
-        List<ARProductDAO> products = mongoTemplate.find(query, ARProductDAO.class);
 
-        int totalPages = (int) Math.ceil((double) total / size);
-        return new ARProductPageDTO(products, totalPages, page + 1);
+        // sorting + paging
+        if (sort != null) query.with(sort);
+        if (pageable != null) query.with(pageable);
+
+        List<ARProductDAO> data = mongoTemplate.find(query, ARProductDAO.class);
+        return new PageImpl<>(data, pageable, total);
+    }
+
+    private static boolean notEmpty(List<?> l) {
+        return l != null && !l.isEmpty();
     }
 }
