@@ -6,6 +6,6 @@ import java.util.Optional;
 
 import cz.antik.newsletter.model.artregional.dao.ARBackgroundDAO;
 
-public interface ARBackgroundRepository extends MongoRepository<ARBackgroundDAO, String> {
+public interface ARBackgroundRepository extends MongoRepository<ARBackgroundDAO, String>, ARBackgroundCustomRepository {
     Optional<ARBackgroundDAO> findByTitle(String title);
 }

@@ -2,6 +2,9 @@ package cz.antik.newsletter.service.artregional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +13,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.artregional.ARMotiveFilterInput;
 import cz.antik.newsletter.model.artregional.dao.ARMotiveDAO;
 import cz.antik.newsletter.model.artregional.dto.ARMotiveDTO;
 import cz.antik.newsletter.model.artregional.mappers.ARMotiveMapper;
@@ -69,5 +73,9 @@ public class ARMotiveServiceImpl implements ARMotiveService {
         }
     }
 
-
+    @Override
+    public Page<ARMotiveDTO> search(ARMotiveFilterInput filter, Pageable pageable, Sort sort) {
+        Page<ARMotiveDAO> page = arMotiveRepository.search(filter, pageable, sort);
+        return page.map(this::convertToDTO);
+    }
 }

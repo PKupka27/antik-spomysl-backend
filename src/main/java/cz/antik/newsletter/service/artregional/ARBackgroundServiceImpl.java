@@ -2,6 +2,9 @@ package cz.antik.newsletter.service.artregional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +13,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.artregional.ARBackgroundFilterInput;
 import cz.antik.newsletter.model.artregional.dao.ARBackgroundDAO;
 import cz.antik.newsletter.model.artregional.dto.ARBackgroundDTO;
 import cz.antik.newsletter.model.artregional.mappers.ARBackgroundMapper;
@@ -67,5 +71,11 @@ public class ARBackgroundServiceImpl implements ARBackgroundService {
             logger.info("AR Background with id: %s does not exist", id);
             throw new ApiException(HttpStatus.NOT_FOUND, String.format("AR Background with id: %s does not exist", id));
         }
+    }
+
+    @Override
+    public Page<ARBackgroundDTO> search(ARBackgroundFilterInput filter, Pageable pageable, Sort sort) {
+        Page<ARBackgroundDAO> page = arBackgroundRepository.search(filter, pageable, sort);
+        return page.map(this::convertToDTO);
     }
 }

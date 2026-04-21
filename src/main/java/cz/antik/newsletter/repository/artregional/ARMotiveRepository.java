@@ -6,6 +6,6 @@ import java.util.Optional;
 
 import cz.antik.newsletter.model.artregional.dao.ARMotiveDAO;
 
-public interface ARMotiveRepository extends MongoRepository<ARMotiveDAO, String> {
+public interface ARMotiveRepository extends MongoRepository<ARMotiveDAO, String>, ARMotiveCustomRepository {
     Optional<ARMotiveDAO> findByTitle(String title);
 }
