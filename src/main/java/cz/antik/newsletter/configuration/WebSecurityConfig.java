@@ -63,12 +63,14 @@ public class WebSecurityConfig {
                 var config = new org.springframework.web.cors.CorsConfiguration();
                 config.setAllowedOriginPatterns(List.of(
                     "http://localhost:4200",
+                    "http://localhost:4000",
                     "http://localhost:4201",
                     "http://localhost:3000",
                     "https://antik-spomysl.cz",
                     "https://www.antik-spomysl.cz",
                     "https://app.antik-be.cz",
-                    "http://89.168.106.167:3000"
+                    "http://89.168.106.167:3000",
+                    "https://ssrchange.d2rqxrrsmvw8fl.amplifyapp.com"
                 ));
                 config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"));
                 config.setAllowedHeaders(List.of("*"));
