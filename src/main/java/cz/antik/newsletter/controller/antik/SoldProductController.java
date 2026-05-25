@@ -25,6 +25,6 @@ public class SoldProductController {
         @RequestParam(value = "searchType", required = false) String searchType,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "3") int size) {
-        return soldProductService.getFilteredPageableProducts(searchedValue, searchType, page, size);
+        return ResponseEntity.ok(soldProductService.getFilteredPageableProducts(searchedValue, searchType, page, size));
     }
 }

@@ -3,7 +3,6 @@ package cz.antik.newsletter.service.artregional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
@@ -19,7 +18,7 @@ public interface ARProductService {
 
     ARProductDTO findById(String id);
 
-    ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin);
+    Map<String, Object> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin);
 
     ARProductDTO saveProduct(ARProductDTO product);
 

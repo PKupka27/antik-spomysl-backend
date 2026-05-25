@@ -3,8 +3,8 @@ package cz.antik.newsletter.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 import cz.antik.newsletter.configuration.JwtUtils;
+import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.exception.TokenRefreshException;
 import cz.antik.newsletter.model.common.ERole;
 import cz.antik.newsletter.model.common.RefreshToken;
@@ -50,15 +51,15 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
-    public ResponseEntity<?> registerUser(SignupRequest signupRequest) {
+    public MessageResponse registerUser(SignupRequest signupRequest) {
         logger.info("User registration started");
         if (userRepository.existsByUsername(signupRequest.getUsername())) {
             logger.info("Error: Username is already taken!: {}", signupRequest.getUsername());
-            return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken! : {}"));
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Error: Username is already taken!");
         }
         if (userRepository.existsByEmail(signupRequest.getEmail())) {
             logger.info("Error: Email is already in use!: {}", signupRequest.getEmail());
-            return ResponseEntity.badRequest().body(new MessageResponse("Error: Email is already in use!"));
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Error: Email is already in use!");
         }
 
         User user = new User(
@@ -95,11 +96,11 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
 
         logger.info("User registered successfully!");
-        return ResponseEntity.ok(new MessageResponse("User registered successfully!"));
+        return new MessageResponse("User registered successfully!");
     }
 
     @Override
-    public ResponseEntity<?> refreshtoken(TokenRefreshRequest request) {
+    public TokenRefreshResponse refreshtoken(TokenRefreshRequest request) {
         String requestRefreshToken = request.getRefreshToken();
 
         return refreshTokenService.findByToken(requestRefreshToken)
@@ -107,14 +108,13 @@ public class AuthServiceImpl implements AuthService {
             .map(RefreshToken::getUser)
             .map(user -> {
                 String token = jwtUtils.generateTokenFromUsername(user.getUsername());
-                // We do NOT rotate the jwt cookie here; the UI should call /signin or have a separate endpoint if needed.
-                return ResponseEntity.ok(new TokenRefreshResponse(token, requestRefreshToken, "Bearer"));
+                return new TokenRefreshResponse(token, requestRefreshToken, "Bearer");
             })
             .orElseThrow(() -> new TokenRefreshException(requestRefreshToken, "Refresh token is not in database!"));
     }
 
     @Override
-    public ResponseEntity<?> authenticateUser(LoginRequest loginRequest) {
+    public JwtResponse authenticateUser(LoginRequest loginRequest) {
         Authentication authentication = authenticationManager.authenticate(
             new UsernamePasswordAuthenticationToken(loginRequest.username(), loginRequest.password())
         );
@@ -131,12 +131,12 @@ public class AuthServiceImpl implements AuthService {
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
 
-        return ResponseEntity.ok(new JwtResponse(jwt, "Bearer", refreshToken.getToken(), userDetails.getId(),
-                                                 userDetails.getUsername(), userDetails.getEmail(), roles));
+        return new JwtResponse(jwt, "Bearer", refreshToken.getToken(), userDetails.getId(),
+                               userDetails.getUsername(), userDetails.getEmail(), roles);
     }
 
     @Override
-    public ResponseEntity<?> logoutUser(HttpServletResponse response) {
+    public MessageResponse logoutUser(HttpServletResponse response) {
         ResponseCookie expiredCookie = ResponseCookie.from("jwt", "")
             .httpOnly(true)
             .secure(true)
@@ -149,12 +149,12 @@ public class AuthServiceImpl implements AuthService {
         SecurityContextHolder.clearContext();
         SecurityContextHolder.getContext().setAuthentication(null);
 
-        return ResponseEntity.ok(new MessageResponse("You've been signed out!"));
+        return new MessageResponse("You've been signed out!");
     }
 
 
     @Override
-    public ResponseEntity<?> addRoleToUser(String username, ERole role) {
+    public User addRoleToUser(String username, ERole role) {
         User user = userRepository.findByUsername(username).orElseThrow();
         Set<Role> roles = user.getRoles();
 
@@ -163,7 +163,7 @@ public class AuthServiceImpl implements AuthService {
         roles.add(artregional);
 
         user.setRoles(roles);
-        return ResponseEntity.ok(userRepository.save(user));
+        return userRepository.save(user);
     }
 
 }

@@ -32,29 +32,28 @@ public class AuthController {
 
     @PostMapping("/signin")
     public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
-        return authService.authenticateUser(loginRequest);
+        return ResponseEntity.ok(authService.authenticateUser(loginRequest));
     }
 
     @PostMapping("/refreshtoken")
     public ResponseEntity<?> refreshtoken(@Valid @RequestBody TokenRefreshRequest request) {
-        return authService.refreshtoken(request);
+        return ResponseEntity.ok(authService.refreshtoken(request));
     }
 
     @PostMapping("/signup")
     public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {
-        return authService.registerUser(signUpRequest);
+        return ResponseEntity.ok(authService.registerUser(signUpRequest));
     }
 
     @PutMapping("/role/{username}")
     public ResponseEntity<?> addRoleToUser(@PathVariable String username) {
-        return authService.addRoleToUser(username, null);
+        return ResponseEntity.ok(authService.addRoleToUser(username, null));
     }
 
     @PostMapping("/signout")
     public ResponseEntity<?> logoutUser(HttpServletResponse response) {
-        return authService.logoutUser(response);
+        return ResponseEntity.ok(authService.logoutUser(response));
     }
-
 
     @GetMapping("/me")
     public ResponseEntity<?> getCurrentUser(Authentication authentication) {

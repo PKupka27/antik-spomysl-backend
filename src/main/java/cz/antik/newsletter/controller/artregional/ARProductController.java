@@ -40,7 +40,7 @@ public class ARProductController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "3") int size,
         @RequestParam(defaultValue = "false") boolean fromAdmin) {
-        return productService.getFilteredPageableProducts(searchedValue, searchType, page, size, fromAdmin);
+        return ResponseEntity.ok(productService.getFilteredPageableProducts(searchedValue, searchType, page, size, fromAdmin));
     }
 
     @GetMapping("/{id}")

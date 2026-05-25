@@ -5,7 +5,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -50,30 +49,22 @@ public class ARProductServiceImpl implements ARProductService {
     }
 
     @Override
-    public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin) {
-        try {
-            List<ARProductDTO> products = new ArrayList<ARProductDTO>();
-            Pageable paging = PageRequest.of(page, size);
+    public Map<String, Object> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size, boolean fromAdmin) {
+        Pageable paging = PageRequest.of(page, size);
 
-            Page<ARProductDAO> pageTuts = null;
-            if (searchedValue == null) {
-                pageTuts = fromAdmin ? arProductRepository.findByOrderByPriceDesc(paging)
-                                     : arProductRepository.findByStatusNotInOrderByPublicatedDesc(Collections.emptyList(), paging);
-            } else {
-                pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
-            }
-            products = pageTuts.getContent().stream().map(productDAO -> convertToDTO(productDAO)).toList();
+        Page<ARProductDAO> pageTuts = searchedValue == null
+            ? (fromAdmin ? arProductRepository.findByOrderByPriceDesc(paging)
+                         : arProductRepository.findByStatusNotInOrderByPublicatedDesc(Collections.emptyList(), paging))
+            : getData(searchType, searchedValue, paging, fromAdmin);
 
-            Map<String, Object> response = new HashMap<>();
-            response.put("products", products);
-            response.put("currentPage", pageTuts.getNumber());
-            response.put("totalItems", pageTuts.getTotalElements());
-            response.put("totalPages", pageTuts.getTotalPages());
+        List<ARProductDTO> products = pageTuts.getContent().stream().map(this::convertToDTO).toList();
 
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
-        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("products", products);
+        response.put("currentPage", pageTuts.getNumber());
+        response.put("totalItems", pageTuts.getTotalElements());
+        response.put("totalPages", pageTuts.getTotalPages());
+        return response;
     }
 
     @Override

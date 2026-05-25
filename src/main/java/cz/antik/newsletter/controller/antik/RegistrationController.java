@@ -32,7 +32,7 @@ public class RegistrationController {
 
     @PostMapping
     public ResponseEntity<?> sendRegistration(@RequestBody Registration registration) {
-        return registrationService.createRegistration(registration);
+        return ResponseEntity.ok(registrationService.createRegistration(registration));
     }
 
     @PostMapping("/confirm")

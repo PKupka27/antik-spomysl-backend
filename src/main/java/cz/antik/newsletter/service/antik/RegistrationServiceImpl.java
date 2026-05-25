@@ -2,21 +2,20 @@ package cz.antik.newsletter.service.antik;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Set;
 
+import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.antik.Registration;
 import cz.antik.newsletter.model.antik.RegistrationDAO;
 import cz.antik.newsletter.model.antik.RegistrationStatus;
 import cz.antik.newsletter.model.mappers.RegistrationMapper;
 import cz.antik.newsletter.model.payload.request.SignupRequest;
-import cz.antik.newsletter.model.payload.response.MessageResponse;
 import cz.antik.newsletter.repository.RegistrationRepository;
 import cz.antik.newsletter.service.AuthService;
-import cz.antik.newsletter.service.AuthServiceImpl;
 
 import lombok.RequiredArgsConstructor;
 
@@ -35,14 +34,14 @@ public class RegistrationServiceImpl implements RegistrationService {
     private final RegistrationMapper registrationMapper;
 
     @Override
-    public ResponseEntity<?> createRegistration(Registration registration) {
+    public Registration createRegistration(Registration registration) {
         if (registrationRepository.existsByContactPersonEmail(registration.getContactPerson().getEmail())) {
-            logger.info("Error: Username is already taken!: {}", registration.getContactPerson().getEmail());
-            return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken! : {}"));
+            logger.info("Error: Email is already registered!: {}", registration.getContactPerson().getEmail());
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Error: Email is already registered!");
         }
         RegistrationDAO dao = registrationRepository.save(convertToDAO(registration));
         emailService.sendRegistrationEmail(registration);
-        return ResponseEntity.ok(convertToDTO(dao));
+        return convertToDTO(dao);
     }
 
     @Override

@@ -3,8 +3,6 @@ package cz.antik.newsletter.service.antik;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -30,29 +28,21 @@ public class SoldProductServiceImpl implements SoldProductService {
     private final SoldProductMapper mapper;
 
     @Override
-    public ResponseEntity<Map<String, Object>> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size) {
-        try {
-            List<SoldProductDTO> products = new ArrayList<SoldProductDTO>();
-            Pageable paging = PageRequest.of(page, size);
+    public Map<String, Object> getFilteredPageableProducts(String searchedValue, String searchType, int page, int size) {
+        Pageable paging = PageRequest.of(page, size);
 
-            Page<SoldProduct> pageTuts;
-            if (searchedValue == null) {
-                pageTuts = repository.findByOrderByDateCreatedDesc(paging);
-            } else {
-                pageTuts = getData(searchType, searchedValue, paging);
-            }
-            products = pageTuts.getContent().stream().map(soldProduct -> convertEntityToDTO(soldProduct)).toList();
+        Page<SoldProduct> pageTuts = searchedValue == null
+            ? repository.findByOrderByDateCreatedDesc(paging)
+            : getData(searchType, searchedValue, paging);
 
-            Map<String, Object> response = new HashMap<>();
-            response.put("products", products);
-            response.put("currentPage", pageTuts.getNumber());
-            response.put("totalItems", pageTuts.getTotalElements());
-            response.put("totalPages", pageTuts.getTotalPages());
+        List<SoldProductDTO> products = pageTuts.getContent().stream().map(this::convertEntityToDTO).toList();
 
-            return new ResponseEntity<>(response, HttpStatus.OK);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
-        }
+        Map<String, Object> response = new HashMap<>();
+        response.put("products", products);
+        response.put("currentPage", pageTuts.getNumber());
+        response.put("totalItems", pageTuts.getTotalElements());
+        response.put("totalPages", pageTuts.getTotalPages());
+        return response;
     }
 
     private SoldProductDTO convertEntityToDTO(SoldProduct soldProduct) {
