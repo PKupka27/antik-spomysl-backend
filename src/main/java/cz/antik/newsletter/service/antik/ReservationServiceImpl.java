@@ -375,9 +375,12 @@ public class ReservationServiceImpl implements ReservationService {
             throw new ReservationException(HttpStatus.CONFLICT, "Nedostupné produkty: " + String.join(",", unavailableProducts));
         }
 
-        // Validation for multi-piece products
+        // Validation for multi-piece products — compare against DB stock, not the
+        // client-supplied numberOfPieces (primitive int defaults to 0 if omitted).
         reservation.getProducts().forEach(product -> {
-            if (product.getQuantityToBook() > product.getNumberOfPieces()) {
+            ProductDAO globalProduct = productRepository.findById(product.getId())
+                .orElseThrow(() -> new ReservationException(HttpStatus.NOT_FOUND, "Product not found: " + product.getCustomId()));
+            if (product.getQuantityToBook() > globalProduct.getNumberOfPieces()) {
                 throw new ReservationException(HttpStatus.BAD_REQUEST, "Nelze rezervovat více kusů než je skladem: " + product.getCustomId());
             }
         });
