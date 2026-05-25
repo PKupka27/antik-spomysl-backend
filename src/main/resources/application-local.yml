@@ -1,8 +1,7 @@
 spring:
-  data:
-    mongodb:
-      uri: mongodb://localhost:27017/antik
-      database: antik-spomysl
+  mongodb:
+    uri: mongodb://localhost:27017/antik
+    database: antik-spomysl
 server:
   port: 5001
 app:

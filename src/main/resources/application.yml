@@ -33,13 +33,12 @@ spring:
           ssl:
             trust: email-smtp.eu-central-1.amazonaws.com
             protocols: TLSv1.2
+  mongodb:
+    uri: mongodb://localhost:27017/antik
+    database: antik-spomysl
   data:
     mongodb:
-      uri: mongodb://localhost:27017/antik
-      database: antik-spomysl
       auto-index-creation: true
-  session:
-    store-type: mongodb
   graphql:
     schema:
       locations: classpath:graphql/

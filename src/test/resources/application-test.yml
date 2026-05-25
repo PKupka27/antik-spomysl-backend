@@ -1,12 +1,10 @@
 spring:
+    mongodb:
+    uri: mongodb://localhost:27017/test_db
+    database: test_db
   data:
     mongodb:
-      uri: mongodb://localhost:27017/test_db
-      database: test_db
-      auto-index-creation: false
-
-  session:
-    store-type: none               # disable MongoDB-backed sessions in tests
+      auto-index-creation: false   # prevents connection attempt on startup
 
   ai:
     google:
