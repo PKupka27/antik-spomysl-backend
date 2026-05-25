@@ -2,7 +2,6 @@ package cz.antik.newsletter.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -12,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import cz.antik.newsletter.configuration.OpenAiProperties;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 
@@ -23,16 +23,12 @@ public class OpenAiService {
 
     private final RestClient restClient;
     private final ConfigurationService configurationService;
+    private final OpenAiProperties openAiProperties;
 
-    @Value("${openai.api.key}")
-    private String apiKey;
-
-    @Value("${openai.api.url}")
-    private String openAiApiUrl;
-
-    public OpenAiService(ConfigurationService configurationService) {
+    public OpenAiService(ConfigurationService configurationService, OpenAiProperties openAiProperties) {
         this.restClient = RestClient.create();
         this.configurationService = configurationService;
+        this.openAiProperties = openAiProperties;
     }
 
     public Map<String, String> generateDescription(String imageUrl, List<String> otherImages, String keywords, String additionalQuery, ProductPlacement productPlacement) {
@@ -73,9 +69,9 @@ public class OpenAiService {
         );
 
         String response = restClient.post()
-            .uri(openAiApiUrl)
+            .uri(openAiProperties.url())
             .contentType(MediaType.APPLICATION_JSON)
-            .header("Authorization", "Bearer " + apiKey)
+            .header("Authorization", "Bearer " + openAiProperties.key())
             .body(payload)
             .retrieve()
             .body(String.class);

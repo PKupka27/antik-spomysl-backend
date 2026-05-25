@@ -1,12 +1,12 @@
 package cz.antik.newsletter.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import cz.antik.newsletter.configuration.JwtProperties;
 import cz.antik.newsletter.exception.TokenRefreshException;
 import cz.antik.newsletter.model.common.RefreshToken;
 import cz.antik.newsletter.repository.RefreshTokenRepository;
@@ -17,11 +17,9 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
-    @Value("${bezkoder.app.jwtRefreshExpirationMs}")
-    private Long refreshTokenDurationMs;
 
+    private final JwtProperties jwtProperties;
     private final RefreshTokenRepository refreshTokenRepository;
-
     private final UserRepository userRepository;
 
     public Optional<RefreshToken> findByToken(String token) {
@@ -32,7 +30,7 @@ public class RefreshTokenService {
         RefreshToken refreshToken = new RefreshToken();
 
         refreshToken.setUser(userRepository.findById(userId).get());
-        refreshToken.setExpiryDate(Instant.now().plusMillis(refreshTokenDurationMs));
+        refreshToken.setExpiryDate(Instant.now().plusMillis(jwtProperties.jwtRefreshExpirationMs()));
         refreshToken.setToken(UUID.randomUUID().toString());
 
         refreshToken = refreshTokenRepository.save(refreshToken);
