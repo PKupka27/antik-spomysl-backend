@@ -8,8 +8,6 @@ import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.mongodb.config.EnableMongoAuditing;
 import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -17,7 +15,6 @@ import java.util.Optional;
 @SpringBootApplication
 @ConfigurationPropertiesScan
 @EnableScheduling
-@EnableWebSecurity
 @EnableMongoAuditing(auditorAwareRef = "auditorProvider", dateTimeProviderRef = "auditingDateTimeProvider")
 @EnableMongoRepositories("cz.antik.newsletter.repository")
 public class NewsletterApplication {
@@ -29,11 +26,6 @@ public class NewsletterApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(NewsletterApplication.class, args);
-    }
-
-    @Bean
-    public RestTemplate restTemplate() {
-        return new RestTemplate();
     }
 
 }

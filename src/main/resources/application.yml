@@ -13,6 +13,9 @@ spring:
   main:
     web-application-type: servlet
     allow-bean-definition-overriding: true
+  mvc:
+    problemdetails:
+      enabled: true
   mail:
     username: REMOVED_AWS_ACCESS_KEY_ID
     password: REMOVED_SMTP_PASSWORD
@@ -43,6 +46,9 @@ spring:
     graphiql:
       enabled: true
     path: /artregional/graphql
+  threads:
+    virtual:
+      enabled: true
 
 server:
   port: 5000

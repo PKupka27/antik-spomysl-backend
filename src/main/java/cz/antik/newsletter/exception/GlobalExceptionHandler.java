@@ -2,32 +2,29 @@ package cz.antik.newsletter.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
-class GlobalExceptionHandler {
+class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(value = {ApiException.class})
-    public ResponseEntity<ApiException> customException(ApiException ex) {
-        logger.error(ex.getMessage());
-        return new ResponseEntity<ApiException>(ex, ex.getStatus());
+    @ExceptionHandler(ApiException.class)
+    ProblemDetail handleApiException(ApiException ex) {
+        logger.error("ApiException: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+        problem.setTitle(ex.getStatus().getReasonPhrase());
+        return problem;
     }
 
-    @ExceptionHandler(value = {ReservationException.class})
-    public ReservationException customException(ReservationException ex) {
-        logger.error(ex.getMessage());
-
-        return ex;
-    }
-
-    @ExceptionHandler(value = {Exception.class})
-    public ResponseEntity<String> generalException(Exception ex) {
-        logger.error(ex.getMessage());
-        return new ResponseEntity<String>(ex.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+    @ExceptionHandler(ReservationException.class)
+    ProblemDetail handleReservationException(ReservationException ex) {
+        logger.error("ReservationException: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+        problem.setTitle("Reservation Error");
+        return problem;
     }
 }
