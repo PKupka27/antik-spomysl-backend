@@ -30,7 +30,7 @@ stages:
 #
 build-prod:
   stage: build_prod
-  image: eclipse-temurin:21
+  image: eclipse-temurin:25
   script:
     - apt-get update && apt-get install -y maven
     - mvn clean install -Dspring.profiles.active=admin
