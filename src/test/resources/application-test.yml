@@ -1,5 +1,5 @@
 spring:
-    mongodb:
+  mongodb:
     uri: mongodb://localhost:27017/test_db
     database: test_db
   data:
