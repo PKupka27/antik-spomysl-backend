@@ -19,6 +19,8 @@ public class GeminiService {
 
     public record ProductDescription(String title, String description) {}
 
+    public record ProductEnrichment(String title, String description, String category, String subcategory) {}
+
     public GeminiService(ChatClient.Builder chatClientBuilder, ConfigurationService configurationService) {
         // Build the client from the builder
         this.chatClient = chatClientBuilder.build();
@@ -62,6 +64,42 @@ public class GeminiService {
             })
             .call()
             .entity(ProductDescription.class);
+    }
+
+    public ProductEnrichment enrichProduct(
+        String imageUrl,
+        List<String> otherImages,
+        String productTitle,
+        List<String> availableCategories,
+        List<String> availableSubcategories) {
+
+        String systemPrompt = """
+            Jsi expert na antikvarní a starožitné předměty. Na základě přiloženého obrázku a názvu produktu:
+            1. Napiš výstižný popis produktu v češtině (2–4 věty).
+            2. Zvol PŘESNĚ jednu kategorii z tohoto seznamu: %s
+            3. Zvol PŘESNĚ jednu podkategorii z tohoto seznamu: %s
+            Pokud žádná podkategorie nevyhovuje, použij prázdný řetězec.
+            Vrať: title (původní nebo mírně upravený název), description, category, subcategory.
+            """.formatted(availableCategories, availableSubcategories);
+
+        String userPrompt = "Název produktu: " + productTitle;
+
+        List<Resource> imageResources = new ArrayList<>();
+        addImageResource(imageResources, imageUrl);
+        if (otherImages != null) {
+            otherImages.forEach(url -> addImageResource(imageResources, url));
+        }
+
+        return chatClient.prompt()
+            .system(systemPrompt)
+            .user(userSpec -> {
+                userSpec.text(userPrompt);
+                for (Resource resource : imageResources) {
+                    userSpec.media(MimeTypeUtils.IMAGE_JPEG, resource);
+                }
+            })
+            .call()
+            .entity(ProductEnrichment.class);
     }
 
     private void addImageResource(List<Resource> list, String url) {
