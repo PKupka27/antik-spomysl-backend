@@ -1,0 +1,61 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/test_db
+      database: test_db
+      auto-index-creation: false   # prevents connection attempt on startup
+
+  session:
+    store-type: none               # disable MongoDB-backed sessions in tests
+
+  ai:
+    google:
+      genai:
+        api-key: test-key
+        project-id: test-project
+        location: us-central1
+        chat:
+          options:
+            model: gemini-2.5-flash
+
+  mail:
+    host: localhost
+    port: 25
+    username: test
+    password: test
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+bezkoder:
+  app:
+    jwtSecret: REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE
+    jwtExpirationMs: 864000000
+    jwtRefreshExpirationMs: 864000000
+
+app:
+  email:
+    sendTo: test@test.com
+    marie: test@test.com
+    sendRegistrationFrom: test@test.com
+    sendRegistrationForAdminTo: test@test.com
+    sendReservationsFrom: test@test.com
+    sendNewsletterFrom: test@test.com
+    suskaEmail: test@test.com
+    rentalEmail: test@test.com
+    accountingEmail: test@test.com
+    domain: http://localhost/
+
+application:
+  bucket:
+    name: test-bucket
+    artregional: test-bucket-artregional
+    artregionalOriginal: test-bucket-artregional-original
+
+openai:
+  api:
+    key: test-key
+    url: http://localhost/v1/chat/completions
