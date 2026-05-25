@@ -1,6 +1,5 @@
 package cz.antik.newsletter.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,63 +51,32 @@ import cz.antik.newsletter.service.antik.ProductService;
 
 import jakarta.mail.MessagingException;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/sample")
+@RequiredArgsConstructor
 public class SampleDataController {
 
-    @Autowired
-    CurrencyRatesRepository currencyRatesRepository;
-
-    @Autowired
-    ProductRepository productRepository;
-
-    @Autowired
-    ProductService productService;
-
-    @Autowired
-    CategoryRepository categoryRepository;
-
-    @Autowired
-    ReservationRepository reservationRepository;
-
-    @Autowired
-    SoldProductRepository soldProductRepository;
-
-    @Autowired
-    ARImageInfoRepository arImageInfoRepository;
-
-    @Autowired
-    ARProductRepository arProductRepository;
-    @Autowired
-    ARMotiveRepository arMotiveRepository;
-    @Autowired
-    ARBackgroundRepository arBackgroundRepository;
-
-    @Autowired
-    ARCategoryRepository arCategoryRepository;
-
-    @Autowired
-    CustomerService customerService;
-
-    @Autowired
-    CustomerRepository customerRepository;
-
-    @Autowired
-    ConfigurationService configurationService;
-    @Autowired
-    OpenAiService openAiService;
-
-    @Autowired
-    AuthService authService;
-
-    @Autowired
-    RoleRepository roleRepository;
-
-    @Autowired
-    private EmailService emailService;
-
-    @Autowired
-    private UserRepository userRepository;
+    private final CurrencyRatesRepository currencyRatesRepository;
+    private final ProductRepository productRepository;
+    private final ProductService productService;
+    private final CategoryRepository categoryRepository;
+    private final ReservationRepository reservationRepository;
+    private final SoldProductRepository soldProductRepository;
+    private final ARImageInfoRepository arImageInfoRepository;
+    private final ARProductRepository arProductRepository;
+    private final ARMotiveRepository arMotiveRepository;
+    private final ARBackgroundRepository arBackgroundRepository;
+    private final ARCategoryRepository arCategoryRepository;
+    private final CustomerService customerService;
+    private final CustomerRepository customerRepository;
+    private final ConfigurationService configurationService;
+    private final OpenAiService openAiService;
+    private final AuthService authService;
+    private final RoleRepository roleRepository;
+    private final EmailService emailService;
+    private final UserRepository userRepository;
 
     @Value("${application.bucket.artregionalOriginal}")
     private String bucketName;
