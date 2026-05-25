@@ -1,12 +1,3 @@
 package cz.antik.newsletter.model.payload.response;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class CustomIdResponse {
-    String customId;
-}
+public record CustomIdResponse(String customId) {}

@@ -43,9 +43,9 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public CustomerDTO createCustomer(CustomerDTO customerDTO) {
-        var customer = customerRepository.findByEmailIgnoreCase(customerDTO.getEmail());
+        var customer = customerRepository.findByEmailIgnoreCase(customerDTO.email());
         if (customer.isPresent()) {
-            logger.info("Customer already exists with id: %s", customerDTO.getId());
+            logger.info("Customer already exists with id: %s", customerDTO.id());
             return customerDTO;
         } else {
             var result = customerRepository.save(customerMapper.toDAO(customerDTO));

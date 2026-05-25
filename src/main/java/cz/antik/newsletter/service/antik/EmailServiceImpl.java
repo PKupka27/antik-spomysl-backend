@@ -518,9 +518,9 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public SubscriberDTO newSubscriberRequest(SubscriberDTO subscriberDTO) {
-        if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
-            String htmlContent = subscriptionConfirmationEmail + subscriberDTO.getEmail() + subscriptionConfirmationEmail2;
-            sendEmail(subscriberDTO.getEmail(), htmlContent, SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT, null, sendRegistrationFrom, false);
+        if (subscriberRepository.findByEmail(subscriberDTO.email().toLowerCase()).isEmpty()) {
+            String htmlContent = subscriptionConfirmationEmail + subscriberDTO.email() + subscriptionConfirmationEmail2;
+            sendEmail(subscriberDTO.email(), htmlContent, SUBSCRIPTION_CONFIRMATION_EMAIL_SUBJECT, null, sendRegistrationFrom, false);
             return subscriberDTO;
         } else {
             throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");

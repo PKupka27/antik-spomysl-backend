@@ -29,14 +29,13 @@ public class SubscriberServiceImpl implements SubscriberService {
 
     @Override
     public SubscriberDTO addNewEmail(SubscriberDTO subscriberDTO) {
-        if (subscriberRepository.findByEmail(subscriberDTO.getEmail().toLowerCase()).isEmpty()) {
+        if (subscriberRepository.findByEmail(subscriberDTO.email().toLowerCase()).isEmpty()) {
             SubscriberDAO subscriberDAO = new SubscriberDAO();
-            subscriberDAO.setEmail(subscriberDTO.getEmail().toLowerCase());
-            subscriberDAO.setSubscribedCategories(subscriberDTO.getSubscribedCategories());
+            subscriberDAO.setEmail(subscriberDTO.email().toLowerCase());
+            subscriberDAO.setSubscribedCategories(subscriberDTO.subscribedCategories());
             subscriberDAO = subscriberRepository.save(subscriberDAO);
             emailService.sendSubscriptionConfirmationEmail(subscriberDAO.getEmail());
-            subscriberDTO.setEmail(subscriberDAO.getEmail());
-            return subscriberDTO;
+            return new SubscriberDTO(subscriberDAO.getId(), subscriberDAO.getEmail(), subscriberDAO.getSubscribedCategories());
         } else {
             throw new ApiException(HttpStatus.CONFLICT, "Na tento email již jsou novinky zasílány");
         }
@@ -76,7 +75,7 @@ public class SubscriberServiceImpl implements SubscriberService {
 
     @Override
     public List<Product> getProductsOfSubscriber(SubscriberDTO subscriberDTO) {
-        return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories()
+        return subscriberRepository.findByEmail(subscriberDTO.email()).get().getSubscribedCategories()
             .stream()
             .flatMap(c -> productService.findProductByCategory(c).stream())
             .toList();
