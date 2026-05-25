@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.antik.CustomerDTO;
 import cz.antik.newsletter.model.mappers.CustomerMapper;
@@ -29,17 +28,17 @@ public class CustomerServiceImpl implements CustomerService {
     public List<CustomerDTO> saveAllCustomers(List<CustomerDTO> customers) {
         var mappedCustomers = customers.stream()
             .map(customerDto -> customerMapper.toDAO(customerDto))
-            .collect(Collectors.toList());
+            .toList();
         return customerRepository.saveAll(mappedCustomers).stream()
             .map(customerMapper::toDTO)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
     public List<CustomerDTO> getCustomers() {
         return customerRepository.findAll().stream()
             .map(customerDAO -> customerMapper.toDTO(customerDAO))
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override

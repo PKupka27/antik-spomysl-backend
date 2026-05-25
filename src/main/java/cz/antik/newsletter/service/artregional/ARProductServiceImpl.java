@@ -13,7 +13,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.ARProductFilterInput;
@@ -63,7 +62,7 @@ public class ARProductServiceImpl implements ARProductService {
             } else {
                 pageTuts = getData(searchType, searchedValue, paging, fromAdmin);
             }
-            products = pageTuts.getContent().stream().map(productDAO -> convertToDTO(productDAO)).collect(Collectors.toList());
+            products = pageTuts.getContent().stream().map(productDAO -> convertToDTO(productDAO)).toList();
 
             Map<String, Object> response = new HashMap<>();
             response.put("products", products);
@@ -96,7 +95,7 @@ public class ARProductServiceImpl implements ARProductService {
 
     @Override
     public void deleteProducts(List<ARProductDTO> products) {
-        this.arProductRepository.deleteAll(products.stream().map(this::convertToDAO).collect(Collectors.toList()));
+        this.arProductRepository.deleteAll(products.stream().map(this::convertToDAO).toList());
     }
 
     private Page<ARProductDAO> getData(String searchType, String searchedValue, Pageable paging, boolean fromAdmin) {

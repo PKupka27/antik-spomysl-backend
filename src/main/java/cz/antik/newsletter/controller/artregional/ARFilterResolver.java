@@ -12,7 +12,6 @@ import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Controller
 @RequiredArgsConstructor
@@ -29,11 +28,11 @@ public class ARFilterResolver {
 
         List<ARCategoryDTO> categories = allCategories.stream()
             .filter(c -> c.getParentId() == null)
-            .collect(Collectors.toList());
+            .toList();
 
         List<ARCategoryDTO> subcategories = allCategories.stream()
             .filter(c -> c.getParentId() != null)
-            .collect(Collectors.toList());
+            .toList();
 
         List<ARTechniqueDTO> techniques = techniqueService.getAllTechniques();
 

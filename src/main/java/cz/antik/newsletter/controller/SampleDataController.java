@@ -202,7 +202,7 @@ public class SampleDataController {
 //
 //            return images.stream();
 //        }).map(s -> s.replace("https://antik-pictures.s3.eu-north-1.amazonaws.com/", ""))
-//                .collect(Collectors.toList());
+//                .toList();
 //
 //        String nextContinuationToken = null;
 //        long totalObjects = 0;
@@ -224,7 +224,7 @@ public class SampleDataController {
 //                    .filter(s -> !allImages.contains(s.getKey()))
 //                    .map(s3ObjectSummary -> new DeleteObjectRequest(s3ObjectSummary.getBucketName(), s3ObjectSummary.getKey()))
 //
-//                    .collect(Collectors.toList());
+//                    .toList();
 //
 //            if(!unused.isEmpty()) {
 //                nextContinuationToken = response.getNextContinuationToken();

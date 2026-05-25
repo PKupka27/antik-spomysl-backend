@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.dao.ARTechniqueDAO;
@@ -37,7 +36,7 @@ public class ARTechniqueServiceImpl implements ARTechniqueService {
     @Override
     public List<ARTechniqueDTO> getAllTechniques() {
         return arTechniqueRepository.findAll().stream()
-            .map(arTechniqueDAO -> convertToDTO(arTechniqueDAO)).collect(Collectors.toList());
+            .map(arTechniqueDAO -> convertToDTO(arTechniqueDAO)).toList();
     }
 
     @Override

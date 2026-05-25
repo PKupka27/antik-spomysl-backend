@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.antik.Registration;
 import cz.antik.newsletter.model.antik.RegistrationDAO;
@@ -48,7 +47,7 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     @Override
     public List<Registration> getAllRegistrations() {
-        return registrationRepository.findAll().stream().map(this::convertToDTO).collect(Collectors.toList());
+        return registrationRepository.findAll().stream().map(this::convertToDTO).toList();
     }
 
     @Override

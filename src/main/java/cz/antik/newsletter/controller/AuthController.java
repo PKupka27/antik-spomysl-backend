@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.common.UserDetailsImpl;
 import cz.antik.newsletter.model.payload.request.LoginRequest;
@@ -70,7 +69,7 @@ public class AuthController {
             "roles", user.getAuthorities()
                 .stream()
                 .map(item -> item.getAuthority())
-                .collect(Collectors.toList())
+                .toList()
         ));
     }
 }

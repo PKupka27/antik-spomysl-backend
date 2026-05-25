@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.antik.Product;
@@ -80,7 +79,7 @@ public class SubscriberServiceImpl implements SubscriberService {
         return subscriberRepository.findByEmail(subscriberDTO.getEmail()).get().getSubscribedCategories()
             .stream()
             .flatMap(c -> productService.findProductByCategory(c).stream())
-            .collect(Collectors.toList());
+            .toList();
     }
 
     private SubscriberDTO convertEntityToDTO(SubscriberDAO subscriberDAO) {

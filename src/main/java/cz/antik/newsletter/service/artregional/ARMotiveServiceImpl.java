@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.ARMotiveFilterInput;
@@ -41,7 +40,7 @@ public class ARMotiveServiceImpl implements ARMotiveService {
     @Override
     public List<ARMotiveDTO> getAllMotives() {
         return arMotiveRepository.findAll().stream()
-            .map(arMotiveDAO -> convertToDTO(arMotiveDAO)).collect(Collectors.toList());
+            .map(arMotiveDAO -> convertToDTO(arMotiveDAO)).toList();
     }
 
     @Override

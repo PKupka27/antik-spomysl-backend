@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.artregional.ARAuthorFilterInput;
 import cz.antik.newsletter.exception.ApiException;
@@ -42,7 +41,7 @@ public class ARAuthorServiceImpl implements ARAuthorService {
     @Override
     public List<ARAuthorDTO> getAllAuthors() {
         return authorRepository.findAll().stream()
-            .map(arAuthorDAO -> convertToDTO(arAuthorDAO)).collect(Collectors.toList());
+            .map(arAuthorDAO -> convertToDTO(arAuthorDAO)).toList();
     }
 
     @Override

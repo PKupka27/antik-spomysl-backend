@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.antik.ProductListDAO;
@@ -46,7 +45,7 @@ public class ProductListServiceImpl implements ProductListService {
     public ProductListDTO save(ProductListDTO productListDTO) {
         productListDTO.setProducts(productListDTO.getProducts().stream()
                                        .map(product -> productService.findByCustomId(product.getCustomId()))
-                                       .collect(Collectors.toList()));
+                                       .toList());
 
         var result = productListRepository.save(convertToDAO(productListDTO));
 
@@ -56,7 +55,7 @@ public class ProductListServiceImpl implements ProductListService {
     @Override
     public List<ProductListDTO> getAllProductLists() {
         return productListRepository.findAll().stream()
-            .map(productListDAO -> productListMapper.toDTO(productListDAO)).collect(Collectors.toList());
+            .map(productListDAO -> productListMapper.toDTO(productListDAO)).toList();
     }
 
     @Override

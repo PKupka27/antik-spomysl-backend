@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.configuration.JwtUtils;
 import cz.antik.newsletter.exception.TokenRefreshException;
@@ -128,7 +127,7 @@ public class AuthServiceImpl implements AuthService {
         List<String> roles = userDetails.getAuthorities()
             .stream()
             .map(item -> item.getAuthority())
-            .collect(Collectors.toList());
+            .toList();
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
 

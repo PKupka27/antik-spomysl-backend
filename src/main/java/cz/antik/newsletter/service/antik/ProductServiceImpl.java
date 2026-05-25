@@ -15,7 +15,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.ProductPlacement;
@@ -59,7 +58,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> addNewProducts(List<Product> products) {
-        List<ProductDAO> productDAOS = products.stream().map(product -> convertDTOtoEntity(product)).collect(Collectors.toList());
+        List<ProductDAO> productDAOS = products.stream().map(product -> convertDTOtoEntity(product)).toList();
         productRepository.saveAll(productDAOS);
         return products;
     }
@@ -68,7 +67,7 @@ public class ProductServiceImpl implements ProductService {
     public List<Product> findProductByCategory(String category) {
         return productRepository.findByCategory(category).stream()
             .map(p -> convertEntityToDTO(p))
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
@@ -122,7 +121,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getNewestProducts() {
-        return productRepository.findFirst6ByOrderByPublicatedDesc().stream().map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+        return productRepository.findFirst6ByOrderByPublicatedDesc().stream().map(productDAO -> convertEntityToDTO(productDAO)).toList();
     }
 
     @Override
@@ -138,25 +137,25 @@ public class ProductServiceImpl implements ProductService {
 
         return results.getContent().stream()
             .map(this::convertEntityToDTO)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
     public List<Product> getProductForNews() {
         return productRepository.findNewsProducts(Instant.now().minus(7L, ChronoUnit.DAYS), Instant.now()).stream()
-            .map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+            .map(productDAO -> convertEntityToDTO(productDAO)).toList();
     }
 
     @Override
     public List<Product> getSoldProductsForLastWeek() {
         return productRepository.findSoldProductsForLastWeek(Instant.now().minus(7L, ChronoUnit.DAYS), Instant.now()).stream()
-            .map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+            .map(productDAO -> convertEntityToDTO(productDAO)).toList();
     }
 
     @Override
     public List<Product> getProductForNewsByCategory(String category) {
         return productRepository.findNewsProductsByCategory(Instant.now().minus(7L, ChronoUnit.DAYS), Instant.now(), category).stream()
-            .map(productDAO -> convertEntityToDTO(productDAO)).collect(Collectors.toList());
+            .map(productDAO -> convertEntityToDTO(productDAO)).toList();
     }
 
     @Override
@@ -171,8 +170,8 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> saveProducts(List<Product> products) {
-        List<ProductDAO> productDAOs = products.stream().map(this::convertDTOtoEntity).collect(Collectors.toList());
-        List<Product> productResult = productRepository.saveAll(productDAOs).stream().map(this::convertEntityToDTO).collect(Collectors.toList());
+        List<ProductDAO> productDAOs = products.stream().map(this::convertDTOtoEntity).toList();
+        List<Product> productResult = productRepository.saveAll(productDAOs).stream().map(this::convertEntityToDTO).toList();
         return productResult;
     }
 
@@ -206,7 +205,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public void deleteProducts(List<Product> products) {
-        this.productRepository.deleteAll(products.stream().map(this::convertDTOtoEntity).collect(Collectors.toList()));
+        this.productRepository.deleteAll(products.stream().map(this::convertDTOtoEntity).toList());
     }
 
     @Override
@@ -214,7 +213,7 @@ public class ProductServiceImpl implements ProductService {
         Instant twoMonthsAgo = Instant.now().minus(60, ChronoUnit.DAYS);
         List<ProductDAO> soldProducts = productRepository.findByStatusAndLastUpdatedBefore(ProductStatus.SOLD, twoMonthsAgo);
         this.soldProductRepository.saveAll(soldProducts.stream()
-                                               .map(productDAO -> convertProductToSoldProduct(productDAO)).collect(Collectors.toList()));
+                                               .map(productDAO -> convertProductToSoldProduct(productDAO)).toList());
         this.productRepository.deleteAll(soldProducts);
     }
 
@@ -226,9 +225,9 @@ public class ProductServiceImpl implements ProductService {
             product.setStatus(ProductStatus.DISCOUNTED);
             product.setPublicated(Instant.now());
             return convertDTOtoEntity(product);
-        }).collect(Collectors.toList());
+        }).toList();
 
-        return productRepository.saveAll(discountedProducts).stream().map(this::convertEntityToDTO).collect(Collectors.toList());
+        return productRepository.saveAll(discountedProducts).stream().map(this::convertEntityToDTO).toList();
     }
 
     private SoldProduct convertProductToSoldProduct(ProductDAO product) {

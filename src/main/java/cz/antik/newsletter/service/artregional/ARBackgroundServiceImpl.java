@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.ARBackgroundFilterInput;
@@ -41,7 +40,7 @@ public class ARBackgroundServiceImpl implements ARBackgroundService {
     @Override
     public List<ARBackgroundDTO> getAllBackgrounds() {
         return arBackgroundRepository.findAll().stream()
-            .map(arBackgroundDAO -> convertToDTO(arBackgroundDAO)).collect(Collectors.toList());
+            .map(arBackgroundDAO -> convertToDTO(arBackgroundDAO)).toList();
     }
 
     @Override

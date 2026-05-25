@@ -119,7 +119,7 @@
 //                productDAO.setProductImageUrl(s3Url);
 //                return productDAO;
 //            })
-//            .collect(Collectors.toList());
+//            .toList();
 //        productRepository.saveAll(listToSave);
 //        return new FullRunResponse(null, null);
 //    }
@@ -145,7 +145,7 @@
 //                prod.setDimension(di);
 //                return prod;
 //            })
-//            .collect(Collectors.toList());
+//            .toList();
 //        productRepository.saveAll(listToSave);
 //        return new FullRunResponse(null, null);
 //    }

@@ -462,7 +462,7 @@ public class EmailServiceImpl implements EmailService {
     private void sendCategorizedEmail(SubscriberDAO subscriberDAO) throws MessagingException {
         List<Product> products = subscriberDAO.getSubscribedCategories().stream()
                 .flatMap(cat -> productService.getProductForNewsByCategory(cat).stream())
-                .collect(Collectors.toList());
+                .toList();
 
         MimeMessage filteredMessage = createMessage(products, NEWSLETTER_TITLE, true, false);
 

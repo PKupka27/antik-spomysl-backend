@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.artregional.dto.AROrderDTO;
 import cz.antik.newsletter.model.artregional.mappers.AROrderMapper;
@@ -32,7 +31,7 @@ public class AROrderServiceImpl implements AROrderService {
     @Override
     public List<AROrderDTO> getAllOrders() {
         return arOrderRepository.findAll().stream()
-            .map(arAuthorDAO -> arOrderMapper.toDTO(arAuthorDAO)).collect(Collectors.toList());
+            .map(arAuthorDAO -> arOrderMapper.toDTO(arAuthorDAO)).toList();
 
     }
 }

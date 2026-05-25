@@ -71,7 +71,7 @@ public class ReservationServiceImpl implements ReservationService {
     public List<Reservation> getAllReservations(List<ReservationStatus> statuses) {
         return reservationRepository.findBystatusesIn(statuses).stream()
             .map(reservationMapper::toDTO)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
@@ -194,7 +194,7 @@ public class ReservationServiceImpl implements ReservationService {
         ReservationDAO duplicated = reservationMapper.duplicate(dao);
         List<ProductDAO> productsToMove = dao.getProducts().stream()
             .filter(p -> dto.getUnavailableProducts().stream().anyMatch(up -> up.getId().equals(p.getId())))
-            .collect(Collectors.toList());
+            .toList();
 
         duplicated.setProducts(new ArrayList<>(productsToMove));
         reservationRepository.save(duplicated);
@@ -251,7 +251,7 @@ public class ReservationServiceImpl implements ReservationService {
     private void removeProducts(Reservation dto, ReservationDAO dao) {
         dao.getProducts().removeAll(dto.getUnavailableProducts().stream()
                                         .map(productService::convertDTOtoEntity)
-                                        .collect(Collectors.toList()));
+                                        .toList());
     }
 
     private void updateProductsAfterStatusChange(Reservation dto, ReservationAction action) {
@@ -347,7 +347,7 @@ public class ReservationServiceImpl implements ReservationService {
 
         dao.setStatus(getReservationStatusByReservationStatus(action));
         reservationRepository.save(dao);
-        dto.setProducts(dao.getProducts().stream().map(productService::convertEntityToDTO).collect(Collectors.toList()));
+        dto.setProducts(dao.getProducts().stream().map(productService::convertEntityToDTO).toList());
     }
 
     @Override
@@ -364,7 +364,7 @@ public class ReservationServiceImpl implements ReservationService {
                                              reservationDAO.getEmail(),
                                              reservationDAO.getProducts().stream()
                                                  .map(productService::convertEntityToDTO)
-                                                 .collect(Collectors.toList())
+                                                 .toList()
                                          ));
     }
 
@@ -423,7 +423,7 @@ public class ReservationServiceImpl implements ReservationService {
             ReservationDAO dao = existing.get();
             dao.setMessage(dao.getMessage() + "\n" + reservation.getMessage());
 
-            List<String> productIds = dao.getProducts().stream().map(ProductDAO::getId).collect(Collectors.toList());
+            List<String> productIds = dao.getProducts().stream().map(ProductDAO::getId).toList();
 
             reservation.getProducts().forEach(product -> {
                 Optional<ProductDAO> existingProduct = dao.getProducts().stream()
@@ -489,7 +489,7 @@ public class ReservationServiceImpl implements ReservationService {
                                || product.getStatus() == ProductStatus.WITHDRAWN
                                || product.getStatus() == ProductStatus.LENT)
             .map(ProductDAO::getCustomId)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override

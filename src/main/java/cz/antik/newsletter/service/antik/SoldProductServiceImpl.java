@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.antik.SoldProduct;
 import cz.antik.newsletter.model.antik.SoldProductDTO;
@@ -42,7 +41,7 @@ public class SoldProductServiceImpl implements SoldProductService {
             } else {
                 pageTuts = getData(searchType, searchedValue, paging);
             }
-            products = pageTuts.getContent().stream().map(soldProduct -> convertEntityToDTO(soldProduct)).collect(Collectors.toList());
+            products = pageTuts.getContent().stream().map(soldProduct -> convertEntityToDTO(soldProduct)).toList();
 
             Map<String, Object> response = new HashMap<>();
             response.put("products", products);

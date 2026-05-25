@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.artregional.dao.ARCategoryDAO;
@@ -27,7 +26,7 @@ public class ARCategoryServiceImpl implements ARCategoryService {
     public List<ARCategoryDTO> getAllCategories() {
         return categoryRepository.findAll().stream()
             .map(this::convertToDTO)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
