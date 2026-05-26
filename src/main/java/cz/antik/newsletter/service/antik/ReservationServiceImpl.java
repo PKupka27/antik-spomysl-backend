@@ -440,9 +440,9 @@ public class ReservationServiceImpl implements ReservationService {
 
                 if (existingProduct.isPresent()) {
                     ProductDAO ep = existingProduct.get();
-                    if (ep.getQuantityToBook() + product.getQuantityToBook() > ep.getNumberOfPieces()) {
-                        throw new ReservationException(HttpStatus.BAD_REQUEST, "Nelze rezervovat více kusů než je skladem: " + ep.getCustomId());
-                    }
+                    // NEW reservations are reviewed by admin — skip stock check here too,
+                    // same reason as the global pre-check above (snapshot numberOfPieces
+                    // in the stored reservation can be 0 even for available products).
                     ep.setQuantityToBook(ep.getQuantityToBook() + product.getQuantityToBook());
                 } else {
                     dao.getProducts().add(productService.convertDTOtoEntity(product));
