@@ -74,15 +74,17 @@ public class ProductServiceImpl implements ProductService {
     public Product findByCustomId(String customId) {
         logger.info("Finding product by custom id " + customId);
         ProductDAO productDAO = productRepository.findByCustomId(customId);
-        Product resultProduct = convertEntityToDTO(productDAO);
-        return resultProduct;
+        if (productDAO == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Produkt nenalezen: " + customId);
+        }
+        return convertEntityToDTO(productDAO);
     }
 
     @Override
     public Product findById(String id) {
-        ProductDAO productDAO = productRepository.findById(id).get();
-        Product resultProduct = convertEntityToDTO(productDAO);
-        return resultProduct;
+        ProductDAO productDAO = productRepository.findById(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Produkt nenalezen: " + id));
+        return convertEntityToDTO(productDAO);
     }
 
     public static String diacriticSensitiveRegex(String input) {

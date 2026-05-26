@@ -41,7 +41,7 @@ build-prod:
 deploy-admin:
   stage: deploy_admin
   only:
-    - new_from_release_security
+    - master
   script:
     - apt-get update && apt-get install -y awscli
     - aws configure set aws_access_key_id "REMOVED_AWS_ACCESS_KEY_ID"

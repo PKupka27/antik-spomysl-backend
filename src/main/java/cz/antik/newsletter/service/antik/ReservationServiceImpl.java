@@ -375,15 +375,20 @@ public class ReservationServiceImpl implements ReservationService {
             throw new ReservationException(HttpStatus.CONFLICT, "Nedostupné produkty: " + String.join(",", unavailableProducts));
         }
 
-        // Validation for multi-piece products — compare against DB stock, not the
-        // client-supplied numberOfPieces (primitive int defaults to 0 if omitted).
-        reservation.getProducts().forEach(product -> {
-            ProductDAO globalProduct = productRepository.findById(product.getId())
-                .orElseThrow(() -> new ReservationException(HttpStatus.NOT_FOUND, "Product not found: " + product.getCustomId()));
-            if (product.getQuantityToBook() > globalProduct.getNumberOfPieces()) {
-                throw new ReservationException(HttpStatus.BAD_REQUEST, "Nelze rezervovat více kusů než je skladem: " + product.getCustomId());
-            }
-        });
+        // Stock pre-check only for CONFIRMED/LENT — those paths decrement stock.
+        // NEW reservations are customer requests reviewed by admin; stock is not
+        // touched until confirmation, so we skip the check here.
+        if (reservation.getStatus() == ReservationStatus.CONFIRMED || reservation.getStatus() == ReservationStatus.LENT) {
+            reservation.getProducts().forEach(product -> {
+                ProductDAO globalProduct = productRepository.findByCustomId(product.getCustomId());
+                if (globalProduct == null) {
+                    throw new ReservationException(HttpStatus.NOT_FOUND, "Produkt nenalezen: " + product.getCustomId());
+                }
+                if (product.getQuantityToBook() > globalProduct.getNumberOfPieces()) {
+                    throw new ReservationException(HttpStatus.BAD_REQUEST, "Nelze rezervovat více kusů než je skladem: " + product.getCustomId());
+                }
+            });
+        }
 
         customerService.createCustomer(new CustomerDTO(null, reservation.getName(),
                                                        reservation.getSurname(), reservation.getEmail().toLowerCase(), reservation.getPhone()));
@@ -487,6 +492,7 @@ public class ReservationServiceImpl implements ReservationService {
     private List<String> getUnavailableProductCustomIds(Reservation reservation) {
         return reservation.getProducts().stream()
             .map(product -> productRepository.findByCustomId(product.getCustomId()))
+            .filter(Objects::nonNull)
             .filter(product -> product.getStatus() == ProductStatus.BOOKED
                                || product.getStatus() == ProductStatus.SOLD
                                || product.getStatus() == ProductStatus.WITHDRAWN

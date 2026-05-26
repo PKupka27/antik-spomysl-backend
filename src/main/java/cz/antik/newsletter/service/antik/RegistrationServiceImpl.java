@@ -68,11 +68,10 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     @Override
     public Registration changeStatus(String registrationId, RegistrationStatus status) {
-        registrationRepository.findById(registrationId).ifPresent(registration -> {
-            registration.setStatus(status);
-            registrationRepository.save(registration);
-        });
-        return convertToDTO(registrationRepository.findById(registrationId).get());
+        RegistrationDAO registration = registrationRepository.findById(registrationId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Registrace nenalezena: " + registrationId));
+        registration.setStatus(status);
+        return convertToDTO(registrationRepository.save(registration));
     }
 
     @Override
