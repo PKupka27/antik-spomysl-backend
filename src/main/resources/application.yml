@@ -16,6 +16,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    use-jackson2-defaults: true
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
   mail:
     username: REMOVED_AWS_ACCESS_KEY_ID
     password: REMOVED_SMTP_PASSWORD
@@ -48,9 +54,8 @@ spring:
   threads:
     virtual:
       enabled: true
-
 server:
-  port: 5000
+  port: 5001
 
 bezkoder:
   app:
