@@ -30,6 +30,7 @@ import cz.antik.newsletter.model.payload.request.TokenRefreshRequest;
 import cz.antik.newsletter.model.payload.response.JwtResponse;
 import cz.antik.newsletter.model.payload.response.MessageResponse;
 import cz.antik.newsletter.model.payload.response.TokenRefreshResponse;
+import cz.antik.newsletter.repository.RegistrationRepository;
 import cz.antik.newsletter.repository.RoleRepository;
 import cz.antik.newsletter.repository.UserRepository;
 
@@ -48,6 +49,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final JwtUtils jwtUtils;
     private final RefreshTokenService refreshTokenService;
+    private final RegistrationRepository registrationRepository;
 
 
     @Override
@@ -131,8 +133,16 @@ public class AuthServiceImpl implements AuthService {
 
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(userDetails.getId());
 
-        return new JwtResponse(jwt, "Bearer", refreshToken.getToken(), userDetails.getId(),
-                               userDetails.getUsername(), userDetails.getEmail(), roles);
+        JwtResponse jwtResponse = new JwtResponse(jwt, "Bearer", refreshToken.getToken(), userDetails.getId(),
+                                                   userDetails.getUsername(), userDetails.getEmail(), roles, null, null, null);
+        registrationRepository.findByContactPersonEmail(userDetails.getEmail()).ifPresent(reg -> {
+            if (reg.getContactPerson() != null) {
+                jwtResponse.setName(reg.getContactPerson().getName());
+                jwtResponse.setSurname(reg.getContactPerson().getSurname());
+                jwtResponse.setPhone(reg.getContactPerson().getPhone());
+            }
+        });
+        return ResponseEntity.ok(jwtResponse);
     }
 
     @Override
