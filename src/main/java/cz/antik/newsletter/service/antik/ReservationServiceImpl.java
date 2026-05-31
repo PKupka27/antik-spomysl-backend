@@ -338,7 +338,9 @@ public class ReservationServiceImpl implements ReservationService {
             }
 
             if (action != ReservationAction.CANCEL && action != ReservationAction.RETURN_FROM_LENDING && action != ReservationAction.CONFIRM) {
-                if (globalProduct.getNumberOfPieces() == 0 && globalProduct.getBookedQuantity() == 0) {
+                boolean allPiecesCommitted = globalProduct.getNumberOfPieces() == 0
+                        && (globalProduct.getBookedQuantity() == 0 || action == ReservationAction.LEND);
+                if (allPiecesCommitted) {
                     globalProduct.setStatus(getProductStatusByReservationStatus(action));
                 }
             }
@@ -513,7 +515,7 @@ public class ReservationServiceImpl implements ReservationService {
             ProductDAO reservationProduct = productService.convertDTOtoEntity(productDTO);
             dao.getProducts().add(reservationProduct);
 
-            if (dao.getStatus() == ReservationStatus.CONFIRMED || dao.getStatus() == ReservationStatus.PAID) {
+            if (dao.getStatus() == ReservationStatus.CONFIRMED || dao.getStatus() == ReservationStatus.PAID || dao.getStatus() == ReservationStatus.LENT) {
                 int quantityToBook = productDTO.getQuantityToBook() > 0 ? productDTO.getQuantityToBook() : 1;
 
                 if (globalProduct.getNumberOfPieces() >= quantityToBook) {
@@ -523,7 +525,10 @@ public class ReservationServiceImpl implements ReservationService {
                     reservationProduct.setQuantityToBook(0);
 
                     if (globalProduct.getNumberOfPieces() == 0) {
-                        globalProduct.setStatus(dao.getStatus() == ReservationStatus.PAID ? ProductStatus.SOLD : ProductStatus.BOOKED);
+                        ProductStatus newStatus = dao.getStatus() == ReservationStatus.PAID ? ProductStatus.SOLD
+                                : dao.getStatus() == ReservationStatus.LENT ? ProductStatus.LENT
+                                : ProductStatus.BOOKED;
+                        globalProduct.setStatus(newStatus);
                     } else {
                         globalProduct.setStatus(globalProduct.getDiscountedPrice() != null ? ProductStatus.DISCOUNTED : ProductStatus.FOR_SALE);
                     }
