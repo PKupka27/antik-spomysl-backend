@@ -262,7 +262,9 @@ public class ReservationServiceImpl implements ReservationService {
             ProductDAO globalProduct = productRepository.findById(productDAO.getId())
                 .orElseThrow(() -> new ReservationException(HttpStatus.NOT_FOUND, "Product not found: " + productDAO.getCustomId()));
 
-            if (globalProduct.getStatus().equals(ProductStatus.SOLD) && action != ReservationAction.CANCEL) {
+            // Skip only if the product was sold in a DIFFERENT reservation (this reservation has no claim on it)
+            boolean reservationHasNoClaim = productDAO.getSoldQuantity() == 0 && productDAO.getBookedQuantity() == 0;
+            if (globalProduct.getStatus().equals(ProductStatus.SOLD) && reservationHasNoClaim && action != ReservationAction.CANCEL) {
                 continue;
             }
 
@@ -313,10 +315,46 @@ public class ReservationServiceImpl implements ReservationService {
 
             if (action == ReservationAction.RETURN_FROM_LENDING) {
                 int bookedDelta = productDAO.getBookedQuantity();
-                globalProduct.setNumberOfPieces(globalProduct.getNumberOfPieces() + bookedDelta);
+                int soldDelta = productDAO.getSoldQuantity();
+
+                globalProduct.setNumberOfPieces(globalProduct.getNumberOfPieces() + bookedDelta + soldDelta);
                 globalProduct.setBookedQuantity(Math.max(0, globalProduct.getBookedQuantity() - bookedDelta));
 
+                if (soldDelta > 0) {
+                    globalProduct.setSoldQuantity(Math.max(0, globalProduct.getSoldQuantity() - soldDelta));
+                    globalProduct.setNumberOfSoldPieces(globalProduct.getNumberOfSoldPieces() - soldDelta);
+                }
+                // Fix inconsistent state: globally SOLD but reservation shows bookedQuantity without soldQuantity
+                // This happens when a LENT reservation was accidentally marked as sold and then partially restored
+                if (globalProduct.getStatus().equals(ProductStatus.SOLD) && bookedDelta > 0 && soldDelta == 0) {
+                    globalProduct.setSoldQuantity(Math.max(0, globalProduct.getSoldQuantity() - bookedDelta));
+                    globalProduct.setNumberOfSoldPieces(globalProduct.getNumberOfSoldPieces() - bookedDelta);
+                }
+
                 productDAO.setBookedQuantity(0);
+                productDAO.setSoldQuantity(0);
+                // Preserve as quantityToBook so LEND can re-book if reservation is re-lent
+                productDAO.setQuantityToBook(bookedDelta + soldDelta);
+            }
+
+            if (action == ReservationAction.RETURN) {
+                int soldDelta = productDAO.getSoldQuantity();
+                if (soldDelta > 0) {
+                    // Restore sold pieces back to booked (reservation goes back to CONFIRMED state)
+                    globalProduct.setNumberOfSoldPieces(globalProduct.getNumberOfSoldPieces() - soldDelta);
+                    globalProduct.setSoldQuantity(Math.max(0, globalProduct.getSoldQuantity() - soldDelta));
+                    globalProduct.setBookedQuantity(globalProduct.getBookedQuantity() + soldDelta);
+                    productDAO.setBookedQuantity(soldDelta);
+                    productDAO.setSoldQuantity(0);
+                }
+            }
+
+            // When re-lending after RETURN_FROM_LENDING, quantityToBook is set but products are not confirmed yet
+            if (action == ReservationAction.LEND && productDAO.getQuantityToBook() > 0) {
+                int qty = productDAO.getQuantityToBook();
+                globalProduct.setNumberOfPieces(globalProduct.getNumberOfPieces() - qty);
+                globalProduct.setBookedQuantity(globalProduct.getBookedQuantity() + qty);
+                productDAO.setBookedQuantity(productDAO.getBookedQuantity() + qty);
                 productDAO.setQuantityToBook(0);
             }
 
