@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 public class Product {
     private String id;
     private String title;
+    private String titleEn;
     private String rentalSection;
     private String rentalPlacement;
     private String rentalPlacementId;
@@ -38,6 +39,7 @@ public class Product {
     private String customId;
     private Dimension dimension;
     private String description;
+    private String descriptionEn;
     private ProductStatus status;
     private String usageStatus;
     private String countryOfOrigin;
@@ -50,6 +52,7 @@ public class Product {
     private String usernameUpdate;
     private ProductPlacement placement;
     private String additionalInfo;
+    private String additionalInfoEn;
     private List<String> keywords;
 
     @Override

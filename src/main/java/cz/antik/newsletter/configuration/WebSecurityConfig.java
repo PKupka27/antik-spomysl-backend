@@ -98,6 +98,7 @@ public class WebSecurityConfig {
                                            .requestMatchers("/configurations/**").hasRole("ADMIN")
                                            .requestMatchers("/sold-products/**").hasRole("ADMIN")
                                            .requestMatchers("/upload/**").hasRole("ADMIN")
+//                                           .requestMatchers("/translation/**").hasRole("ADMIN")
                                            .anyRequest().permitAll()
             );
 

@@ -44,6 +44,7 @@ import cz.antik.newsletter.repository.artregional.ARProductRepository;
 import cz.antik.newsletter.repository.artregional.legacy.ARImageInfoRepository;
 import cz.antik.newsletter.service.AuthService;
 import cz.antik.newsletter.service.OpenAiService;
+import cz.antik.newsletter.service.TranslationService;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.service.antik.CustomerService;
 import cz.antik.newsletter.service.antik.EmailService;
@@ -73,6 +74,7 @@ public class SampleDataController {
     private final CustomerRepository customerRepository;
     private final ConfigurationService configurationService;
     private final OpenAiService openAiService;
+    private final TranslationService translationService;
     private final AuthService authService;
     private final RoleRepository roleRepository;
     private final EmailService emailService;
@@ -433,6 +435,12 @@ public class SampleDataController {
         signupRequest.setPassword("kupkakupka");
         signupRequest.setRoles(Set.of("admin", "artregional"));
         this.authService.registerUser(signupRequest);
+    }
+
+    @GetMapping("translate-categories")
+    public ResponseEntity<String> translateCategories() {
+        int count = translationService.translatePendingCategories();
+        return ResponseEntity.ok("Přeloženo kategorií: " + count);
     }
 
 }

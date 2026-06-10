@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import cz.antik.newsletter.service.antik.EmailService;
 import cz.antik.newsletter.service.antik.ProductService;
 import cz.antik.newsletter.service.antik.ReservationService;
+import cz.antik.newsletter.service.TranslationService;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.mail.MessagingException;
@@ -26,6 +27,8 @@ public class ScheduledJob {
     private final ProductService productService;
 
     private final ReservationService reservationService;
+
+    private final TranslationService translationService;
 
     @PostConstruct
     public void init() {
@@ -62,5 +65,13 @@ public class ScheduledJob {
 //    public void scheduledDeleteOldReservations() {
 //        reservationService.deleteOldReservations();
 //    }
+
+    @Scheduled(cron = "0 0 * * * *")
+    public void scheduleTranslations() {
+        int count = translationService.translatePendingProducts();
+        if (count > 0) {
+            logger.info("Scheduled translation: translated {} product(s).", count);
+        }
+    }
 
 }

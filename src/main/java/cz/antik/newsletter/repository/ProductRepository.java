@@ -40,4 +40,7 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String>, 
     List<ProductDAO> findByStatusAndLastUpdatedBefore(ProductStatus status, Instant date);
 
     List<ProductDAO> findByCustomIdBetween(String from, String to);
+
+    @Query("{'titleEn': null, 'status': {'$nin': ['DRAFT']}}")
+    List<ProductDAO> findUntranslated();
 }
