@@ -102,11 +102,6 @@ public class ReservationServiceImpl implements ReservationService {
 
         handlers.get(action).accept(reservation, dao);
 
-        if(action == ReservationAction.CONFIRM) {
-            dao = reservationRepository.findById(reservation.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
-            updateCommonFields(reservation, dao);
-        }
         if (action != ReservationAction.EDIT && action != ReservationAction.DIVIDE) {
             dao.setStatus(getReservationStatusByReservationStatus(action));
         }
@@ -156,33 +151,33 @@ public class ReservationServiceImpl implements ReservationService {
     private void handleConfirm(Reservation dto, ReservationDAO dao) {
         dao.setDateConfirmed(Instant.now());
         updateCommonFields(dto, dao);
-        updateProductsAfterStatusChange(dto, ReservationAction.CONFIRM);
+        updateProductsAfterStatusChange(dao, ReservationAction.CONFIRM);
     }
 
     private void handleCancel(Reservation dto, ReservationDAO dao) {
-        updateProductsAfterStatusChange(dto, ReservationAction.CANCEL);
+        updateProductsAfterStatusChange(dao, ReservationAction.CANCEL);
     }
 
     private void handleComplete(Reservation dto, ReservationDAO dao) {
-        updateProductsAfterStatusChange(dto, ReservationAction.COMPLETE);
+        updateProductsAfterStatusChange(dao, ReservationAction.COMPLETE);
     }
 
     private void handleLend(Reservation dto, ReservationDAO dao) {
         dao.setDateOfLending(Instant.now());
-        updateProductsAfterStatusChange(dto, ReservationAction.LEND);
         updateCommonFields(dto, dao);
+        updateProductsAfterStatusChange(dao, ReservationAction.LEND);
     }
 
     private void handleReturn(Reservation dto, ReservationDAO dao) {
-        updateProductsAfterStatusChange(dto, ReservationAction.RETURN);
+        updateProductsAfterStatusChange(dao, ReservationAction.RETURN);
     }
 
     private void handleReturnFromLending(Reservation dto, ReservationDAO dao) {
-        updateProductsAfterStatusChange(dto, ReservationAction.RETURN_FROM_LENDING);
+        updateProductsAfterStatusChange(dao, ReservationAction.RETURN_FROM_LENDING);
     }
 
     private void handlePaid(Reservation dto, ReservationDAO dao) {
-        updateProductsAfterStatusChange(dto, ReservationAction.PAID);
+        updateProductsAfterStatusChange(dao, ReservationAction.PAID);
     }
 
     private void handleWaitForPayment(Reservation dto, ReservationDAO dao) {
@@ -254,10 +249,7 @@ public class ReservationServiceImpl implements ReservationService {
                                         .toList());
     }
 
-    private void updateProductsAfterStatusChange(Reservation dto, ReservationAction action) {
-        ReservationDAO dao = reservationRepository.findById(dto.getId())
-            .orElseThrow(() -> new ReservationException(HttpStatus.NOT_FOUND, "Reservation not found"));
-
+    private void updateProductsAfterStatusChange(ReservationDAO dao, ReservationAction action) {
         for (ProductDAO productDAO : dao.getProducts()) {
             ProductDAO globalProduct = productRepository.findById(productDAO.getId())
                 .orElseThrow(() -> new ReservationException(HttpStatus.NOT_FOUND, "Product not found: " + productDAO.getCustomId()));
@@ -344,8 +336,16 @@ public class ReservationServiceImpl implements ReservationService {
                     globalProduct.setNumberOfSoldPieces(globalProduct.getNumberOfSoldPieces() - soldDelta);
                     globalProduct.setSoldQuantity(Math.max(0, globalProduct.getSoldQuantity() - soldDelta));
                     globalProduct.setBookedQuantity(globalProduct.getBookedQuantity() + soldDelta);
-                    productDAO.setBookedQuantity(soldDelta);
+                    productDAO.setBookedQuantity(productDAO.getBookedQuantity() + soldDelta);
                     productDAO.setSoldQuantity(0);
+                }
+                // Restore pieces that were set as quantityToBook by RETURN_FROM_LENDING (LENT → RESOLVED path)
+                int qtyToBook = productDAO.getQuantityToBook();
+                if (qtyToBook > 0) {
+                    globalProduct.setNumberOfPieces(Math.max(0, globalProduct.getNumberOfPieces() - qtyToBook));
+                    globalProduct.setBookedQuantity(globalProduct.getBookedQuantity() + qtyToBook);
+                    productDAO.setBookedQuantity(productDAO.getBookedQuantity() + qtyToBook);
+                    productDAO.setQuantityToBook(0);
                 }
             }
 
@@ -382,12 +382,9 @@ public class ReservationServiceImpl implements ReservationService {
                     globalProduct.setStatus(getProductStatusByReservationStatus(action));
                 }
             }
+            productDAO.setStatus(globalProduct.getStatus());
             productRepository.save(globalProduct);
         }
-
-        dao.setStatus(getReservationStatusByReservationStatus(action));
-        reservationRepository.save(dao);
-        dto.setProducts(dao.getProducts().stream().map(productService::convertEntityToDTO).toList());
     }
 
     @Override
