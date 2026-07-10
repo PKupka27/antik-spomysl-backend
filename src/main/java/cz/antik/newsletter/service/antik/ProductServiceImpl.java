@@ -165,6 +165,9 @@ public class ProductServiceImpl implements ProductService {
         if(product.getId() == null && productRepository.findByCustomId(product.getCustomId()) != null) {
             throw new ApiException(HttpStatus.CONFLICT, "Product already exists");
         } else {
+            if (ProductStatus.DRAFT.equals(product.getStatus())) {
+                product.setPublicated(null);
+            }
             ProductDAO productDAO = productRepository.save(convertDTOtoEntity(product));
             return convertEntityToDTO(productDAO);
         }
