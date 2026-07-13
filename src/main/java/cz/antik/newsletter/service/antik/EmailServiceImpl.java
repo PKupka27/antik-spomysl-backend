@@ -12,7 +12,10 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -36,6 +39,7 @@ import static cz.antik.newsletter.configuration.Constants.BOTTOM_EMAIL_RENTAL;
 import static cz.antik.newsletter.configuration.Constants.TOP_EMAIL;
 import static cz.antik.newsletter.configuration.Constants.TOP_EMAIL_RENTAL;
 import static cz.antik.newsletter.configuration.Constants.cancelReservationEmail;
+import static cz.antik.newsletter.configuration.Constants.cancelReservationEmailClosing;
 import static cz.antik.newsletter.configuration.Constants.email;
 import static cz.antik.newsletter.configuration.Constants.email2;
 import static cz.antik.newsletter.configuration.Constants.emailWithoutButtons;
@@ -57,6 +61,7 @@ import static cz.antik.newsletter.configuration.Constants.reservationConfirmatio
 import static cz.antik.newsletter.configuration.Constants.reservationCreationConfirmationEmail;
 import static cz.antik.newsletter.configuration.Constants.reservationCreationConfirmationEmail1;
 import static cz.antik.newsletter.configuration.Constants.reservationEndsReminderEmail;
+import static cz.antik.newsletter.configuration.Constants.reservationEndsReminderEmailClosing;
 import static cz.antik.newsletter.configuration.Constants.simpleProduct;
 import static cz.antik.newsletter.configuration.Constants.simpleProductWithPrice;
 import static cz.antik.newsletter.configuration.Constants.subscriptionAfterConfirmationEmail;
@@ -212,9 +217,10 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendReservationExpirationReminderEmail(String email, List<Product> products) {
-        logger.info("Sending reservation expirtaion to: {}", email);
+        logger.info("Sending reservation expiration to: {}", email);
         StringBuilder result = new StringBuilder(reservationEndsReminderEmail);
         result.append(createProductListToEmail(products, null, true));
+        result.append(reservationEndsReminderEmailClosing);
         sendEmail(email, result.toString(), RESERVATION_EXPIRATION_REMINDER_SUBJECT, appEmailProperties.suskaEmail() + "," + appEmailProperties.sendRegistrationForAdminTo(), appEmailProperties.sendReservationsFrom(), true);
     }
 
@@ -229,6 +235,7 @@ public class EmailServiceImpl implements EmailService {
     public void sendReservationCancelledEmail(String email, List<Product> products) {
         StringBuilder result = new StringBuilder(cancelReservationEmail);
         result.append(createProductListToEmail(products, null, true));
+        result.append(cancelReservationEmailClosing);
         sendEmail(email, result.toString(), CANCELLED_RESERVATION_SUBJECT, appEmailProperties.suskaEmail() + "," + appEmailProperties.sendRegistrationForAdminTo(), appEmailProperties.sendReservationsFrom(), true);
     }
 
@@ -321,7 +328,7 @@ public class EmailServiceImpl implements EmailService {
 
     private String createHtmlContentForReservationConfirmation(List<Product> products, Instant date, List<Product> unavailableProducts, String customerNote) {
         StringBuilder result = new StringBuilder(reservationConfirmationEmail1);
-        result.append(createProductListToEmail(products, null, true));
+        result.append(createProductListByPlacementToEmail(products));
         ZoneId pragueZI = ZoneId.of("Europe/Prague");
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(PATTERN_FORMAT)
                 .withZone(pragueZI);
@@ -335,11 +342,54 @@ public class EmailServiceImpl implements EmailService {
                     .collect(Collectors.joining(","))
             ));
         }
-        if(customerNote != null && !customerNote.isEmpty()) {
+        if (customerNote != null && !customerNote.isEmpty()) {
             result.append(String.format(reservationConfirmationEmailCustomerNote, customerNote));
         }
         result.append(reservationConfirmationEmail4);
         return result.toString();
+    }
+
+    private String createProductListByPlacementToEmail(List<Product> products) {
+        // Group products by placement, preserving a fixed display order
+        List<ProductPlacement> placementOrder = Arrays.asList(
+            ProductPlacement.OLD_STORE,
+            ProductPlacement.NEW_STORE,
+            ProductPlacement.RENTAL,
+            ProductPlacement.ANTIK_PARTS
+        );
+
+        Map<ProductPlacement, List<Product>> byPlacement = products.stream()
+            .collect(Collectors.groupingBy(
+                p -> p.getPlacement() != null ? p.getPlacement() : ProductPlacement.NEW_STORE,
+                LinkedHashMap::new,
+                Collectors.toList()
+            ));
+
+        StringBuilder result = new StringBuilder();
+        for (ProductPlacement placement : placementOrder) {
+            List<Product> group = byPlacement.get(placement);
+            if (group == null || group.isEmpty()) continue;
+            result.append("<p><strong>").append(getPlacementLabel(placement)).append("</strong></p>");
+            result.append("<ul>");
+            group.forEach(p -> result.append("<li><a href=\"")
+                .append(appEmailProperties.domain())
+                .append(p.getCustomId())
+                .append("\">")
+                .append(p.getTitle())
+                .append(" (").append(p.getCustomId()).append(")")
+                .append("</a></li>"));
+            result.append("</ul>");
+        }
+        return result.toString();
+    }
+
+    private String getPlacementLabel(ProductPlacement placement) {
+        return switch (placement) {
+            case OLD_STORE -> "Stará prodejna (Spomyšl čp. 147)";
+            case NEW_STORE -> "Nová prodejna (Spomyšl čp. 146)";
+            case RENTAL -> "Půjčovna (Spomyšl čp. 146)";
+            case ANTIK_PARTS -> "Antik díly";
+        };
     }
 
     private String createProductListToEmail(List<Product> products, Double transportPrice, boolean alreadyBooked) {

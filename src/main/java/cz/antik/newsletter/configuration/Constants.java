@@ -178,12 +178,11 @@ public class Constants {
             <html lang="cs">
             <head>
               <meta charset="UTF-8">
-              <meta name="viewport"content="width=device-width, initial-scale=1.0">
-        <title> Potvrzení rezervace</title>
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Potvrzení rezervace</title>
             </head>
-            <body>
-            <p>
-        <strong> Vážený pane/Vážená paní,</strong></p>
+            <body style="font-family: Arial, sans-serif; color: #333; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <p><strong>Vážený zákazníku,</strong></p>
             """;
 
     public static String TOP_EMAIL_RENTAL = """
@@ -191,92 +190,44 @@ public class Constants {
             <html lang="cs">
             <head>
               <meta charset="UTF-8">
-              <meta name="viewport"content="width=device-width, initial-scale=1.0">
-        <title> Potvrzení registrace</title>
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Potvrzení registrace</title>
             </head>
-            <body>
-            <p>
-        <strong> Vážený pane/Vážená paní,</strong></p>
+            <body style="font-family: Arial, sans-serif; color: #333; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <p><strong>Vážený zákazníku,</strong></p>
             """;
 
     public static String BOTTOM_EMAIL = """
-        <p> V případě
-            jakýchkoliv dotazů
-            nás neváhejte
-            kontaktovat:</p>
-        <ul>
-            <li>
-            <strong> STARÁ PRODEJNA</strong>-Spomyšl 147,277 05,tel.číslo +420 721 691 250,e-
-            mail<a href = "mailto:obchod@antik-spomysl.cz" > obchod
-            @antik-spomysl.cz</a>
-            </li>
-            <li>
-            <strong> NOVÁ
-                PRODEJNA</strong>-Spomyšl 146,277 05,tel.číslo +420 736 275 595,e-mail: <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a>
-            </li>
-        </ul>
-            <p> Děkujeme a
-            těšíme se
-            na Vaši
-            návštěvu!</p>
-                
-            <p> S pozdravem, <br> Nábytek Spomyšl
-            s.r.o .</p>
-                <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png"alt="Logo"></p>
-                
-            <p> Toto je
-            automatický e-mail,
-            prosím neodpovídejte.</p>
-                </body>
-                </html>""";
+            <br>
+            <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 24px 0;">
+            <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/logo.png" alt="Logo Nábytek Spomyšl"></p>
+            <p style="font-size: 13px; color: #555; line-height: 1.8;">
+              <strong>Stará prodejna:</strong> Spomyšl 147 | <a href="tel:+420721691250">+420 721 691 250</a> | <a href="mailto:obchod@antik-spomysl.cz">obchod@antik-spomysl.cz</a><br>
+              <strong>Nová prodejna:</strong> Spomyšl 146 | <a href="tel:+420736275595">+420 736 275 595</a> | <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a>
+            </p>
+            <p style="font-size: 11px; color: #999;">Toto je automaticky generovaný e-mail, prosím, neodpovídejte na něj.</p>
+            </body>
+            </html>""";
 
     public static String BOTTOM_EMAIL_RENTAL = """
-        <p> V případě
-            jakýchkoliv dotazů
-            nás neváhejte
-            kontaktovat:</p>
-        <ul>
-            <li>
-            <strong> STARÁ PRODEJNA</strong>-Spomyšl 147,277 05,tel.číslo +420 721 691 250,e-
-            mail<a href = "mailto:obchod@antik-spomysl.cz" > obchod
-            @antik-spomysl.cz</a>
-            </li>
-            <li>
-            <strong> NOVÁ
-                PRODEJNA</strong>-Spomyšl 146,277 05,tel.číslo +420 736 275 595,e-mail: <a href="mailto:nabytekspomysl@gmail.com">nabytekspomysl@gmail.com</a>
-            </li>
-        </ul>
-            <p> Děkujeme a
-            těšíme se
-            na Vaši
-            návštěvu!</p>
-                
-            <p> S pozdravem, <br> Nábytek Spomyšl - půjčovna rekvizit
-            s.r.o .</p>
-                <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/pujcovna-logo.png"alt="Logo"></p>
-                
-            <p> Toto je
-            automatický e-mail,
-            prosím neodpovídejte.</p>
-                </body>
-                </html>""";
+            <br>
+            <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 24px 0;">
+            <p><img src="https://antik-pictures.s3.eu-north-1.amazonaws.com/pujcovna-logo.png" alt="Logo Půjčovna rekvizit"></p>
+            <p style="font-size: 13px; color: #555; line-height: 1.8;">
+              <strong>Půjčovna rekvizit:</strong> Spomyšl 146 | <a href="tel:+420721691250">+420 721 691 250</a> | <a href="mailto:pujcovna@antik-spomysl.cz">pujcovna@antik-spomysl.cz</a>
+            </p>
+            <p style="font-size: 11px; color: #999;">Toto je automaticky generovaný e-mail, prosím, neodpovídejte na něj.</p>
+            </body>
+            </html>""";
 
     public static String reservationCreationConfirmationEmail = """
-        <p> Děkujeme za
-        Vaši rezervaci
-        našich produktů!</p>
-            """;
+        <p>děkujeme za Vaši rezervaci, která byla úspěšně odeslána. Nyní ověřujeme dostupnost těchto položek:</p>
+        """;
 
     public static String reservationCreationConfirmationEmail1 = """
-        <p> Váš požadavek na rezervaci byl úspěšně odeslán.Rezervace vyřizujeme každý všední
-        den ráno. Potvrzovací email s podrobnostmi o Vaší rezervaci obdržíte v nejbližší
-        pracovní den.</p>
-        <p>Prosím, vyčkejte na potvrzovací email, než  si vyzvednete Vaši rezervaci .</p>
-        <p> Nejste si  jistí, jak vyzvednout Vaši rezervaci, jak probíhá platba, nebo
-        máte jiný dotaz ohledně Vašeho nákupu? Navštivte náš návod "Jak nakupovat", který naleznete
-        na tomto odkazu<a href = "https://www.antik-spomysl.cz/tutorial" > zde </a>,
-        kde najdete odpovědi na Vaše otázky. Pokud i přesto budete potřebovat další pomoc,
-        neváhejte se nás obrátit.</p>
+        <p>Rezervace vyřizujeme každý pracovní den ráno. Prosíme, vyčkejte na náš potvrzovací e-mail s podrobnostmi, než se za námi vydáte zboží vyzvednout.</p>
+        <p>Informace o platbě a postupu vyzvednutí rezervace naleznete v našem <a href="https://www.antik-spomysl.cz/tutorial">návodu &ldquo;Jak nakupovat&rdquo;</a>.</p>
+        <p>Těšíme se na Vaši návštěvu.<br>Nábytek Spomyšl s.r.o.</p>
         """;
 
     public static String subscriptionAfterConfirmationEmail = """
@@ -293,8 +244,7 @@ public class Constants {
         """;
 
     public static String reservationConfirmationEmail1 = """
-        <p>Tímto e-mailem Vám potvrzujeme Vaši rezervaci:</p>
-        <strong>Produkty: </strong>
+        <p>vaše rezervace byla potvrzena. Zboží pro Vás máme připraveno k vyzvednutí následovně:</p>
         """;
 
     public static String reservationConfirmationEmail2 = "<br><strong> Platnost Vaší rezervace: </strong> %s";
@@ -303,37 +253,42 @@ public class Constants {
     public static String reservationConfirmationEmailCustomerNote = "<p><strong>%s</strong></p>";
 
     public static String reservationConfirmationEmail4 = """
-        <p>Vaši rezervaci si můžete vyzvednout v provozní době:</p>
+        <p>Vaši rezervaci si můžete vyzvednout v provozní době obou prodejen:</p>
         <ul>
-          <li>Po-Pá: 9:00 - 16:45</li>
-          <li>So: 13:00 - 16:45</li>
+          <li>Po&ndash;Pá: 9:00 &ndash; 16:45</li>
+          <li>So: 13:00 &ndash; 16:45</li>
         </ul>
-        <p>V neděli a o státních svátcích máme zavřeno. Při rozměrnějším zboží doporučujeme, abyste přijeli s někým, kdo nám pomůže s naložením.</p>
-        <p>Mezi 12:00 a 13:00 prosím počítejte s možným čekáním při výdeji z důvodu oběda.</p>
+        <p><strong>Upozornění:</strong> V neděli a o svátcích máme zavřeno. Mezi 12:00 a 13:00 počítejte prosím s možným čekáním (obědová pauza).</p>
+        <p>V případě odběru rozměrnějšího zboží si prosím zajistěte pomoc s naložením.</p>
+        <p>Těšíme se na vaši návštěvu!<br>Nábytek Spomyšl s.r.o.</p>
         """;
 
     public static String reservationEndsReminderEmail = """
-        <p>chtěli bychom Vás upozornit, že platnost Vaší rezervace zítra končí a v případě, že si zboží nevyzvednete, bude Vaše rezervace následující pracovní den automaticky zrušena. Prodloužení rezervace je možné pouze po telefonické domluvě.</p>
-        <strong>Rezervované produkty: </strong>
+        <p>upozorňujeme Vás, že platnost Vaší rezervace zítra končí. Pokud si zboží nevyzvednete v tomto termínu, bude rezervace následující pracovní den automaticky zrušena. Pro případné prodloužení nás prosím kontaktujte.</p>
+        <p><strong>Rezervované položky:</strong></p>
+        """;
+
+    public static String reservationEndsReminderEmailClosing = """
+        <p>Těšíme se na vaši návštěvu!<br>Nábytek Spomyšl s.r.o.</p>
         """;
 
     public static String paymentInfoEmail1 = """
-        <p>Zasíláme Vám platební informace:</p>
-        <div style="margin-top: 20px;">
-            <strong>číslo účtu (account number):</strong> 2800144036/2010 Fio banka a.s.<br>
-            <strong>IBAN:</strong> SK0983300000002800144036<br>
-            <strong>SWIFT/BIC:</strong> FIOZSKBAXXX<br>
+        <p>zasíláme Vám platební údaje k Vaší rezervaci. Prosíme o úhradu do 4 pracovních dnů od přijetí tohoto e-mailu. Při neuhrazení bude rezervace automaticky stornována.</p>
+        <div style="margin-top: 16px;">
+            <strong>Platební údaje:</strong><br>
         """;
 
-    public static String paymentInfoEmail2 = "<strong>Celková částka (total amount):</strong> %s CZK<br><strong>variabilní symbol (variable symbol):</strong> %s<br>";
+    public static String paymentInfoEmail2 = "<strong>Celková částka:</strong> %s Kč<br>"
+        + "<strong>Číslo účtu:</strong> 2800144036/2010 (Fio banka a.s.)<br>"
+        + "<strong>Variabilní symbol:</strong> %s<br>"
+        + "<strong>IBAN:</strong> SK0983300000002800144036<br>"
+        + "<strong>SWIFT/BIC:</strong> FIOZSKBAXXX<br>";
 
     public static String paymentInfoEmail3 = """
+        <br><strong>Skladování:</strong> První měsíc od zaslání tohoto e-mailu máte uskladnění zdarma. Po uplynutí této doby účtujeme 20 Kč za kus a den. Děkujeme za pochopení.
         </div>
-        <p style="color: red;">Prosíme o včasné uhrazení, při neuhrazení do 4 pracovních dnů od přijetí tohoto e-mailu, se Vám rezervace automaticky stornuje.</p>
-        <div style="margin-top: 20px;">
-            <strong>Skladovací podmínky:</strong> 1 měsíc od přijetí tohoto emailu zdarma, každý další den po prvním měsíci 20Kč/kus. Děkujeme za pochopení<br>
-            <strong>Položky (items):</strong>
-            <br>
+        <div style="margin-top: 16px;">
+            <strong>Přehled položek:</strong><br>
         """;
 
     public static String paymentInfoEmail4 = """
@@ -342,11 +297,15 @@ public class Constants {
         <div style="margin-top: 20px;">
         """;
 
-    public static String paymentInfoEmail5 = "<strong>Celkem k úhradě (total amount):</strong> %s Kč";
+    public static String paymentInfoEmail5 = "<strong>Celkem k úhradě:</strong> %s Kč</div><p>Těšíme se na vaši návštěvu!<br>Nábytek Spomyšl s.r.o.</p>";
 
     public static String cancelReservationEmail = """
-            <p>informujeme Vás, že Vaše rezervace byla zrušena, protože zboží nebylo vyzvednuto ve stanoveném termínu.</p>
-            <p><strong>Rezervované zboží:</strong></p>
+        <p>informujeme Vás, že Vaše rezervace byla z důvodu nevyzvednutí zboží ve stanoveném termínu automaticky zrušena.</p>
+        <p><strong>Položky zrušené rezervace:</strong></p>
+        """;
+
+    public static String cancelReservationEmailClosing = """
+        <p>Děkujeme za pochopení a těšíme se na Vás při příští návštěvě.<br>Nábytek Spomyšl s.r.o.</p>
         """;
 
     public static String productNotAvailableEMail1 = """
