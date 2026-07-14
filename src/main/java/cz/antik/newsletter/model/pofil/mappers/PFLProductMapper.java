@@ -9,6 +9,7 @@ import cz.antik.newsletter.model.pofil.dto.PFLProductDTO;
 @Mapper(componentModel = "spring")
 public interface PFLProductMapper {
 
+    @Mapping(target = "id", source = "pofilId")
     @Mapping(target = "priceOriginal", ignore = true)
     @Mapping(target = "categoryName", ignore = true)
     @Mapping(target = "location", ignore = true)

@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class PFLProductDTO {
 
-    private String id;
+    private Integer id;
 
     private Integer pofilId;
     private Integer ident;
