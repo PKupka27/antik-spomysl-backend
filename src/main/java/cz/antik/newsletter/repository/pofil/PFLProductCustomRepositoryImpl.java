@@ -65,20 +65,24 @@ public class PFLProductCustomRepositoryImpl implements PFLProductCustomRepositor
 
         long total = mongoTemplate.count(query, PFLProductDAO.class);
 
-        // Sorting
+        // Sorting — apply explicitly; do NOT use query.with(pageable) which overrides sort
         String sort = f.getSort();
         if (sort != null) {
             switch (sort) {
-                case "newest"       -> query.with(Sort.by(Sort.Direction.DESC, "insertedAt"));
                 case "price_asc"    -> query.with(Sort.by(Sort.Direction.ASC,  "price"));
                 case "price_desc"   -> query.with(Sort.by(Sort.Direction.DESC, "price"));
+                case "title_asc"    -> query.with(Sort.by(Sort.Direction.ASC,  "title"));
+                case "title_desc"   -> query.with(Sort.by(Sort.Direction.DESC, "title"));
+                case "id_asc"       -> query.with(Sort.by(Sort.Direction.ASC,  "pofilId"));
                 default             -> query.with(Sort.by(Sort.Direction.DESC, "insertedAt"));
             }
         } else {
             query.with(Sort.by(Sort.Direction.DESC, "insertedAt"));
         }
 
-        query.with(pageable);
+        // Paginate manually to preserve the sort set above
+        query.skip((long) pageable.getPageNumber() * pageable.getPageSize());
+        query.limit(pageable.getPageSize());
         List<PFLProductDAO> data = mongoTemplate.find(query, PFLProductDAO.class);
         return new PageImpl<>(data, pageable, total);
     }
