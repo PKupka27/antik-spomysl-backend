@@ -9,6 +9,8 @@ public interface PFLCategoryService {
 
     List<PFLCategoryDTO> findByParentId(Integer parentId);
 
+    List<PFLCategoryDTO> findAll();
+
     Optional<PFLCategoryDTO> findBySlug(String slug);
 
     Optional<PFLCategoryDTO> findById(Integer id);

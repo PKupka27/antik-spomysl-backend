@@ -2,6 +2,7 @@ package cz.antik.newsletter.controller.pofil;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +25,11 @@ public class PFLCategoryController {
         @RequestParam(required = false) Integer parentId
     ) {
         return ResponseEntity.ok(categoryService.findByParentId(parentId));
+    }
+
+    @GetMapping("/all")
+    public ResponseEntity<List<PFLCategoryDTO>> getAllCategories() {
+        return ResponseEntity.ok(categoryService.findAll());
     }
 
     @GetMapping("/by-slug/{slug}")

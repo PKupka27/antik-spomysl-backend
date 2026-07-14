@@ -27,6 +27,13 @@ public class PFLCategoryServiceImpl implements PFLCategoryService {
     }
 
     @Override
+    public List<PFLCategoryDTO> findAll() {
+        return categoryRepository.findAll().stream()
+            .map(categoryMapper::toDTO)
+            .collect(Collectors.toList());
+    }
+
+    @Override
     public Optional<PFLCategoryDTO> findBySlug(String slug) {
         return categoryRepository.findFirstBySlug(slug)
             .map(this::toDTOWithChildren);
