@@ -25,4 +25,11 @@ public class PFLCategoryController {
     ) {
         return ResponseEntity.ok(categoryService.findByParentId(parentId));
     }
+
+    @GetMapping("/by-slug/{slug}")
+    public ResponseEntity<PFLCategoryDTO> getCategoryBySlug(@PathVariable String slug) {
+        return categoryService.findBySlug(slug)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
 }
