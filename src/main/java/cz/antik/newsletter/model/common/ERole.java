@@ -5,5 +5,6 @@ public enum ERole {
     ROLE_MODERATOR,
     ROLE_ADMIN,
     ROLE_RENTAL,
-    ROLE_ARTREGIONAL
+    ROLE_ARTREGIONAL,
+    ROLE_POFIL
 }
