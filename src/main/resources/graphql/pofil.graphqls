@@ -1,0 +1,63 @@
+type PFLProduct {
+    id: Int
+    ident: Int
+    title: String
+    description: String
+    price: Float
+    priceOriginal: Float
+    categoryId: Int
+    categoryName: String
+    era: String
+    condition: String
+    imageFrontUrl: String
+    imageBackUrl: String
+    location: String
+    publisher: String
+    photographer: String
+    technique: String
+    isAuction: Boolean
+    auctionEndsAt: String
+    currentBid: Float
+    bidCount: Int
+    stock: Int
+    discount: Int
+    insertedAt: String
+}
+
+type PFLProductPage {
+    items: [PFLProduct]
+    total: Int
+    page: Int
+    pageSize: Int
+    totalPages: Int
+}
+
+type PFLCategory {
+    id: Int
+    nameCs: String
+    nameEn: String
+    nameDe: String
+    nameFr: String
+    slug: String
+    level: Int
+    parentId: Int
+    itemCount: Int
+    children: [PFLCategory]
+}
+
+extend type Query {
+    pflProducts(
+        categoryId: Int
+        page: Int
+        pageSize: Int
+        sort: String
+        isAuction: Boolean
+        query: String
+    ): PFLProductPage
+
+    pflProduct(id: Int!): PFLProduct
+
+    pflCategories(parentId: Int): [PFLCategory]
+
+    pflCategory(slug: String!): PFLCategory
+}
