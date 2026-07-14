@@ -64,7 +64,8 @@ public class WebSecurityConfig {
                     "http://89.168.106.167:3000",
                     "https://ssrchange.d2rqxrrsmvw8fl.amplifyapp.com",
                     "https://pofil.cz",
-                    "https://www.pofil.cz"
+                    "https://www.pofil.cz",
+                    "https://main.dhxx479owz20u.amplifyapp.com"
                 ));
                 config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"));
                 config.setAllowedHeaders(List.of("*"));
