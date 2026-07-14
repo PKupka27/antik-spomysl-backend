@@ -3,9 +3,11 @@ package cz.antik.newsletter.controller;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.text.Normalizer;
@@ -441,6 +443,131 @@ public class SampleDataController {
     public ResponseEntity<String> translateCategories() {
         int count = translationService.translatePendingCategories();
         return ResponseEntity.ok("Přeloženo kategorií: " + count);
+    }
+
+    /**
+     * Opraví poškozený stav globálních produktů způsobený opakovaným RETURN_FROM_LENDING + double-save bugem.
+     *
+     * Logika:
+     *  - Pro každý produkt v dané rezervaci projde VŠECHNY aktivní rezervace
+     *    (CONFIRMED, LENT, PAID, WAITING_FOR_PAYMENT) a spočítá správné
+     *    bookedQuantity a soldQuantity pro globální produkt.
+     *  - numberOfPieces se vypočítá automaticky jako:
+     *      currentTotal (numberOfPieces+bookedQuantity+soldQuantity) - correctBooked - correctSold
+     *    Pokud je currentTotal nafouklý bugem, lze přepsat pomocí targetAvailablePieces >= 0.
+     *  - Status se odvodí ze stavu rezervace a počtů kusů.
+     *  - Embedded productDAO v rezervaci se synchronizuje.
+     *
+     * Použití:
+     *   GET /sample/fix-reservation-products/{reservationId}
+     *     → numberOfPieces se spočítá automaticky (bezpečné pro vícekusové produkty)
+     *   GET /sample/fix-reservation-products/{reservationId}?targetAvailablePieces=0
+     *     → numberOfPieces se nastaví na 0 pro všechny produkty rezervace (pro nafouklé jednokusové)
+     */
+    @GetMapping("/fix-reservation-products/{reservationId}")
+    public ResponseEntity<String> fixReservationProducts(
+            @PathVariable String reservationId,
+            @RequestParam(defaultValue = "-1") int targetAvailablePieces) {
+
+        ReservationDAO reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new RuntimeException("Rezervace nenalezena: " + reservationId));
+
+        // Načteme všechny aktivní rezervace jednou — NEW nezahrnujeme, ty stock nedotýkají
+        List<ReservationDAO> activeReservations = reservationRepository.findBystatusesIn(
+                List.of(ReservationStatus.CONFIRMED, ReservationStatus.LENT,
+                        ReservationStatus.PAID, ReservationStatus.WAITING_FOR_PAYMENT));
+
+        StringBuilder report = new StringBuilder();
+        report.append("=== Oprava produktů rezervace ").append(reservationId)
+              .append(" (status: ").append(reservation.getStatus()).append(") ===\n\n");
+
+        for (ProductDAO reservationProduct : reservation.getProducts()) {
+            ProductDAO globalProduct = productRepository.findById(reservationProduct.getId()).orElse(null);
+            if (globalProduct == null) {
+                report.append("PŘESKOČENO — produkt ").append(reservationProduct.getId())
+                      .append(" nenalezen v kolekci produktů\n\n");
+                continue;
+            }
+
+            // Sečteme bookedQuantity a soldQuantity ze VŠECH aktivních rezervací pro tento produkt
+            int correctBooked = activeReservations.stream()
+                    .flatMap(r -> r.getProducts().stream())
+                    .filter(p -> p.getId() != null && p.getId().equals(reservationProduct.getId()))
+                    .mapToInt(ProductDAO::getBookedQuantity)
+                    .sum();
+
+            int correctSold = activeReservations.stream()
+                    .flatMap(r -> r.getProducts().stream())
+                    .filter(p -> p.getId() != null && p.getId().equals(reservationProduct.getId()))
+                    .mapToInt(ProductDAO::getSoldQuantity)
+                    .sum();
+
+            // Stav před opravou (pro report)
+            int oldPieces    = globalProduct.getNumberOfPieces();
+            int oldBooked    = globalProduct.getBookedQuantity();
+            int oldSold      = globalProduct.getSoldQuantity();
+            ProductStatus oldStatus = globalProduct.getStatus();
+
+            // Výpočet správného numberOfPieces
+            int correctNumberOfPieces;
+            if (targetAvailablePieces >= 0) {
+                // Explicitní override — použít přímo (vhodné pro nafouklé jednokusové produkty)
+                correctNumberOfPieces = targetAvailablePieces;
+            } else {
+                // Automatický výpočet: zachováme celkový počet kusů, odečteme obsazené
+                int currentTotal = globalProduct.getNumberOfPieces()
+                        + globalProduct.getBookedQuantity()
+                        + globalProduct.getSoldQuantity();
+                correctNumberOfPieces = Math.max(0, currentTotal - correctBooked - correctSold);
+            }
+
+            // Odvození správného statusu
+            ProductStatus newStatus;
+            if (correctNumberOfPieces > 0) {
+                // Stále jsou volné kusy → FOR_SALE (nebo DISCOUNTED)
+                newStatus = globalProduct.getDiscountedPrice() != null
+                        ? ProductStatus.DISCOUNTED : ProductStatus.FOR_SALE;
+            } else if (correctSold > 0 && correctBooked == 0) {
+                // Vše zaplaceno, nic volného → SOLD
+                newStatus = ProductStatus.SOLD;
+            } else if (correctBooked > 0) {
+                // Vše je zarezervováno (bookedQuantity > 0)
+                newStatus = reservation.getStatus() == ReservationStatus.LENT
+                        ? ProductStatus.LENT : ProductStatus.BOOKED;
+            } else {
+                // Nic v rezervacích, nic prodaného → FOR_SALE
+                newStatus = ProductStatus.FOR_SALE;
+            }
+
+            // Nastavení opravených hodnot globálního produktu
+            globalProduct.setNumberOfPieces(correctNumberOfPieces);
+            globalProduct.setBookedQuantity(correctBooked);
+            globalProduct.setSoldQuantity(correctSold);
+            globalProduct.setStatus(newStatus);
+            productRepository.save(globalProduct);
+
+            // Synchronizace embedded productDAO v opravované rezervaci
+            reservationProduct.setStatus(newStatus);
+
+            report.append("Produkt: ").append(globalProduct.getCustomId())
+                  .append(" (").append(globalProduct.getId()).append(")\n");
+            report.append(String.format("  PŘED: numberOfPieces=%-3d bookedQty=%-3d soldQty=%-3d status=%s%n",
+                    oldPieces, oldBooked, oldSold, oldStatus));
+            report.append(String.format("  PO:   numberOfPieces=%-3d bookedQty=%-3d soldQty=%-3d status=%s%n%n",
+                    globalProduct.getNumberOfPieces(), globalProduct.getBookedQuantity(),
+                    globalProduct.getSoldQuantity(), globalProduct.getStatus()));
+        }
+
+        // Uložíme rezervaci se synchronizovanými embedded statusy
+        reservationRepository.save(reservation);
+
+        report.append("=== Hotovo ===\n");
+        report.append("Po opravě dat proveď v UI odpovídající akci:\n");
+        report.append("  • CONFIRMED rezervace → klikni 'Půjčit' pro přechod do LENT\n");
+        report.append("  • LENT rezervace      → stav by měl být již správný\n");
+        report.append("  • PAID rezervace      → klikni 'Vyzvednuto' pokud jde dokončit\n");
+
+        return ResponseEntity.ok(report.toString());
     }
 
 }

@@ -1,0 +1,85 @@
+package cz.antik.newsletter.repository.pofil;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import cz.antik.newsletter.model.pofil.PFLProductFilterInput;
+import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
+import lombok.RequiredArgsConstructor;
+
+@Repository
+@RequiredArgsConstructor
+public class PFLProductCustomRepositoryImpl implements PFLProductCustomRepository {
+
+    private final MongoTemplate mongoTemplate;
+
+    @Override
+    public Page<PFLProductDAO> search(PFLProductFilterInput f, Set<Integer> categoryIds, Pageable pageable) {
+        final List<Criteria> and = new ArrayList<>();
+
+        if (categoryIds != null && !categoryIds.isEmpty()) {
+            // categoryIds array contains all ancestor category IDs — match any of them
+            and.add(Criteria.where("categoryIds").in(categoryIds));
+        }
+
+        if (f.getIsAuction() != null) {
+            and.add(Criteria.where("isAuction").is(f.getIsAuction()));
+        }
+
+        if (f.getQuery() != null && !f.getQuery().isBlank()) {
+            String trimmed = f.getQuery().trim();
+            // If query is a pure number, also search by ident
+            try {
+                int identValue = Integer.parseInt(trimmed);
+                and.add(new Criteria().orOperator(
+                    Criteria.where("ident").is(identValue),
+                    Criteria.where("title").regex(".*" + java.util.regex.Pattern.quote(trimmed) + ".*", "i"),
+                    Criteria.where("description").regex(".*" + java.util.regex.Pattern.quote(trimmed) + ".*", "i")
+                ));
+            } catch (NumberFormatException e) {
+                String rx = ".*" + java.util.regex.Pattern.quote(trimmed) + ".*";
+                and.add(new Criteria().orOperator(
+                    Criteria.where("title").regex(rx, "i"),
+                    Criteria.where("description").regex(rx, "i")
+                ));
+            }
+        }
+
+        // Only show in-stock products by default
+        and.add(Criteria.where("stock").gt(0));
+
+        Query query = new Query();
+        if (!and.isEmpty()) {
+            query.addCriteria(new Criteria().andOperator(and.toArray(new Criteria[0])));
+        }
+
+        long total = mongoTemplate.count(query, PFLProductDAO.class);
+
+        // Sorting
+        String sort = f.getSort();
+        if (sort != null) {
+            switch (sort) {
+                case "newest"       -> query.with(Sort.by(Sort.Direction.DESC, "insertedAt"));
+                case "price_asc"    -> query.with(Sort.by(Sort.Direction.ASC,  "price"));
+                case "price_desc"   -> query.with(Sort.by(Sort.Direction.DESC, "price"));
+                default             -> query.with(Sort.by(Sort.Direction.DESC, "insertedAt"));
+            }
+        } else {
+            query.with(Sort.by(Sort.Direction.DESC, "insertedAt"));
+        }
+
+        query.with(pageable);
+        List<PFLProductDAO> data = mongoTemplate.find(query, PFLProductDAO.class);
+        return new PageImpl<>(data, pageable, total);
+    }
+}

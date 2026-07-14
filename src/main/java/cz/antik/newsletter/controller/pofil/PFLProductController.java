@@ -1,0 +1,49 @@
+package cz.antik.newsletter.controller.pofil;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import cz.antik.newsletter.model.pofil.PFLProductFilterInput;
+import cz.antik.newsletter.model.pofil.dto.PFLProductDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLProductPageDTO;
+import cz.antik.newsletter.service.pofil.PFLProductService;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/pofil/products")
+@RequiredArgsConstructor
+public class PFLProductController {
+
+    private final PFLProductService productService;
+
+    @GetMapping
+    public ResponseEntity<PFLProductPageDTO> getProducts(
+        @RequestParam(required = false) Integer categoryId,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "30") int size,
+        @RequestParam(required = false) String sort,
+        @RequestParam(required = false) String query,
+        @RequestParam(required = false) Boolean isAuction
+    ) {
+        PFLProductFilterInput filter = new PFLProductFilterInput();
+        filter.setCategoryId(categoryId);
+        filter.setPage(page);
+        filter.setPageSize(size);
+        filter.setSort(sort);
+        filter.setQuery(query);
+        filter.setIsAuction(isAuction);
+
+        return ResponseEntity.ok(productService.search(filter));
+    }
+
+    @GetMapping("/{pofilId}")
+    public ResponseEntity<PFLProductDTO> getProduct(@PathVariable Integer pofilId) {
+        return productService.findByPofilId(pofilId)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
+}

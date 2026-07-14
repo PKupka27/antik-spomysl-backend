@@ -1,0 +1,22 @@
+package cz.antik.newsletter.model.pofil.mappers;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
+import cz.antik.newsletter.model.pofil.dto.PFLProductDTO;
+
+@Mapper(componentModel = "spring")
+public interface PFLProductMapper {
+
+    @Mapping(target = "priceOriginal", ignore = true)
+    @Mapping(target = "categoryName", ignore = true)
+    @Mapping(target = "location", ignore = true)
+    @Mapping(target = "currentBid", source = "auctionCurrentBid")
+    @Mapping(target = "bidCount", source = "auctionBidCount")
+    PFLProductDTO toDTO(PFLProductDAO dao);
+
+    @Mapping(target = "auctionCurrentBid", source = "currentBid")
+    @Mapping(target = "auctionBidCount", source = "bidCount")
+    PFLProductDAO toDAO(PFLProductDTO dto);
+}

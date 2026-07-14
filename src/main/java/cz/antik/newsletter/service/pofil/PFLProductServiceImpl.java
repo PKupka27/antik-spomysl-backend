@@ -1,0 +1,82 @@
+package cz.antik.newsletter.service.pofil;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import cz.antik.newsletter.model.pofil.PFLProductFilterInput;
+import cz.antik.newsletter.model.pofil.dao.PFLCategoryDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
+import cz.antik.newsletter.model.pofil.dto.PFLProductDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLProductPageDTO;
+import cz.antik.newsletter.model.pofil.mappers.PFLProductMapper;
+import cz.antik.newsletter.repository.pofil.PFLCategoryRepository;
+import cz.antik.newsletter.repository.pofil.PFLProductRepository;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class PFLProductServiceImpl implements PFLProductService {
+
+    private final PFLProductRepository productRepository;
+    private final PFLCategoryRepository categoryRepository;
+    private final PFLProductMapper productMapper;
+
+    @Override
+    public PFLProductPageDTO search(PFLProductFilterInput filter) {
+        int page     = filter.getPage()     != null ? filter.getPage()     : 0;
+        int pageSize = filter.getPageSize() != null ? filter.getPageSize() : 24;
+
+        // Products store categoryIds array with all ancestor IDs — pass as singleton set
+        Set<Integer> categoryIds = filter.getCategoryId() != null
+            ? Set.of(filter.getCategoryId())
+            : null;
+
+        Page<PFLProductDAO> resultPage = productRepository.search(filter, categoryIds, PageRequest.of(page, pageSize));
+
+        // Enrich with category names
+        Set<Integer> productCategoryIds = resultPage.getContent().stream()
+            .filter(p -> p.getCategoryId() != null)
+            .map(PFLProductDAO::getCategoryId)
+            .collect(Collectors.toSet());
+
+        Map<Integer, String> categoryNames = categoryRepository.findAllById(productCategoryIds).stream()
+            .collect(Collectors.toMap(PFLCategoryDAO::getId, PFLCategoryDAO::getNameCs));
+
+        List<PFLProductDTO> dtos = resultPage.getContent().stream()
+            .map(dao -> {
+                PFLProductDTO dto = productMapper.toDTO(dao);
+                if (dao.getCategoryId() != null) {
+                    dto.setCategoryName(categoryNames.get(dao.getCategoryId()));
+                }
+                return dto;
+            })
+            .collect(Collectors.toList());
+
+        return PFLProductPageDTO.builder()
+            .items(dtos)
+            .total(resultPage.getTotalElements())
+            .page(resultPage.getNumber())
+            .pageSize(pageSize)
+            .totalPages(resultPage.getTotalPages())
+            .build();
+    }
+
+    @Override
+    public Optional<PFLProductDTO> findByPofilId(Integer pofilId) {
+        return productRepository.findByPofilId(pofilId).map(dao -> {
+            PFLProductDTO dto = productMapper.toDTO(dao);
+            if (dao.getCategoryId() != null) {
+                categoryRepository.findById(dao.getCategoryId())
+                    .ifPresent(cat -> dto.setCategoryName(cat.getNameCs()));
+            }
+            return dto;
+        });
+    }
+}

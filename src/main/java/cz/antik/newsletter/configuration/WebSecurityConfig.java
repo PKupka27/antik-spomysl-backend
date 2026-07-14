@@ -62,7 +62,9 @@ public class WebSecurityConfig {
                     "https://www.antik-spomysl.cz",
                     "https://app.antik-be.cz",
                     "http://89.168.106.167:3000",
-                    "https://ssrchange.d2rqxrrsmvw8fl.amplifyapp.com"
+                    "https://ssrchange.d2rqxrrsmvw8fl.amplifyapp.com",
+                    "https://pofil.cz",
+                    "https://www.pofil.cz"
                 ));
                 config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"));
                 config.setAllowedHeaders(List.of("*"));
