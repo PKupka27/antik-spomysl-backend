@@ -58,6 +58,7 @@ public class WebSecurityConfig {
                     "http://localhost:4000",
                     "http://localhost:4201",
                     "http://localhost:3000",
+                    "http://localhost:3001",
                     "https://antik-spomysl.cz",
                     "https://www.antik-spomysl.cz",
                     "https://app.antik-be.cz",

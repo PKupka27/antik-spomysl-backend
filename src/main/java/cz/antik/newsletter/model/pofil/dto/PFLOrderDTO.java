@@ -1,0 +1,52 @@
+package cz.antik.newsletter.model.pofil.dto;
+
+import java.util.List;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class PFLOrderDTO {
+
+    private String id;
+    private String orderNumber;
+    private String status;
+
+    private String customerName;
+    private String customerEmail;
+    private String customerPhone;
+    private String customerCompany;
+
+    private String billingStreet;
+    private String billingCity;
+    private String billingZip;
+    private String billingCountry;
+
+    private String deliveryName;
+    private String deliveryStreet;
+    private String deliveryCity;
+    private String deliveryZip;
+    private String deliveryCountry;
+
+    private List<PFLOrderItemDTO> items;
+
+    private Integer shippingOptionId;
+    private String shippingName;
+    private Double shippingCost;
+
+    private Integer paymentOptionId;
+    private String paymentName;
+
+    private Double subtotal;
+    private Double total;
+
+    private String note;
+
+    private Long createdAt;
+    private Long updatedAt;
+}
