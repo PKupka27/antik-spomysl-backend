@@ -224,10 +224,15 @@ public class ReservationServiceImpl implements ReservationService {
                 .filter(p -> p.getId().equals(globalProduct.getId()))
                 .findFirst()
                 .ifPresent(p -> {
-                    globalProduct.setNumberOfPieces(globalProduct.getNumberOfPieces() + p.getBookedQuantity() + p.getQuantityToBook() + p.getSoldQuantity());
+                    // Only return pieces that were actually moved out of numberOfPieces:
+                    // - bookedQuantity: subtracted during CONFIRM
+                    // - soldQuantity:   subtracted during PAID/COMPLETE
+                    // quantityToBook is NOT added back — those pieces were never deducted
+                    // (deduction happens in updateProductsAfterStatusChange which runs after this method)
+                    globalProduct.setNumberOfPieces(globalProduct.getNumberOfPieces() + p.getBookedQuantity() + p.getSoldQuantity());
                     globalProduct.setNumberOfSoldPieces(globalProduct.getNumberOfSoldPieces() - p.getSoldQuantity());
+                    globalProduct.setBookedQuantity(Math.max(0, globalProduct.getBookedQuantity() - p.getBookedQuantity()));
                     globalProduct.setSoldQuantity(0);
-                    globalProduct.setBookedQuantity(0);
                     globalProduct.setQuantityToBook(0);
 
                     if (globalProduct.getNumberOfPieces() > 0) {
