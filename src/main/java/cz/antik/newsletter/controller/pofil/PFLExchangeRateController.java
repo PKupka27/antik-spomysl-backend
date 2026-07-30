@@ -23,7 +23,7 @@ public class PFLExchangeRateController {
     public Map<String, Double> getExchangeRates() {
         return Map.of(
             "eurCzk", parseRate(configurationService.findByKey("EUR_CZK"), 27.0),
-            "eurUsd", parseRate(configurationService.findByKey("EUR_USD"), 1.08)
+            "eurUsd", parseRate(configurationService.findByKey("EUR_USD"), 1.30)
         );
     }
 

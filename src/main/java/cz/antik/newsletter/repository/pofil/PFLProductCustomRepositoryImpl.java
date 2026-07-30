@@ -55,6 +55,9 @@ public class PFLProductCustomRepositoryImpl implements PFLProductCustomRepositor
             }
         }
 
+        // Only show FOR_SALE products (excludes sold/hidden products with adminStatus=None)
+        and.add(Criteria.where("adminStatus").is("FOR_SALE"));
+
         // Only show in-stock products by default
         and.add(Criteria.where("stock").gt(0));
 
