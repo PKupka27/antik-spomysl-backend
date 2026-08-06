@@ -369,6 +369,8 @@ public class ReservationServiceImpl implements ReservationService {
                     globalProduct.setBookedQuantity(globalProduct.getBookedQuantity() + productDAO.getQuantityToBook());
                     productDAO.setBookedQuantity(productDAO.getBookedQuantity() + productDAO.getQuantityToBook());
                     productDAO.setQuantityToBook(0);
+                    productDAO.setPrice(globalProduct.getPrice());
+                    productDAO.setDiscountedPrice(globalProduct.getDiscountedPrice());
                 } else {
                     throw new ReservationException(HttpStatus.BAD_REQUEST, "Nedostatek kusů na skladě pro produkt: " + globalProduct.getCustomId());
                 }
@@ -433,7 +435,7 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         customerService.createCustomer(new CustomerDTO(null, reservation.getName(),
-                                                       reservation.getSurname(), reservation.getEmail().toLowerCase(), reservation.getPhone()));
+                                                       reservation.getSurname(), reservation.getEmail().toLowerCase(), reservation.getPhone(), null));
         if (reservation.getStatus() == ReservationStatus.CONFIRMED || reservation.getStatus() == ReservationStatus.LENT) {
             reservation.getProducts().forEach(product -> {
                 ProductDAO globalProduct = productRepository.findById(product.getId())
@@ -442,10 +444,12 @@ public class ReservationServiceImpl implements ReservationService {
                 if (product.getQuantityToBook() <= globalProduct.getNumberOfPieces()) {
                     globalProduct.setNumberOfPieces(globalProduct.getNumberOfPieces() - product.getQuantityToBook());
                     globalProduct.setBookedQuantity(globalProduct.getBookedQuantity() + product.getQuantityToBook());
-                    
+
                     product.setBookedQuantity(product.getQuantityToBook());
                     product.setNumberOfPieces(globalProduct.getNumberOfPieces());
                     product.setQuantityToBook(0);
+                    product.setPrice(globalProduct.getPrice());
+                    product.setDiscountedPrice(globalProduct.getDiscountedPrice());
 
                     if (globalProduct.getNumberOfPieces() == 0) {
                         globalProduct.setStatus(

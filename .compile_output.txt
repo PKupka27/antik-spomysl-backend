@@ -1,0 +1,642 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/Users/petrkupka/certs/ca_truststore.jks -Djavax.net.ssl.trustStorePassword=changeme
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------------< cz.antik:spomysl >--------------------------
+[INFO] Building Antik web 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ spomysl ---
+[INFO] Copying 2 resources from src/main/resources to target/classes
+[INFO] Copying 14 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ spomysl ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 225 source files with javac [debug parameters release 21] to target/classes
+[INFO] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/configuration/JwtUtils.java: Some input files use or override a deprecated API.
+[INFO] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/configuration/JwtUtils.java: Recompile with -Xlint:deprecation for details.
+[INFO] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/OpenAiService.java: /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/OpenAiService.java uses unchecked or unsafe operations.
+[INFO] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/OpenAiService.java: Recompile with -Xlint:unchecked for details.
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/UserDetailsServiceImpl.java:[19,34] variable userRepository not initialized in the default constructor
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[39,50] cannot find symbol
+  symbol:   method getRoles()
+  location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[44,17] cannot find symbol
+  symbol:   method getId()
+  location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[45,17] cannot find symbol
+  symbol:   method getUsername()
+  location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[46,17] cannot find symbol
+  symbol:   method getEmail()
+  location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[47,17] cannot find symbol
+  symbol:   method getPassword()
+  location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/OpenAiService.java:[39,94] cannot find symbol
+  symbol:   method getValue()
+  location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/OpenAiService.java:[40,95] cannot find symbol
+  symbol:   method getValue()
+  location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/GeminiService.java:[36,92] cannot find symbol
+  symbol:   method getValue()
+  location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/GeminiService.java:[37,100] cannot find symbol
+  symbol:   method getValue()
+  location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[135,35] cannot find symbol
+  symbol:   method getTitle()
+  location: variable product of type cz.antik.newsletter.model.antik.Product
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[151,53] cannot find symbol
+  symbol:   method getCustomId()
+  location: variable product of type cz.antik.newsletter.model.antik.Product
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[151,68] no suitable method found for collect(java.util.stream.Collector<java.lang.CharSequence,capture#1 of ?,java.lang.String>)
+    method java.util.stream.Stream.<R>collect(java.util.function.Supplier<R>,java.util.function.BiConsumer<R,? super java.lang.Object>,java.util.function.BiConsumer<R,R>) is not applicable
+      (cannot infer type-variable(s) R
+        (actual and formal argument lists differ in length))
+    method java.util.stream.Stream.<R,A>collect(java.util.stream.Collector<? super java.lang.Object,A,R>) is not applicable
+      (cannot infer type-variable(s) R,A
+        (argument mismatch; java.util.stream.Collector<java.lang.CharSequence,capture#2 of ?,java.lang.String> cannot be converted to java.util.stream.Collector<? super java.lang.Object,A,R>))
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[257,14] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[258,14] cannot find symbol
+  symbol:   method setCustomId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[259,14] cannot find symbol
+  symbol:   method setTitle(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[260,14] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[261,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[262,14] cannot find symbol
+  symbol:   method setPrice(double)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[263,14] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[264,14] cannot find symbol
+  symbol:   method setPlacement(i % 2 == 0[...]STORE)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[272,14] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[273,14] cannot find symbol
+  symbol:   method setCustomId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[274,14] cannot find symbol
+  symbol:   method setTitle(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[275,14] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[276,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[277,14] cannot find symbol
+  symbol:   method setPrice(double)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[278,14] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[279,14] cannot find symbol
+  symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[286,14] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[287,14] cannot find symbol
+  symbol:   method setCustomId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[288,14] cannot find symbol
+  symbol:   method setTitle(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[289,14] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[290,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[291,14] cannot find symbol
+  symbol:   method setPrice(double)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[292,14] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[293,14] cannot find symbol
+  symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[304,14] cannot find symbol
+  symbol:   method setQuantityToBook(int)
+  location: variable item1 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[305,13] cannot find symbol
+  symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+  location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[311,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable item2 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[312,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable item3 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[313,13] cannot find symbol
+  symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+  location: variable res2 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[316,27] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[317,27] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[318,27] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[319,27] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[324,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable item4 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[325,13] cannot find symbol
+  symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+  location: variable res3 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[336,12] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[337,12] cannot find symbol
+  symbol:   method setName(java.lang.String)
+  location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[338,12] cannot find symbol
+  symbol:   method setSurname(java.lang.String)
+  location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[339,12] cannot find symbol
+  symbol:   method setEmail(java.lang.String)
+  location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[340,12] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ReservationStatus)
+  location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[341,12] cannot find symbol
+  symbol:   method setDateCreated(java.time.Instant)
+  location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[347,28] cannot find symbol
+  symbol:   method getId()
+  location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[348,34] cannot find symbol
+  symbol:   method getCustomId()
+  location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[349,31] cannot find symbol
+  symbol:   method getTitle()
+  location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[350,40] cannot find symbol
+  symbol:   method getNumberOfPieces()
+  location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[351,31] cannot find symbol
+  symbol:   method getPrice()
+  location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[352,35] cannot find symbol
+  symbol:   method getPlacement()
+  location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[353,32] cannot find symbol
+  symbol:   method getStatus()
+  location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[371,14] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[372,14] cannot find symbol
+  symbol:   method setCustomId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[373,14] cannot find symbol
+  symbol:   method setTitle(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[374,14] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[375,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[376,14] cannot find symbol
+  symbol:   method setPrice(double)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[377,14] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[378,14] cannot find symbol
+  symbol:   method setPlacement(i % 3 == 0[...]STORE)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[385,14] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[386,14] cannot find symbol
+  symbol:   method setCustomId(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[387,14] cannot find symbol
+  symbol:   method setTitle(java.lang.String)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[388,14] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[389,14] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[390,14] cannot find symbol
+  symbol:   method setPrice(double)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[391,14] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[392,14] cannot find symbol
+  symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+  location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[400,19] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[401,19] cannot find symbol
+  symbol:   method setCustomId(java.lang.String)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[402,19] cannot find symbol
+  symbol:   method setTitle(java.lang.String)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[403,19] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[404,19] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[405,19] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[406,19] cannot find symbol
+  symbol:   method setPrice(double)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[407,19] cannot find symbol
+  symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+  location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[412,20] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[413,20] cannot find symbol
+  symbol:   method setCustomId(java.lang.String)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[414,20] cannot find symbol
+  symbol:   method setTitle(java.lang.String)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[415,20] cannot find symbol
+  symbol:   method setNumberOfPieces(int)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[416,20] cannot find symbol
+  symbol:   method setBookedQuantity(int)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[417,20] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[418,20] cannot find symbol
+  symbol:   method setPrice(double)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[419,20] cannot find symbol
+  symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+  location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[428,13] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[429,13] cannot find symbol
+  symbol:   method setSurname(java.lang.String)
+  location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[430,13] cannot find symbol
+  symbol:   method setEmail(java.lang.String)
+  location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[431,13] cannot find symbol
+  symbol:   method setStatus(cz.antik.newsletter.model.antik.ReservationStatus)
+  location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[432,13] cannot find symbol
+  symbol:   method setDateCreated(java.time.Instant)
+  location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[435,13] cannot find symbol
+  symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+  location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[439,13] cannot find symbol
+  symbol:   method setId(java.lang.String)
+  location: variable res2 of type cz.antik.newsletter.model.antik.ReservationDAO
+[INFO] 100 errors 
+[INFO] -------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  2.227 s
+[INFO] Finished at: 2026-03-25T22:20:15+01:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:compile (default-compile) on project spomysl: Compilation failure: Compilation failure: 
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/UserDetailsServiceImpl.java:[19,34] variable userRepository not initialized in the default constructor
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[39,50] cannot find symbol
+[ERROR]   symbol:   method getRoles()
+[ERROR]   location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[44,17] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[45,17] cannot find symbol
+[ERROR]   symbol:   method getUsername()
+[ERROR]   location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[46,17] cannot find symbol
+[ERROR]   symbol:   method getEmail()
+[ERROR]   location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/model/common/UserDetailsImpl.java:[47,17] cannot find symbol
+[ERROR]   symbol:   method getPassword()
+[ERROR]   location: variable user of type cz.antik.newsletter.model.common.User
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/OpenAiService.java:[39,94] cannot find symbol
+[ERROR]   symbol:   method getValue()
+[ERROR]   location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/OpenAiService.java:[40,95] cannot find symbol
+[ERROR]   symbol:   method getValue()
+[ERROR]   location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/GeminiService.java:[36,92] cannot find symbol
+[ERROR]   symbol:   method getValue()
+[ERROR]   location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/service/GeminiService.java:[37,100] cannot find symbol
+[ERROR]   symbol:   method getValue()
+[ERROR]   location: class cz.antik.newsletter.model.antik.ConfigurationDTO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[135,35] cannot find symbol
+[ERROR]   symbol:   method getTitle()
+[ERROR]   location: variable product of type cz.antik.newsletter.model.antik.Product
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[151,53] cannot find symbol
+[ERROR]   symbol:   method getCustomId()
+[ERROR]   location: variable product of type cz.antik.newsletter.model.antik.Product
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[151,68] no suitable method found for collect(java.util.stream.Collector<java.lang.CharSequence,capture#1 of ?,java.lang.String>)
+[ERROR]     method java.util.stream.Stream.<R>collect(java.util.function.Supplier<R>,java.util.function.BiConsumer<R,? super java.lang.Object>,java.util.function.BiConsumer<R,R>) is not applicable
+[ERROR]       (cannot infer type-variable(s) R
+[ERROR]         (actual and formal argument lists differ in length))
+[ERROR]     method java.util.stream.Stream.<R,A>collect(java.util.stream.Collector<? super java.lang.Object,A,R>) is not applicable
+[ERROR]       (cannot infer type-variable(s) R,A
+[ERROR]         (argument mismatch; java.util.stream.Collector<java.lang.CharSequence,capture#2 of ?,java.lang.String> cannot be converted to java.util.stream.Collector<? super java.lang.Object,A,R>))
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[257,14] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[258,14] cannot find symbol
+[ERROR]   symbol:   method setCustomId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[259,14] cannot find symbol
+[ERROR]   symbol:   method setTitle(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[260,14] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[261,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[262,14] cannot find symbol
+[ERROR]   symbol:   method setPrice(double)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[263,14] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[264,14] cannot find symbol
+[ERROR]   symbol:   method setPlacement(i % 2 == 0[...]STORE)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[272,14] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[273,14] cannot find symbol
+[ERROR]   symbol:   method setCustomId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[274,14] cannot find symbol
+[ERROR]   symbol:   method setTitle(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[275,14] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[276,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[277,14] cannot find symbol
+[ERROR]   symbol:   method setPrice(double)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[278,14] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[279,14] cannot find symbol
+[ERROR]   symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[286,14] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[287,14] cannot find symbol
+[ERROR]   symbol:   method setCustomId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[288,14] cannot find symbol
+[ERROR]   symbol:   method setTitle(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[289,14] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[290,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[291,14] cannot find symbol
+[ERROR]   symbol:   method setPrice(double)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[292,14] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[293,14] cannot find symbol
+[ERROR]   symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[304,14] cannot find symbol
+[ERROR]   symbol:   method setQuantityToBook(int)
+[ERROR]   location: variable item1 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[305,13] cannot find symbol
+[ERROR]   symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+[ERROR]   location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[311,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable item2 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[312,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable item3 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[313,13] cannot find symbol
+[ERROR]   symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+[ERROR]   location: variable res2 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[316,27] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[317,27] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[318,27] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[319,27] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: class cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[324,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable item4 of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[325,13] cannot find symbol
+[ERROR]   symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+[ERROR]   location: variable res3 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[336,12] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[337,12] cannot find symbol
+[ERROR]   symbol:   method setName(java.lang.String)
+[ERROR]   location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[338,12] cannot find symbol
+[ERROR]   symbol:   method setSurname(java.lang.String)
+[ERROR]   location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[339,12] cannot find symbol
+[ERROR]   symbol:   method setEmail(java.lang.String)
+[ERROR]   location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[340,12] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ReservationStatus)
+[ERROR]   location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[341,12] cannot find symbol
+[ERROR]   symbol:   method setDateCreated(java.time.Instant)
+[ERROR]   location: variable res of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[347,28] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[348,34] cannot find symbol
+[ERROR]   symbol:   method getCustomId()
+[ERROR]   location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[349,31] cannot find symbol
+[ERROR]   symbol:   method getTitle()
+[ERROR]   location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[350,40] cannot find symbol
+[ERROR]   symbol:   method getNumberOfPieces()
+[ERROR]   location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[351,31] cannot find symbol
+[ERROR]   symbol:   method getPrice()
+[ERROR]   location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[352,35] cannot find symbol
+[ERROR]   symbol:   method getPlacement()
+[ERROR]   location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[353,32] cannot find symbol
+[ERROR]   symbol:   method getStatus()
+[ERROR]   location: variable original of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[371,14] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[372,14] cannot find symbol
+[ERROR]   symbol:   method setCustomId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[373,14] cannot find symbol
+[ERROR]   symbol:   method setTitle(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[374,14] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[375,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[376,14] cannot find symbol
+[ERROR]   symbol:   method setPrice(double)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[377,14] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[378,14] cannot find symbol
+[ERROR]   symbol:   method setPlacement(i % 3 == 0[...]STORE)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[385,14] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[386,14] cannot find symbol
+[ERROR]   symbol:   method setCustomId(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[387,14] cannot find symbol
+[ERROR]   symbol:   method setTitle(java.lang.String)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[388,14] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[389,14] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[390,14] cannot find symbol
+[ERROR]   symbol:   method setPrice(double)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[391,14] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[392,14] cannot find symbol
+[ERROR]   symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+[ERROR]   location: variable p of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[400,19] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[401,19] cannot find symbol
+[ERROR]   symbol:   method setCustomId(java.lang.String)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[402,19] cannot find symbol
+[ERROR]   symbol:   method setTitle(java.lang.String)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[403,19] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[404,19] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[405,19] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[406,19] cannot find symbol
+[ERROR]   symbol:   method setPrice(double)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[407,19] cannot find symbol
+[ERROR]   symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+[ERROR]   location: variable multiInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[412,20] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[413,20] cannot find symbol
+[ERROR]   symbol:   method setCustomId(java.lang.String)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[414,20] cannot find symbol
+[ERROR]   symbol:   method setTitle(java.lang.String)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[415,20] cannot find symbol
+[ERROR]   symbol:   method setNumberOfPieces(int)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[416,20] cannot find symbol
+[ERROR]   symbol:   method setBookedQuantity(int)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[417,20] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ProductStatus)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[418,20] cannot find symbol
+[ERROR]   symbol:   method setPrice(double)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[419,20] cannot find symbol
+[ERROR]   symbol:   method setPlacement(cz.antik.newsletter.model.ProductPlacement)
+[ERROR]   location: variable uniqueInRes of type cz.antik.newsletter.model.antik.ProductDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[428,13] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[429,13] cannot find symbol
+[ERROR]   symbol:   method setSurname(java.lang.String)
+[ERROR]   location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[430,13] cannot find symbol
+[ERROR]   symbol:   method setEmail(java.lang.String)
+[ERROR]   location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[431,13] cannot find symbol
+[ERROR]   symbol:   method setStatus(cz.antik.newsletter.model.antik.ReservationStatus)
+[ERROR]   location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[432,13] cannot find symbol
+[ERROR]   symbol:   method setDateCreated(java.time.Instant)
+[ERROR]   location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[435,13] cannot find symbol
+[ERROR]   symbol:   method setProducts(java.util.List<cz.antik.newsletter.model.antik.ProductDAO>)
+[ERROR]   location: variable res1 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] /Users/petrkupka/IdeaProjects/antiknewsletterbe/src/main/java/cz/antik/newsletter/controller/SampleDataController.java:[439,13] cannot find symbol
+[ERROR]   symbol:   method setId(java.lang.String)
+[ERROR]   location: variable res2 of type cz.antik.newsletter.model.antik.ReservationDAO
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

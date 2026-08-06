@@ -2,12 +2,19 @@ package cz.antik.newsletter.service.antik;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import cz.antik.newsletter.exception.ApiException;
+import cz.antik.newsletter.model.antik.CustomerDAO;
 import cz.antik.newsletter.model.antik.CustomerDTO;
 import cz.antik.newsletter.model.mappers.CustomerMapper;
+import cz.antik.newsletter.model.payload.request.CustomerFilterRequest;
 import cz.antik.newsletter.repository.CustomerRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -21,7 +28,6 @@ public class CustomerServiceImpl implements CustomerService {
     private static final Logger logger = LoggerFactory.getLogger(CustomerServiceImpl.class);
 
     private final CustomerRepository customerRepository;
-
     private final CustomerMapper customerMapper;
 
     @Override
@@ -54,6 +60,31 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    public CustomerDTO updateCustomer(String id, CustomerDTO customerDTO) {
+        CustomerDAO existing = customerRepository.findById(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Zákazník nenalezen: " + id));
+        existing.setName(customerDTO.name());
+        existing.setSurname(customerDTO.surname());
+        existing.setEmail(customerDTO.email());
+        existing.setPhone(customerDTO.phone());
+        return customerMapper.toDTO(customerRepository.save(existing));
+    }
+
+    @Override
+    public void deleteCustomer(String id) {
+        if (!customerRepository.existsById(id)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Zákazník nenalezen: " + id);
+        }
+        customerRepository.deleteById(id);
+    }
+
+    @Override
+    public Page<CustomerDTO> search(CustomerFilterRequest filter, Pageable pageable, Sort sort) {
+        return customerRepository.search(filter, pageable, sort)
+            .map(customerMapper::toDTO);
+    }
+
+    @Override
     public List<CustomerDTO> searchByEmailOrSurname(String query) {
         String normalized = diacriticSensitiveRegex(query.toLowerCase());
 
@@ -63,5 +94,4 @@ public class CustomerServiceImpl implements CustomerService {
             .map(customerMapper::toDTO)
             .toList();
     }
-
 }

@@ -1,0 +1,56 @@
+<ns6:RobCtiPodleUdaju2 xmlns:ns6="urn:cz:isvs:iszr:schemas:IszrRobCtiPodleUdaju2:v1" xmlns:ns10="urn:cz:isvs:aisv:schemas:AisvEditaceData:v1"
+                       xmlns:ns11="urn:cz:isvs:iszr:schemas:IszrAisvOdhlasId:v1" xmlns:ns12="urn:cz:isvs:iszr:schemas:IszrAisvPrihlasId:v1"
+                       xmlns:ns13="urn:cz:isvs:org:schemas:OrgTypy:v1" xmlns:ns14="urn:cz:isvs:iszr:schemas:IszrOrgCtiDavkuAifo:v1"
+                       xmlns:ns15="urn:cz:isvs:org:schemas:OrgRozhrani:v1" xmlns:ns16="urn:cz:isvs:iszr:schemas:IszrOrgCtiZmenyAifo:v1"
+                       xmlns:ns17="urn:cz:isvs:aisc:schemas:AiscDotazyData:v2" xmlns:ns18="urn:cz:isvs:iszr:schemas:IszrAiscCtiAifo2:v1"
+                       xmlns:ns19="urn:cz:isvs:iszr:schemas:IszrEopCtiAifo:v1" xmlns:ns2="urn:cz:isvs:reg:schemas:RegTypy:v1"
+                       xmlns:ns20="urn:cz:isvs:aisse:schemas:AisSeTypy:v1" xmlns:ns21="urn:cz:isvs:aisse:schemas:AisSeTypy:v2"
+                       xmlns:ns22="urn:cz:isvs:iszr:schemas:IszrRobCtiHromadneAifo2:v1" xmlns:ns23="urn:cz:isvs:iszr:schemas:IszrRobCtiZmeny:v1"
+                       xmlns:ns24="urn:cz:isvs:aiseo:schemas:AiseoCtiPodleUdaju2:v1" xmlns:ns25="urn:cz:isvs:aiseo:schemas:AiseoTypy:v1"
+                       xmlns:ns26="urn:cz:isvs:iszr:schemas:IszrAiseoCtiPodleUdaju2:v1" xmlns:ns27="urn:cz:isvs:ruian:schemas:CtiAdresa:v2"
+                       xmlns:ns28="urn:cz:isvs:ruian:schemas:CtiProRob:v2" xmlns:ns29="urn:cz:isvs:iszr:schemas:IszrOrgOdhlasAifo:v1"
+                       xmlns:ns3="urn:cz:isvs:iszr:schemas:IszrAbstract:v1" xmlns:ns30="urn:cz:isvs:iszr:schemas:IszrOrgPrihlasAifo:v1"
+                       xmlns:ns31="urn:cz:isvs:aisc:schemas:AiscTypy:v2" xmlns:ns32="urn:cz:isvs:ruian:schemas:CtiAdresa:v1"
+                       xmlns:ns33="urn:cz:isvs:ruian:schemas:CtiProRob:v1" xmlns:ns34="urn:cz:isvs:aiseo:schemas:AiseoDotazyData:v1"
+                       xmlns:ns35="urn:cz:isvs:aiseo:schemas:AiseoCtiAifo2:v1" xmlns:ns36="urn:cz:isvs:iszr:schemas:IszrTypy:v1"
+                       xmlns:ns37="urn:cz:isvs:iszr:schemas:IszrDotazyData:v1" xmlns:ns38="urn:cz:isvs:aiseop:schemas:AisEopCtiAifo:v2"
+                       xmlns:ns39="http://www.w3.org/2004/08/xop/include" xmlns:ns4="urn:cz:isvs:rob:schemas:RobDotazyData:v1"
+                       xmlns:ns5="urn:cz:isvs:rob:schemas:RobTypy:v1" xmlns:ns7="urn:cz:isvs:aisv:schemas:AisvDotazyData:v1"
+                       xmlns:ns8="urn:cz:isvs:iszr:schemas:IszrAisvCtiZmeny:v1" xmlns:ns9="urn:cz:isvs:aisv:schemas:AisvTypy:v1">
+    <ns3:ZadostInfo>
+        <ns2:CasZadosti>2026-03-10T06:58:50.671140596+01:00</ns2:CasZadosti>
+        <ns2:Agenda>A7284</ns2:Agenda>
+        <ns2:AgendovaRole>CR66421</ns2:AgendovaRole>
+        <ns2:Ovm>29045371.9999</ns2:Ovm>
+        <ns2:Ais>8634</ns2:Ais>
+        <ns2:Subjekt>Air Bank</ns2:Subjekt>
+        <ns2:Uzivatel>AMS</ns2:Uzivatel>
+        <ns2:DuvodUcel>Identifikace osoby|c5b17309-abff-4849-8125-7bc948d0e32a</ns2:DuvodUcel>
+        <ns2:AgendaZadostId>c5b17309-abff-4849-8125-7bc948d0e32a</ns2:AgendaZadostId>
+    </ns3:ZadostInfo>
+    <ns3:AutorizaceInfo>
+        <ns3:SeznamUdaju>Aifo Prijmeni Jmeno AdresaPobytu DatumNarozeni MistoNarozeni DatumUmrti DatovaSchrankaROB Doklad Obcanstvi RUIANCti</ns3:SeznamUdaju>
+    </ns3:AutorizaceInfo>
+    <ns6:Zadost>
+        <ns6:RobCtiPodleUdaju2Data typPorovnani="ascii">
+            <ns4:DatovaSchrankaId xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:DatumNarozeni>1988-10-23</ns4:DatumNarozeni>
+            <ns4:DatumPravniMociUmrti xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:DatumUmrti xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:Jmeno>Andrii</ns4:Jmeno>
+            <ns4:MistoNarozeni xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:MistoUmrti xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:Prijmeni>Kulchytskyi</ns4:Prijmeni>
+            <ns4:Doklad>
+                <ns5:Cislo>80102371573</ns5:Cislo>
+                <ns5:Druh>IR</ns5:Druh>
+            </ns4:Doklad>
+            <ns4:RodnePrijmeni xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:OmezeniSvepravnosti xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:RodinnyStavPartnerstvi xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:Pohlavi xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:SerioveCisloCertifikatu xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+            <ns4:VydavatelCertifikatu xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+        </ns6:RobCtiPodleUdaju2Data>
+    </ns6:Zadost>
+</ns6:RobCtiPodleUdaju2>
