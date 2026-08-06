@@ -67,6 +67,7 @@ public class CustomerServiceImpl implements CustomerService {
         existing.setSurname(customerDTO.surname());
         existing.setEmail(customerDTO.email());
         existing.setPhone(customerDTO.phone());
+        existing.setNote(customerDTO.note());
         return customerMapper.toDTO(customerRepository.save(existing));
     }
 
