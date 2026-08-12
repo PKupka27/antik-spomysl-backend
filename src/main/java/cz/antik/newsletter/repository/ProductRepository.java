@@ -32,7 +32,7 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String>, 
     @Query("{'lastUpdated': {'$gte': ?0, '$lt': ?1}, 'status': {'$in': ['SOLD']}}")
     List<ProductDAO> findSoldProductsForLastWeek(Instant weekBefore, Instant now);
 
-    @Query("{'$and': [{'publicated': {'$gte': ?0, '$lt': ?1}}, {'categories': ?2}, {'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}}]}")
+    @Query("{'$and': [{'publicated': {'$gte': ?0, '$lt': ?1}}, {'$or': [{'categories': ?2}, {'subcategories': ?2}]}, {'status': {'$in': ['FOR_SALE', 'BOOKED', 'LENT']}}]}")
     List<ProductDAO> findNewsProductsByCategory(Instant weekBefore, Instant now, String category);
 
     Optional<ProductDAO> findTopByCustomIdStartingWithOrderByPublicatedDesc(String prefix);

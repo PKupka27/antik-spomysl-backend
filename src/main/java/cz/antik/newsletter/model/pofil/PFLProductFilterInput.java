@@ -11,4 +11,8 @@ public class PFLProductFilterInput {
     private String sort;
     private Boolean isAuction;
     private String query;
+    private Double priceMin;
+    private Double priceMax;
+    private String condition;
+    private String era;
 }

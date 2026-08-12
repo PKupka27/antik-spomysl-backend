@@ -55,6 +55,21 @@ public class PFLProductCustomRepositoryImpl implements PFLProductCustomRepositor
             }
         }
 
+        if (f.getPriceMin() != null || f.getPriceMax() != null) {
+            Criteria priceC = Criteria.where("price");
+            if (f.getPriceMin() != null) priceC = priceC.gte(f.getPriceMin());
+            if (f.getPriceMax() != null) priceC = priceC.lte(f.getPriceMax());
+            and.add(priceC);
+        }
+
+        if (f.getCondition() != null && !f.getCondition().isBlank()) {
+            and.add(Criteria.where("condition").is(f.getCondition()));
+        }
+
+        if (f.getEra() != null && !f.getEra().isBlank()) {
+            and.add(Criteria.where("era").is(f.getEra()));
+        }
+
         // Only show FOR_SALE products (excludes sold/hidden products with adminStatus=None)
         and.add(Criteria.where("adminStatus").is("FOR_SALE"));
 

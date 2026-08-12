@@ -27,7 +27,11 @@ public class PFLProductController {
         @RequestParam(defaultValue = "30") int size,
         @RequestParam(required = false) String sort,
         @RequestParam(required = false) String query,
-        @RequestParam(required = false) Boolean isAuction
+        @RequestParam(required = false) Boolean isAuction,
+        @RequestParam(required = false) Double priceMin,
+        @RequestParam(required = false) Double priceMax,
+        @RequestParam(required = false) String condition,
+        @RequestParam(required = false) String era
     ) {
         PFLProductFilterInput filter = new PFLProductFilterInput();
         filter.setCategoryId(categoryId);
@@ -36,6 +40,10 @@ public class PFLProductController {
         filter.setSort(sort);
         filter.setQuery(query);
         filter.setIsAuction(isAuction);
+        filter.setPriceMin(priceMin);
+        filter.setPriceMax(priceMax);
+        filter.setCondition(condition);
+        filter.setEra(era);
 
         return ResponseEntity.ok(productService.search(filter));
     }
