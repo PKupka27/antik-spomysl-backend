@@ -35,6 +35,7 @@ import cz.antik.newsletter.model.antik.ReservationStatus;
 import cz.antik.newsletter.model.mappers.ReservationMapper;
 import cz.antik.newsletter.repository.ProductRepository;
 import cz.antik.newsletter.repository.ReservationRepository;
+import cz.antik.newsletter.repository.SoldProductRepository;
 import cz.antik.newsletter.service.GoogleDocsService;
 
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,7 @@ public class ReservationServiceImpl implements ReservationService {
         ReservationAction.DIVIDE, this::handleDivide
     ));
     private final ProductRepository productRepository;
+    private final SoldProductRepository soldProductRepository;
 
     @Override
     public List<Reservation> getAllReservations(List<ReservationStatus> statuses) {
@@ -537,13 +539,22 @@ public class ReservationServiceImpl implements ReservationService {
 
     private List<String> getUnavailableProductCustomIds(Reservation reservation) {
         return reservation.getProducts().stream()
-            .map(product -> productRepository.findByCustomId(product.getCustomId()))
+            .map(product -> {
+                String customId = product.getCustomId();
+                ProductDAO found = productRepository.findByCustomId(customId);
+                if (found == null) {
+                    // Produkt není v aktivních — je archivovaný nebo neexistuje
+                    return customId;
+                }
+                if (found.getStatus() == ProductStatus.BOOKED
+                    || found.getStatus() == ProductStatus.SOLD
+                    || found.getStatus() == ProductStatus.WITHDRAWN
+                    || found.getStatus() == ProductStatus.LENT) {
+                    return customId;
+                }
+                return null;
+            })
             .filter(Objects::nonNull)
-            .filter(product -> product.getStatus() == ProductStatus.BOOKED
-                               || product.getStatus() == ProductStatus.SOLD
-                               || product.getStatus() == ProductStatus.WITHDRAWN
-                               || product.getStatus() == ProductStatus.LENT)
-            .map(ProductDAO::getCustomId)
             .toList();
     }
 
