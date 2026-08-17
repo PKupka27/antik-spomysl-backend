@@ -38,6 +38,7 @@ public class Product {
     private String category;
     private String customId;
     private Dimension dimension;
+    private Dimension innerDimension;
     private String description;
     private String descriptionEn;
     private ProductStatus status;
