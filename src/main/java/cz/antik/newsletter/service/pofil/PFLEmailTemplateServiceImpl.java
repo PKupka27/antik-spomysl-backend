@@ -1,10 +1,8 @@
 package cz.antik.newsletter.service.pofil;
 
-import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -20,7 +18,6 @@ public class PFLEmailTemplateServiceImpl implements PFLEmailTemplateService {
 
     private final PFLEmailTemplateRepository repository;
 
-    @PostConstruct
     public void initTemplates() {
         if (repository.count() > 0) return;
         long now = Instant.now().getEpochSecond();
