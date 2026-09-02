@@ -42,6 +42,11 @@ public class PFLEmailTemplateServiceImpl implements PFLEmailTemplateService {
         return toDTO(repository.save(dao));
     }
 
+    @Override
+    public void delete(String id) {
+        repository.deleteById(id);
+    }
+
     private PFLEmailTemplateDTO toDTO(PFLEmailTemplateDAO dao) {
         return PFLEmailTemplateDTO.builder()
             .id(dao.getId())

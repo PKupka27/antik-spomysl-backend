@@ -12,4 +12,6 @@ public interface PFLEmailTemplateService {
     Optional<PFLEmailTemplateDTO> getById(String id);
 
     PFLEmailTemplateDTO update(String id, PFLEmailTemplateDTO dto);
+
+    void delete(String id);
 }
