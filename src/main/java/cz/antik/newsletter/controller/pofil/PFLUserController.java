@@ -1,0 +1,37 @@
+package cz.antik.newsletter.controller.pofil;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import cz.antik.newsletter.model.pofil.dto.PFLUserDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLUserPageDTO;
+import cz.antik.newsletter.service.pofil.PFLUserService;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/pofil/users")
+@RequiredArgsConstructor
+public class PFLUserController {
+
+    private final PFLUserService userService;
+
+    @GetMapping
+    public ResponseEntity<PFLUserPageDTO> getUsers(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "30") int size,
+        @RequestParam(required = false) String query
+    ) {
+        return ResponseEntity.ok(userService.getUsers(page, size, query));
+    }
+
+    @GetMapping("/{userId}")
+    public ResponseEntity<PFLUserDTO> getById(@PathVariable int userId) {
+        return userService.getById(userId)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
+}

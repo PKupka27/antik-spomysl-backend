@@ -1,0 +1,12 @@
+package cz.antik.newsletter.repository.pofil;
+
+import org.springframework.data.mongodb.repository.MongoRepository;
+
+import java.util.Optional;
+
+import cz.antik.newsletter.model.pofil.dao.PFLUserDAO;
+
+public interface PFLUserRepository extends MongoRepository<PFLUserDAO, Integer> {
+
+    Optional<PFLUserDAO> findByEmail(String email);
+}
