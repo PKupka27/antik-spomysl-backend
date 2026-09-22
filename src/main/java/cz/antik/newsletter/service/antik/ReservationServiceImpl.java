@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -143,7 +144,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     public void handleEdit(Reservation dto, ReservationDAO dao) {
-        dao.setEndOfReservation(dto.getEndOfReservation());
+        dao.setEndOfReservation(toStartOfDayPrague(dto.getEndOfReservation()));
         dao.setNote(dto.getNote());
         dao.setCustomerNote(dto.getCustomerNote());
         removeUnavailableProducts(dto, dao);
@@ -183,7 +184,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void handleWaitForPayment(Reservation dto, ReservationDAO dao) {
-        dao.setEndOfReservation(LocalDate.now().plusDays(4).atStartOfDay(ZoneId.systemDefault()).toInstant());
+        dao.setEndOfReservation(LocalDate.now(ZoneId.of("Europe/Prague")).plusDays(4).atStartOfDay(ZoneId.of("Europe/Prague")).toInstant());
         dao.setTransportPrice(dto.getTransportPrice());
     }
 
@@ -204,7 +205,7 @@ public class ReservationServiceImpl implements ReservationService {
         dao.setNote(dto.getNote());
         dao.setCustomerNote(dto.getCustomerNote());
         if (dto.getEndOfReservation() != null) {
-            dao.setEndOfReservation(dto.getEndOfReservation().plus(10, ChronoUnit.HOURS));
+            dao.setEndOfReservation(toStartOfDayPrague(dto.getEndOfReservation()));
         }
         removeUnavailableProducts(dto, dao);
     }
@@ -398,9 +399,10 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public void checkExpirationComingReservations() {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
-        Instant start = tomorrow.atStartOfDay(ZoneId.systemDefault()).toInstant();
-        Instant end = tomorrow.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
+        ZoneId pragueZone = ZoneId.of("Europe/Prague");
+        LocalDate tomorrow = LocalDate.now(pragueZone).plusDays(1);
+        Instant start = tomorrow.atStartOfDay(pragueZone).toInstant();
+        Instant end = tomorrow.plusDays(1).atStartOfDay(pragueZone).toInstant();
 
         List<ReservationDAO> expiringReservations = reservationRepository.findReservationsExpiringTomorow(start, end);
         logger.info("Found expiring reservations: {}", expiringReservations.size());
@@ -632,10 +634,11 @@ public class ReservationServiceImpl implements ReservationService {
         ReservationDAO dao = reservationRepository.findById(id)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reservation not found"));
 
-        updateCommonFields(reservation, dao);
         dao.setNote(reservation.getNote());
         dao.setCustomerNote(reservation.getCustomerNote());
-        dao.setEndOfReservation(reservation.getEndOfReservation());
+        if (reservation.getEndOfReservation() != null) {
+            dao.setEndOfReservation(toStartOfDayPrague(reservation.getEndOfReservation()));
+        }
         removeUnavailableProducts(reservation, dao);
         reservationRepository.save(dao);
 
@@ -751,5 +754,11 @@ public class ReservationServiceImpl implements ReservationService {
             case RETURN_FROM_LENDING, ARCHIVE -> ReservationStatus.RESOLVED;
             default -> throw new ApiException(HttpStatus.NOT_FOUND, "Invalid action for reservation status mapping");
         };
+    }
+
+    private static final ZoneId PRAGUE = ZoneId.of("Europe/Prague");
+
+    private Instant toStartOfDayPrague(Instant instant) {
+        return instant.atZone(PRAGUE).toLocalDate().atStartOfDay(PRAGUE).toInstant();
     }
 }
