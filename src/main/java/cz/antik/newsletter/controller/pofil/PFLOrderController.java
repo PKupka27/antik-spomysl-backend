@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +38,7 @@ public class PFLOrderController {
     private final PFLOrderEmailService orderEmailService;
 
     @PostMapping
-    public ResponseEntity<PFLOrderDTO> createOrder(@RequestBody PFLCreateOrderRequest request) {
+    public ResponseEntity<PFLOrderDTO> createOrder(@Valid @RequestBody PFLCreateOrderRequest request) {
         return ResponseEntity.ok(orderService.createOrder(request));
     }
 

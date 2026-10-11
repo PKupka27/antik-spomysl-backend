@@ -63,6 +63,8 @@ public class PFLOrderDAO {
 
     private String note;
 
+    private Long termsAcceptedAt;
+
     private Long createdAt;
     private Long updatedAt;
 }

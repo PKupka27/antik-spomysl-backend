@@ -7,9 +7,12 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -56,6 +59,38 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             .filter(p -> p.getId() != null && p.getId().equals(request.getPaymentOptionId()))
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Invalid paymentOptionId: " + request.getPaymentOptionId()));
+
+        // null quantity → default 1
+        request.getItems().forEach(item -> {
+            if (item.getQuantity() == null) item.setQuantity(1);
+        });
+
+        // Duplicate pofilId check
+        Set<Integer> seen = new HashSet<>();
+        List<Integer> duplicates = request.getItems().stream()
+            .map(PFLOrderItemDTO::getPofilId)
+            .filter(id -> !seen.add(id))
+            .collect(Collectors.toList());
+        if (!duplicates.isEmpty()) {
+            throw new IllegalArgumentException("Duplicate pofilIds in order: " + duplicates);
+        }
+
+        // Delivery address validation
+        if (Boolean.TRUE.equals(request.getDifferentDeliveryAddress())) {
+            Map<String, String> deliveryFields = new LinkedHashMap<>();
+            deliveryFields.put("deliveryName", request.getDeliveryName());
+            deliveryFields.put("deliveryStreet", request.getDeliveryStreet());
+            deliveryFields.put("deliveryCity", request.getDeliveryCity());
+            deliveryFields.put("deliveryZip", request.getDeliveryZip());
+            deliveryFields.put("deliveryCountry", request.getDeliveryCountry());
+            List<String> missing = deliveryFields.entrySet().stream()
+                .filter(e -> e.getValue() == null || e.getValue().isBlank())
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toList());
+            if (!missing.isEmpty()) {
+                throw new IllegalArgumentException("Missing delivery address fields: " + missing);
+            }
+        }
 
         List<Integer> requestedPofilIds = request.getItems().stream()
             .map(PFLOrderItemDTO::getPofilId)
@@ -124,6 +159,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             .subtotal(subtotal.doubleValue())
             .total(total.doubleValue())
             .note(request.getNote())
+            .termsAcceptedAt(now)
             .createdAt(now)
             .updatedAt(now)
             .build();
