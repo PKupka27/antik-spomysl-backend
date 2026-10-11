@@ -4,21 +4,27 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLPaymentOptionDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
+import cz.antik.newsletter.repository.pofil.PFLProductRepository;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -36,31 +42,62 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     );
 
     private final PFLOrderRepository orderRepository;
+    private final PFLProductRepository productRepository;
     private final PFLOrderMapper orderMapper;
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
         PFLShippingOptionDTO shipping = SHIPPING_OPTIONS.stream()
-            .filter(s -> s.getId().equals(request.getShippingOptionId()))
+            .filter(s -> s.getId() != null && s.getId().equals(request.getShippingOptionId()))
             .findFirst()
-            .orElse(SHIPPING_OPTIONS.get(0));
+            .orElseThrow(() -> new IllegalArgumentException("Invalid shippingOptionId: " + request.getShippingOptionId()));
 
         PFLPaymentOptionDTO payment = PAYMENT_OPTIONS.stream()
-            .filter(p -> p.getId().equals(request.getPaymentOptionId()))
+            .filter(p -> p.getId() != null && p.getId().equals(request.getPaymentOptionId()))
             .findFirst()
-            .orElse(PAYMENT_OPTIONS.get(0));
+            .orElseThrow(() -> new IllegalArgumentException("Invalid paymentOptionId: " + request.getPaymentOptionId()));
 
-        double subtotal = request.getItems().stream()
-            .mapToDouble(i -> i.getPrice() * i.getQuantity())
-            .sum();
-        double total = subtotal + shipping.getCost();
+        List<Integer> requestedPofilIds = request.getItems().stream()
+            .map(PFLOrderItemDTO::getPofilId)
+            .collect(Collectors.toList());
+
+        Map<Integer, PFLProductDAO> productMap = productRepository.findByPofilIdIn(requestedPofilIds).stream()
+            .collect(Collectors.toMap(PFLProductDAO::getPofilId, p -> p));
+
+        List<Integer> unavailable = requestedPofilIds.stream()
+            .filter(id -> {
+                PFLProductDAO p = productMap.get(id);
+                return p == null || !"FOR_SALE".equals(p.getAdminStatus()) || p.getStock() == null || p.getStock() <= 0;
+            })
+            .collect(Collectors.toList());
+
+        if (!unavailable.isEmpty()) {
+            throw new PFLOrderValidationException(unavailable);
+        }
+
+        List<PFLOrderItemDAO> items = request.getItems().stream()
+            .map(itemDTO -> {
+                PFLProductDAO product = productMap.get(itemDTO.getPofilId());
+                return PFLOrderItemDAO.builder()
+                    .pofilId(product.getPofilId())
+                    .ident(product.getIdent())
+                    .title(product.getTitle())
+                    .price(calculateItemPrice(product))
+                    .imageFrontUrl(product.getImageFrontUrl())
+                    .quantity(itemDTO.getQuantity())
+                    .build();
+            })
+            .collect(Collectors.toList());
+
+        BigDecimal subtotal = items.stream()
+            .map(i -> BigDecimal.valueOf(i.getPrice()).multiply(BigDecimal.valueOf(i.getQuantity())))
+            .reduce(BigDecimal.ZERO, BigDecimal::add)
+            .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = subtotal.add(BigDecimal.valueOf(shipping.getCost()))
+            .setScale(2, RoundingMode.HALF_UP);
 
         long now = Instant.now().getEpochSecond();
         String orderNumber = "PFL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-
-        List<PFLOrderItemDAO> items = request.getItems().stream()
-            .map(orderMapper::toItemDAO)
-            .collect(Collectors.toList());
 
         PFLOrderDAO dao = PFLOrderDAO.builder()
             .orderNumber(orderNumber)
@@ -84,8 +121,8 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             .shippingCost(shipping.getCost())
             .paymentOptionId(payment.getId())
             .paymentName(payment.getName())
-            .subtotal(subtotal)
-            .total(total)
+            .subtotal(subtotal.doubleValue())
+            .total(total.doubleValue())
             .note(request.getNote())
             .createdAt(now)
             .updatedAt(now)
@@ -93,6 +130,16 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
         PFLOrderDAO saved = orderRepository.save(dao);
         return orderMapper.toDTO(saved);
+    }
+
+    static double calculateItemPrice(PFLProductDAO product) {
+        BigDecimal base = BigDecimal.valueOf(product.getPrice());
+        if (product.getDiscount() != null && product.getDiscount() > 0) {
+            BigDecimal factor = BigDecimal.valueOf(100 - product.getDiscount())
+                .divide(BigDecimal.valueOf(100));
+            return base.multiply(factor).setScale(2, RoundingMode.HALF_UP).doubleValue();
+        }
+        return base.setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
     @Override
@@ -125,6 +172,27 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         dao.setStatus(status);
         dao.setUpdatedAt(Instant.now().getEpochSecond());
         return orderMapper.toDTO(orderRepository.save(dao));
+    }
+
+    @Override
+    public PFLOrderDTO completeOrder(String orderNumber) {
+        PFLOrderDAO order = orderRepository.findByOrderNumber(orderNumber)
+            .orElseThrow(() -> new RuntimeException("Order not found: " + orderNumber));
+
+        if (order.getItems() != null) {
+            for (PFLOrderItemDAO item : order.getItems()) {
+                if (item.getPofilId() != null) {
+                    productRepository.findByPofilId(item.getPofilId()).ifPresent(product -> {
+                        product.setAdminStatus("SOLD");
+                        productRepository.save(product);
+                    });
+                }
+            }
+        }
+
+        order.setStatus("DELIVERED");
+        order.setUpdatedAt(Instant.now().getEpochSecond());
+        return orderMapper.toDTO(orderRepository.save(order));
     }
 
     @Override
