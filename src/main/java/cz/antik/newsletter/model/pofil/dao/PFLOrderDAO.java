@@ -64,9 +64,27 @@ public class PFLOrderDAO {
     private Integer paymentOptionId;
     private String paymentName;
 
-    // Totals (CZK)
+    // Totals (EUR)
     private Double subtotal;
     private Double total;
+
+    /** ISO 4217 currency code; always "EUR" for new orders. */
+    private String currency;
+
+    /** EUR/CZK exchange rate snapshot at order creation time. */
+    private Double exchangeRateEurCzk;
+
+    /** Informational CZK total (total * exchangeRateEurCzk, rounded to whole Kč). */
+    private Long totalCzk;
+
+    /** VAT rate fraction (e.g. 0.21). 0.0 when seller is not a VAT payer. */
+    private Double vatRate;
+
+    /** VAT amount extracted from total (total * vatRate / (1 + vatRate)). 0.0 when not a payer. */
+    private Double vatAmount;
+
+    /** True when prices already include VAT (vatPayer mode). */
+    private Boolean priceIncludesVat;
 
     private String note;
 

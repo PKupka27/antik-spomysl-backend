@@ -47,6 +47,12 @@ public class PFLOrderDTO {
 
     private Double subtotal;
     private Double total;
+    private String currency;
+    private Double exchangeRateEurCzk;
+    private Long totalCzk;
+    private Double vatRate;
+    private Double vatAmount;
+    private Boolean priceIncludesVat;
 
     private String note;
 

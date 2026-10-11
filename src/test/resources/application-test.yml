@@ -38,6 +38,8 @@ app:
   pofil:
     web-url: http://localhost:3000
     order-seq-start: 0
+    vat-rate: 0.21
+    vat-payer: false
   email:
     sendTo: test@test.com
     marie: test@test.com

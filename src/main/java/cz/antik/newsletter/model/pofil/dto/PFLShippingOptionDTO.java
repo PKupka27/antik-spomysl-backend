@@ -14,4 +14,6 @@ public class PFLShippingOptionDTO {
     private Integer id;
     private String name;
     private Double cost;
+    @Builder.Default
+    private String currency = "EUR";
 }

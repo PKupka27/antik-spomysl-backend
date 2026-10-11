@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.configuration.AppPofilProperties;
+import cz.antik.newsletter.model.antik.ConfigurationDTO;
 import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
@@ -34,6 +35,7 @@ import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLPaymentOptionDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
+import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
 import cz.antik.newsletter.repository.pofil.PFLProductRepository;
@@ -74,11 +76,15 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         "CANCELLED",  Set.of()
     );
 
+    private static final String EUR_CZK_KEY = "EUR_CZK";
+    private static final double EUR_CZK_DEFAULT = 27.0;
+
     private final PFLOrderRepository orderRepository;
     private final PFLProductRepository productRepository;
     private final MongoTemplate mongoTemplate;
     private final PFLOrderMapper orderMapper;
     private final AppPofilProperties appPofilProperties;
+    private final ConfigurationService configurationService;
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
@@ -178,13 +184,28 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                     .build());
             }
 
-            // 7. Compute totals
+            // 7. Compute totals and financial metadata
             BigDecimal subtotal = items.stream()
                 .map(i -> BigDecimal.valueOf(i.getPrice()).multiply(BigDecimal.valueOf(i.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
             BigDecimal total = subtotal.add(BigDecimal.valueOf(shipping.getCost()))
                 .setScale(2, RoundingMode.HALF_UP);
+
+            double exchangeRate = parseExchangeRate(configurationService.findByKey(EUR_CZK_KEY), EUR_CZK_DEFAULT);
+            long totalCzk = Math.round(total.doubleValue() * exchangeRate);
+
+            double vatRateVal = 0.0;
+            double vatAmountVal = 0.0;
+            boolean priceIncludesVat = false;
+            if (appPofilProperties.vatPayer()) {
+                vatRateVal = appPofilProperties.vatRate();
+                BigDecimal vatAmount = total
+                    .multiply(BigDecimal.valueOf(vatRateVal))
+                    .divide(BigDecimal.ONE.add(BigDecimal.valueOf(vatRateVal)), 2, RoundingMode.HALF_UP);
+                vatAmountVal = vatAmount.doubleValue();
+                priceIncludesVat = true;
+            }
 
             // 8. Build order with initial status history entry
             PFLOrderDAO dao = PFLOrderDAO.builder()
@@ -215,6 +236,12 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .paymentName(payment.getName())
                 .subtotal(subtotal.doubleValue())
                 .total(total.doubleValue())
+                .currency("EUR")
+                .exchangeRateEurCzk(exchangeRate)
+                .totalCzk(totalCzk)
+                .vatRate(vatRateVal)
+                .vatAmount(vatAmountVal)
+                .priceIncludesVat(priceIncludesVat)
                 .note(request.getNote())
                 .termsAcceptedAt(now)
                 .createdAt(now)
@@ -264,6 +291,12 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     // ─── helpers ───────────────────────────────────────────────────────────────
+
+    private static double parseExchangeRate(ConfigurationDTO dto, double defaultValue) {
+        if (dto == null || dto.getValue() == null) return defaultValue;
+        try { return Double.parseDouble(dto.getValue()); }
+        catch (NumberFormatException e) { return defaultValue; }
+    }
 
     /**
      * Returns the next sequential order number for the given year.

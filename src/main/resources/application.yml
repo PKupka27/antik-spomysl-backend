@@ -63,6 +63,8 @@ app:
   pofil:
     web-url: http://localhost:3000
     order-seq-start: 0
+    vat-rate: 0.21   # fraction, e.g. 0.21 = 21 %; used only when vat-payer=true
+    vat-payer: false # set true if seller is a VAT payer
   email:
     sendTo: obchod@antik-spomysl.cz
     marie: marie@antik-spomysl.cz

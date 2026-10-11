@@ -87,4 +87,8 @@ public class PFLCreateOrderRequest {
     @NotNull(message = "Terms must be accepted")
     @AssertTrue(message = "Terms must be accepted")
     private Boolean termsAccepted;
+
+    /** Display currency preference (EUR/CZK/USD). Stored only — all calculations are in EUR. */
+    @Size(max = 3)
+    private String displayCurrency;
 }
