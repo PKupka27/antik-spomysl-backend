@@ -4,6 +4,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import lombok.AllArgsConstructor;
@@ -24,7 +25,7 @@ public class PFLOrderDAO {
     @Indexed(unique = true)
     private String orderNumber;
 
-    private String status; // PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED
+    private String status; // PENDING, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED
 
     // Customer
     private String customerName;
@@ -44,6 +45,10 @@ public class PFLOrderDAO {
     private String deliveryCity;
     private String deliveryZip;
     private String deliveryCountry;
+
+    // Status history
+    @Builder.Default
+    private List<PFLStatusHistoryEntry> statusHistory = new ArrayList<>();
 
     // Items
     private List<PFLOrderItemDAO> items;

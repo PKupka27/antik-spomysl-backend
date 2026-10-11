@@ -50,5 +50,7 @@ public class PFLProductDAO {
     private Integer discount;
 
     private String adminStatus;
+    private Long soldAt;
+    private String soldOrderNumber;
     private Long insertedAt;
 }

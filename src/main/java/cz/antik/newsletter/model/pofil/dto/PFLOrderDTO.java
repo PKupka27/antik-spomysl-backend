@@ -2,6 +2,7 @@ package cz.antik.newsletter.model.pofil.dto;
 
 import java.util.List;
 
+import cz.antik.newsletter.model.pofil.dao.PFLStatusHistoryEntry;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -33,6 +34,7 @@ public class PFLOrderDTO {
     private String deliveryZip;
     private String deliveryCountry;
 
+    private List<PFLStatusHistoryEntry> statusHistory;
     private List<PFLOrderItemDTO> items;
 
     private Integer shippingOptionId;

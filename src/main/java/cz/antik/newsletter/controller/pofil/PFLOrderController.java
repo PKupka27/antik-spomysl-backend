@@ -63,7 +63,8 @@ public class PFLOrderController {
         @PathVariable String orderNumber,
         @RequestBody Map<String, String> body
     ) {
-        return ResponseEntity.ok(orderService.updateStatus(orderNumber, body.get("status")));
+        return ResponseEntity.ok(orderService.updateStatus(
+            orderNumber, body.get("status"), body.get("note")));
     }
 
     @PostMapping("/{orderNumber}/send-email")
@@ -101,5 +102,10 @@ public class PFLOrderController {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
         return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidTransition(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 }

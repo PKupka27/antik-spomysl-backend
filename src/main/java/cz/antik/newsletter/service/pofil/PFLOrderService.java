@@ -17,7 +17,9 @@ public interface PFLOrderService {
 
     Optional<PFLOrderDTO> getOrderByNumber(String orderNumber);
 
-    PFLOrderDTO updateStatus(String orderNumber, String status);
+    PFLOrderDTO updateStatus(String orderNumber, String status, String note);
+
+    PFLOrderDTO completeOrder(String orderNumber);
 
     List<PFLShippingOptionDTO> getShippingOptions();
 
