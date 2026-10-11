@@ -45,4 +45,6 @@ public class PFLUserDAO {
     private String lastLoginAt;
     private Integer loginCount;
     private String discount;
+
+    private String confirmationToken;
 }

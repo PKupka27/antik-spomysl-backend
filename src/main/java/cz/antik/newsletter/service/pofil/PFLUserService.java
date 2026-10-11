@@ -10,4 +10,10 @@ public interface PFLUserService {
     PFLUserPageDTO getUsers(int page, int size, String query);
 
     Optional<PFLUserDTO> getById(int userId);
+
+    int deactivateAllUsers();
+
+    int sendConfirmationEmails();
+
+    boolean confirmUser(String token);
 }

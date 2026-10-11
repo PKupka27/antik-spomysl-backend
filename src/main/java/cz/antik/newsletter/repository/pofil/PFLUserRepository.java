@@ -9,4 +9,8 @@ import cz.antik.newsletter.model.pofil.dao.PFLUserDAO;
 public interface PFLUserRepository extends MongoRepository<PFLUserDAO, Integer> {
 
     Optional<PFLUserDAO> findByEmail(String email);
+
+    Optional<PFLUserDAO> findByConfirmationToken(String confirmationToken);
+
+    long countByLoginCountGreaterThanEqual(int loginCount);
 }
