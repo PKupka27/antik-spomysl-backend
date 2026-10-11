@@ -12,15 +12,21 @@ import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
+import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
@@ -55,6 +61,7 @@ class PFLOrderServiceImplIntegrationTest {
     void setUp() {
         mongoTemplate.dropCollection(PFLProductDAO.class);
         mongoTemplate.dropCollection(PFLOrderDAO.class);
+        mongoTemplate.dropCollection(PFLCounterDAO.class);
     }
 
     // ─── helpers ────────────────────────────────────────────────────────────
@@ -201,5 +208,94 @@ class PFLOrderServiceImplIntegrationTest {
         // Order still DELIVERED
         assertThat(orderRepository.findByOrderNumber(order.getOrderNumber()).get().getStatus())
             .isEqualTo("DELIVERED");
+    }
+
+    /**
+     * Three sequential orders must get consecutive year-prefixed numbers:
+     * YYYY00001, YYYY00002, YYYY00003. variableSymbol must equal orderNumber (all digits).
+     */
+    @Test
+    void sequentialOrders_haveConsecutiveNumbersAndVariableSymbol() {
+        savedProduct(10, 1);
+        savedProduct(11, 1);
+        savedProduct(12, 1);
+
+        int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
+        String prefix = String.valueOf(year);
+
+        PFLOrderDTO o1 = orderService.createOrder(orderRequest(10));
+        PFLOrderDTO o2 = orderService.createOrder(orderRequest(11));
+        PFLOrderDTO o3 = orderService.createOrder(orderRequest(12));
+
+        assertThat(o1.getOrderNumber()).isEqualTo(prefix + "00001");
+        assertThat(o2.getOrderNumber()).isEqualTo(prefix + "00002");
+        assertThat(o3.getOrderNumber()).isEqualTo(prefix + "00003");
+
+        // variableSymbol must be all digits and equal to orderNumber
+        assertThat(o1.getVariableSymbol()).matches("\\d+").isEqualTo(o1.getOrderNumber());
+        assertThat(o2.getVariableSymbol()).matches("\\d+").isEqualTo(o2.getOrderNumber());
+        assertThat(o3.getVariableSymbol()).matches("\\d+").isEqualTo(o3.getOrderNumber());
+
+        // max 10 digits
+        assertThat(o1.getOrderNumber()).hasSizeLessThanOrEqualTo(10);
+    }
+
+    /**
+     * 20 concurrent orders (each for a distinct product) must all succeed
+     * and receive 20 unique order numbers with no gaps (seq 1..20).
+     */
+    @Test
+    void concurrentOrders_20unique_noGaps() throws InterruptedException {
+        int n = 20;
+        for (int i = 100; i < 100 + n; i++) {
+            savedProduct(i, 1);
+        }
+
+        Set<String> orderNumbers = ConcurrentHashMap.newKeySet();
+        AtomicInteger successCount = new AtomicInteger(0);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch  = new CountDownLatch(n);
+
+        ExecutorService executor = Executors.newFixedThreadPool(n);
+        for (int i = 100; i < 100 + n; i++) {
+            final int pofilId = i;
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    PFLOrderDTO order = orderService.createOrder(orderRequest(pofilId));
+                    orderNumbers.add(order.getOrderNumber());
+                    successCount.incrementAndGet();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception e) {
+                    // unexpected failures counted as missing
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+
+        startLatch.countDown();
+        doneLatch.await(30, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        assertThat(successCount.get()).isEqualTo(n);
+        assertThat(orderNumbers).hasSize(n);
+
+        // All numbers are numeric and ≤10 chars
+        orderNumbers.forEach(num -> {
+            assertThat(num).matches("\\d+");
+            assertThat(num).hasSizeLessThanOrEqualTo(10);
+        });
+
+        // Sequences form a contiguous range 1..n (no gaps)
+        int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
+        Set<Long> expectedSeqs = IntStream.rangeClosed(1, n)
+            .mapToObj(Long::valueOf)
+            .collect(Collectors.toSet());
+        Set<Long> actualSeqs = orderNumbers.stream()
+            .map(num -> Long.parseLong(num.substring(4))) // strip year prefix
+            .collect(Collectors.toSet());
+        assertThat(actualSeqs).isEqualTo(expectedSeqs);
     }
 }

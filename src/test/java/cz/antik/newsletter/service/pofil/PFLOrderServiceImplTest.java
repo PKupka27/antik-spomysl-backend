@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import cz.antik.newsletter.configuration.AppPofilProperties;
+import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
@@ -41,8 +43,17 @@ class PFLOrderServiceImplTest {
     @Mock PFLProductRepository productRepository;
     @Mock MongoTemplate mongoTemplate;
     @Mock PFLOrderMapper orderMapper;
+    @Mock AppPofilProperties appPofilProperties;
 
     @InjectMocks PFLOrderServiceImpl service;
+
+    private void stubCounter() {
+        PFLCounterDAO counter = new PFLCounterDAO();
+        counter.setId("order-test");
+        counter.setSeq(1L);
+        doReturn(counter).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLCounterDAO.class));
+    }
 
     private PFLProductDAO dbProduct(int pofilId, double price, int discount, int stock) {
         PFLProductDAO p = new PFLProductDAO();
@@ -71,6 +82,7 @@ class PFLOrderServiceImplTest {
 
     @Test
     void createOrder_usesDbPriceNotClientPrice() {
+        stubCounter();
         // DB: price=12.50, no discount; findAndModify returns stock=1 (after dec: was 2→1)
         PFLProductDAO returned = dbProduct(1, 12.50, 0, 1);
 
@@ -90,6 +102,7 @@ class PFLOrderServiceImplTest {
 
     @Test
     void createOrder_appliesDiscount() {
+        stubCounter();
         // DB: price=10, discount=20 → expected item.price=8.00
         PFLProductDAO returned = dbProduct(2, 10.0, 20, 0); // stock hits 0
 
@@ -107,6 +120,7 @@ class PFLOrderServiceImplTest {
 
     @Test
     void createOrder_unavailableProduct_throwsAndDoesNotSave() {
+        stubCounter();
         // findAndModify returns null → product not available (covers: not found, out of stock, not FOR_SALE)
         doReturn(null).when(mongoTemplate)
             .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));

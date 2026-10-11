@@ -35,6 +35,9 @@ bezkoder:
     jwtRefreshExpirationMs: 864000000
 
 app:
+  pofil:
+    web-url: http://localhost:3000
+    order-seq-start: 0
   email:
     sendTo: test@test.com
     marie: test@test.com

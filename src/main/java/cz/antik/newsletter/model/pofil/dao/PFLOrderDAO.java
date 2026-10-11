@@ -25,6 +25,8 @@ public class PFLOrderDAO {
     @Indexed(unique = true)
     private String orderNumber;
 
+    private String variableSymbol;
+
     private String status; // PENDING, CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED
 
     // Customer

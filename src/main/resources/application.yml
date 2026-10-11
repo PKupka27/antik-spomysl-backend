@@ -62,6 +62,7 @@ bezkoder:
 app:
   pofil:
     web-url: http://localhost:3000
+    order-seq-start: 0
   email:
     sendTo: obchod@antik-spomysl.cz
     marie: marie@antik-spomysl.cz

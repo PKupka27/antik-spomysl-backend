@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -18,9 +20,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
+import cz.antik.newsletter.configuration.AppPofilProperties;
+import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
@@ -75,6 +78,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     private final PFLProductRepository productRepository;
     private final MongoTemplate mongoTemplate;
     private final PFLOrderMapper orderMapper;
+    private final AppPofilProperties appPofilProperties;
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
@@ -121,9 +125,12 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             }
         }
 
-        // 5. Generate order number early — needed as soldOrderNumber on the product
+        // 5. Generate sequential order number — YYYYNNNNN format, e.g. "202600001"
         long now = Instant.now().getEpochSecond();
-        String orderNumber = "PFL-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
+        long seq = nextOrderSeq(year);
+        String orderNumber = String.format("%d%05d", year, seq);
+        String variableSymbol = orderNumber; // all digits, ≤10 chars
 
         // 6. Atomic reservation (findAndModify per item) with compensating rollback on failure
         List<PFLOrderItemDAO> items = new ArrayList<>();
@@ -182,6 +189,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             // 8. Build order with initial status history entry
             PFLOrderDAO dao = PFLOrderDAO.builder()
                 .orderNumber(orderNumber)
+                .variableSymbol(variableSymbol)
                 .status("PENDING")
                 .statusHistory(new ArrayList<>(List.of(
                     PFLStatusHistoryEntry.builder().status("PENDING").at(now).build()
@@ -256,6 +264,33 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     // ─── helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Returns the next sequential order number for the given year.
+     * Counter key: "order-{year}" in pflCounters collection.
+     * First call for a year: initializes seq to orderSeqStart via $setOnInsert, then increments.
+     * Subsequent calls: increments the existing seq atomically.
+     */
+    private long nextOrderSeq(int year) {
+        String counterId = "order-" + year;
+        // Ensure counter exists with seqStart as the initial value (no-op if already exists)
+        mongoTemplate.upsert(
+            query(where("_id").is(counterId)),
+            new Update().setOnInsert("seq", (long) appPofilProperties.orderSeqStart()),
+            PFLCounterDAO.class
+        );
+        // Atomically increment and return the new value
+        PFLCounterDAO counter = mongoTemplate.findAndModify(
+            query(where("_id").is(counterId)),
+            new Update().inc("seq", 1L),
+            FindAndModifyOptions.options().returnNew(true),
+            PFLCounterDAO.class
+        );
+        if (counter == null) {
+            throw new RuntimeException("Failed to generate order sequence for year " + year);
+        }
+        return counter.getSeq();
+    }
 
     /**
      * Compensating rollback: increments stock and restores adminStatus=FOR_SALE

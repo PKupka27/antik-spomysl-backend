@@ -16,6 +16,7 @@ public class PFLOrderDTO {
 
     private String id;
     private String orderNumber;
+    private String variableSymbol;
     private String status;
 
     private String customerName;
