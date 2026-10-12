@@ -12,4 +12,6 @@ public interface PFLCategoryRepository extends MongoRepository<PFLCategoryDAO, I
     List<PFLCategoryDAO> findByParentId(Integer parentId);
 
     Optional<PFLCategoryDAO> findFirstBySlug(String slug);
+
+    List<PFLCategoryDAO> findAllBySlug(String slug);
 }

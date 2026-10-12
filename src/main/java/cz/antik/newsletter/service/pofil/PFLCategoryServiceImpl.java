@@ -2,6 +2,7 @@ package cz.antik.newsletter.service.pofil;
 
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -43,6 +44,29 @@ public class PFLCategoryServiceImpl implements PFLCategoryService {
     public Optional<PFLCategoryDTO> findById(Integer id) {
         return categoryRepository.findById(id)
             .map(this::toDTOWithChildren);
+    }
+
+    @Override
+    public List<PFLCategoryDTO> findAllBySlug(String slug) {
+        return categoryRepository.findAllBySlug(slug).stream()
+            .map(categoryMapper::toDTO)
+            .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PFLCategoryDTO> findAncestors(Integer id) {
+        List<PFLCategoryDTO> path = new ArrayList<>();
+        Optional<PFLCategoryDAO> current = categoryRepository.findById(id);
+        if (current.isEmpty()) return path;
+
+        Integer parentId = current.get().getParentId();
+        while (parentId != null) {
+            Optional<PFLCategoryDAO> parent = categoryRepository.findById(parentId);
+            if (parent.isEmpty()) break;
+            path.add(0, categoryMapper.toDTO(parent.get()));
+            parentId = parent.get().getParentId();
+        }
+        return path;
     }
 
     private PFLCategoryDTO toDTOWithChildren(PFLCategoryDAO dao) {

@@ -14,4 +14,8 @@ public interface PFLCategoryService {
     Optional<PFLCategoryDTO> findBySlug(String slug);
 
     Optional<PFLCategoryDTO> findById(Integer id);
+
+    List<PFLCategoryDTO> findAncestors(Integer id);
+
+    List<PFLCategoryDTO> findAllBySlug(String slug);
 }
