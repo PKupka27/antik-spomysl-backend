@@ -23,6 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -98,7 +99,7 @@ class PFLOrderServiceImplIntegrationTest {
             .build();
     }
 
-    // ─── tests ──────────────────────────────────────────────────────────────
+    // ─── existing tests ──────────────────────────────────────────────────────
 
     /**
      * Two concurrent orders for the same product (stock=1):
@@ -130,7 +131,7 @@ class PFLOrderServiceImplIntegrationTest {
             });
         }
 
-        startLatch.countDown(); // release both threads simultaneously
+        startLatch.countDown();
         doneLatch.await(10, TimeUnit.SECONDS);
         executor.shutdown();
 
@@ -154,16 +155,13 @@ class PFLOrderServiceImplIntegrationTest {
         assertThat(productRepository.findByPofilId(2).get().getStock()).isEqualTo(0);
         assertThat(productRepository.findByPofilId(2).get().getAdminStatus()).isEqualTo("SOLD");
 
-        // First cancel: stock restored
         orderService.updateStatus(order.getOrderNumber(), "CANCELLED", null);
         assertThat(productRepository.findByPofilId(2).get().getStock()).isEqualTo(1);
         assertThat(productRepository.findByPofilId(2).get().getAdminStatus()).isEqualTo("FOR_SALE");
 
-        // Second cancel: rejected by state machine
         assertThatThrownBy(() -> orderService.updateStatus(order.getOrderNumber(), "CANCELLED", null))
             .isInstanceOf(IllegalStateException.class);
 
-        // Stock unchanged after rejected cancel
         assertThat(productRepository.findByPofilId(2).get().getStock()).isEqualTo(1);
     }
 
@@ -173,25 +171,20 @@ class PFLOrderServiceImplIntegrationTest {
      */
     @Test
     void partialFailure_firstItemStockRestored_orderNotSaved() {
-        savedProduct(3, 1); // product 3 available
-        // product 4 not inserted → unavailable
+        savedProduct(3, 1);
 
         assertThatThrownBy(() -> orderService.createOrder(orderRequest(3, 4)))
             .isInstanceOf(PFLOrderValidationException.class)
             .satisfies(e -> assertThat(((PFLOrderValidationException) e).getUnavailablePofilIds())
                 .containsExactly(4));
 
-        // Product 3 stock must be fully restored
         assertThat(productRepository.findByPofilId(3).get().getStock()).isEqualTo(1);
         assertThat(productRepository.findByPofilId(3).get().getAdminStatus()).isEqualTo("FOR_SALE");
-
-        // No order persisted
         assertThat(orderRepository.count()).isEqualTo(0);
     }
 
     /**
-     * Invalid status transition (DELIVERED → PENDING) must throw and leave
-     * the order in DELIVERED state.
+     * Invalid status transition (DELIVERED → PENDING) must throw and leave order unchanged.
      */
     @Test
     void invalidTransition_throwsAndLeavesOrderUnchanged() {
@@ -205,14 +198,16 @@ class PFLOrderServiceImplIntegrationTest {
         assertThatThrownBy(() -> orderService.updateStatus(order.getOrderNumber(), "PENDING", null))
             .isInstanceOf(IllegalStateException.class);
 
-        // Order still DELIVERED
         assertThat(orderRepository.findByOrderNumber(order.getOrderNumber()).get().getStatus())
             .isEqualTo("DELIVERED");
     }
 
     /**
-     * Three sequential orders must get consecutive year-prefixed numbers:
-     * YYYY00001, YYYY00002, YYYY00003. variableSymbol must equal orderNumber (all digits).
+     * Three sequential orders must get consecutive year-prefixed numbers.
+     * variableSymbol must equal orderNumber (all digits).
+     *
+     * NOTE: gaps in variableSymbol are acceptable when reservations fail (seq is allocated
+     * before reservation, so a failed reservation leaves a gap). This is intentional.
      */
     @Test
     void sequentialOrders_haveConsecutiveNumbersAndVariableSymbol() {
@@ -231,12 +226,10 @@ class PFLOrderServiceImplIntegrationTest {
         assertThat(o2.getOrderNumber()).isEqualTo(prefix + "00002");
         assertThat(o3.getOrderNumber()).isEqualTo(prefix + "00003");
 
-        // variableSymbol must be all digits and equal to orderNumber
         assertThat(o1.getVariableSymbol()).matches("\\d+").isEqualTo(o1.getOrderNumber());
         assertThat(o2.getVariableSymbol()).matches("\\d+").isEqualTo(o2.getOrderNumber());
         assertThat(o3.getVariableSymbol()).matches("\\d+").isEqualTo(o3.getOrderNumber());
 
-        // max 10 digits
         assertThat(o1.getOrderNumber()).hasSizeLessThanOrEqualTo(10);
     }
 
@@ -268,7 +261,7 @@ class PFLOrderServiceImplIntegrationTest {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } catch (Exception e) {
-                    // unexpected failures counted as missing
+                    // unexpected
                 } finally {
                     doneLatch.countDown();
                 }
@@ -282,20 +275,122 @@ class PFLOrderServiceImplIntegrationTest {
         assertThat(successCount.get()).isEqualTo(n);
         assertThat(orderNumbers).hasSize(n);
 
-        // All numbers are numeric and ≤10 chars
         orderNumbers.forEach(num -> {
             assertThat(num).matches("\\d+");
             assertThat(num).hasSizeLessThanOrEqualTo(10);
         });
 
-        // Sequences form a contiguous range 1..n (no gaps)
         int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
         Set<Long> expectedSeqs = IntStream.rangeClosed(1, n)
             .mapToObj(Long::valueOf)
             .collect(Collectors.toSet());
         Set<Long> actualSeqs = orderNumbers.stream()
-            .map(num -> Long.parseLong(num.substring(4))) // strip year prefix
+            .map(num -> Long.parseLong(num.substring(4)))
             .collect(Collectors.toSet());
         assertThat(actualSeqs).isEqualTo(expectedSeqs);
+    }
+
+    // ─── new tests ───────────────────────────────────────────────────────────
+
+    /**
+     * Two concurrent CANCELLED attempts on the same PENDING order:
+     * stock must be restored exactly once (+1), second cancel must get 409.
+     */
+    @Test
+    void concurrentCancel_stockRestoredOnce_secondGets409() throws InterruptedException {
+        savedProduct(200, 1);
+        PFLOrderDTO order = orderService.createOrder(orderRequest(200));
+
+        AtomicInteger successCount = new AtomicInteger(0);
+        AtomicInteger conflictCount = new AtomicInteger(0);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch  = new CountDownLatch(2);
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        for (int i = 0; i < 2; i++) {
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    orderService.updateStatus(order.getOrderNumber(), "CANCELLED", null);
+                    successCount.incrementAndGet();
+                } catch (IllegalStateException e) {
+                    conflictCount.incrementAndGet();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+
+        startLatch.countDown();
+        doneLatch.await(10, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        assertThat(successCount.get()).isEqualTo(1);
+        assertThat(conflictCount.get()).isEqualTo(1);
+
+        // Stock restored exactly once
+        PFLProductDAO product = productRepository.findByPofilId(200).orElseThrow();
+        assertThat(product.getStock()).isEqualTo(1);
+        assertThat(product.getAdminStatus()).isEqualTo("FOR_SALE");
+    }
+
+    /**
+     * Cancel an order for a product whose soldOrderNumber has been changed by an admin
+     * (simulating a product being reassigned). Stock must NOT be restored.
+     */
+    @Test
+    void cancel_productReassigned_stockUnchanged() {
+        savedProduct(201, 1);
+        PFLOrderDTO order = orderService.createOrder(orderRequest(201));
+
+        // Admin changes the soldOrderNumber to a different order (simulates reassignment)
+        mongoTemplate.updateFirst(
+            org.springframework.data.mongodb.core.query.Query.query(
+                org.springframework.data.mongodb.core.query.Criteria.where("pofilId").is(201)),
+            new org.springframework.data.mongodb.core.query.Update()
+                .set("soldOrderNumber", "DIFFERENT_ORDER")
+                .unset("reservedOrderNumber"),
+            PFLProductDAO.class);
+
+        int stockBefore = productRepository.findByPofilId(201).get().getStock();
+
+        orderService.updateStatus(order.getOrderNumber(), "CANCELLED", null);
+
+        // Stock must remain unchanged because the product no longer belongs to this order
+        assertThat(productRepository.findByPofilId(201).get().getStock()).isEqualTo(stockBefore);
+    }
+
+    /**
+     * completeOrder from CANCELLED must throw 409 (CANCELLED is a terminal state).
+     */
+    @Test
+    void completeOrder_fromCancelled_throws409() {
+        savedProduct(202, 1);
+        PFLOrderDTO order = orderService.createOrder(orderRequest(202));
+        orderService.updateStatus(order.getOrderNumber(), "CANCELLED", null);
+
+        assertThatThrownBy(() -> orderService.completeOrder(order.getOrderNumber()))
+            .isInstanceOf(IllegalStateException.class);
+    }
+
+    /**
+     * updateStatus with missing "status" field (null) → IllegalArgumentException → 400.
+     */
+    @Test
+    void updateStatus_nullStatus_throwsIllegalArgument() {
+        assertThatThrownBy(() -> orderService.updateStatus("ANY", null, null))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /**
+     * getOrderByNumber for a non-existent order number returns empty Optional (controller → 404).
+     * updateStatus on non-existent order → PFLNotFoundException → 404.
+     */
+    @Test
+    void nonExistentOrder_updateStatus_throwsPFLNotFoundException() {
+        assertThatThrownBy(() -> orderService.updateStatus("NONEXISTENT", "CONFIRMED", null))
+            .isInstanceOf(PFLNotFoundException.class);
     }
 }

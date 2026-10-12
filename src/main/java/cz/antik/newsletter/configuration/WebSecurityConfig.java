@@ -103,6 +103,9 @@ public class WebSecurityConfig {
                                            .requestMatchers("/sold-products/**").hasRole("ADMIN")
                                            .requestMatchers("/upload/**").hasRole("ADMIN")
 //                                           .requestMatchers("/translation/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.POST, "/pofil/orders/*/send-email").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.PATCH, "/pofil/orders/*/status").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.POST, "/pofil/orders/*/complete").hasRole("ADMIN")
                                            .anyRequest().permitAll()
             );
 

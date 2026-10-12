@@ -1,8 +1,6 @@
 package cz.antik.newsletter.controller.pofil;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,19 +12,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
-import cz.antik.newsletter.model.pofil.dto.PFLOrderEmailRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLPaymentOptionDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 import cz.antik.newsletter.service.pofil.PFLOrderEmailService;
 import cz.antik.newsletter.service.pofil.PFLOrderService;
-import cz.antik.newsletter.service.pofil.PFLOrderValidationException;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -67,12 +62,16 @@ public class PFLOrderController {
             orderNumber, body.get("status"), body.get("note")));
     }
 
+    /**
+     * Sends a templated email to the customer. Body: {"templateKey": "ORDER_CONFIRMED"}.
+     * Requires ADMIN role (enforced in WebSecurityConfig).
+     */
     @PostMapping("/{orderNumber}/send-email")
     public ResponseEntity<Void> sendEmail(
         @PathVariable String orderNumber,
-        @RequestBody PFLOrderEmailRequest request
+        @RequestBody Map<String, String> body
     ) {
-        orderEmailService.sendOrderEmail(orderNumber, request);
+        orderEmailService.sendOrderEmail(orderNumber, body.get("templateKey"));
         return ResponseEntity.noContent().build();
     }
 
@@ -89,23 +88,5 @@ public class PFLOrderController {
     @GetMapping("/payment-options")
     public ResponseEntity<List<PFLPaymentOptionDTO>> getPaymentOptions() {
         return ResponseEntity.ok(orderService.getPaymentOptions());
-    }
-
-    @ExceptionHandler(PFLOrderValidationException.class)
-    public ResponseEntity<Map<String, Object>> handleOrderValidation(PFLOrderValidationException ex) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("error", "PRODUCTS_UNAVAILABLE");
-        body.put("pofilIds", ex.getUnavailablePofilIds());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
-        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidTransition(IllegalStateException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 }

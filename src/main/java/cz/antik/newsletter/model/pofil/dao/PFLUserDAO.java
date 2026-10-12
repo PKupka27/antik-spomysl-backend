@@ -46,5 +46,9 @@ public class PFLUserDAO {
     private Integer loginCount;
     private String discount;
 
+    @Indexed(unique = true, sparse = true)
     private String confirmationToken;
+
+    /** Epoch-second timestamp of when the confirmation email was successfully sent; null = not yet sent. */
+    private Long confirmationSentAt;
 }

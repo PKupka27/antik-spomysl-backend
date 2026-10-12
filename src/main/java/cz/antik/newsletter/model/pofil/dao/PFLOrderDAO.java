@@ -1,6 +1,7 @@
 package cz.antik.newsletter.model.pofil.dao;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -17,6 +18,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 @Document(collection = "pflOrders")
+@CompoundIndex(def = "{'status': 1, 'createdAt': -1}")
 public class PFLOrderDAO {
 
     @Id
