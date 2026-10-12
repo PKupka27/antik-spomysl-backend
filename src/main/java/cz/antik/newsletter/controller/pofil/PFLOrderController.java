@@ -58,8 +58,10 @@ public class PFLOrderController {
         @PathVariable String orderNumber,
         @RequestBody Map<String, String> body
     ) {
+        String sendEmailStr = body.get("sendEmail");
+        boolean sendEmail = sendEmailStr == null || !"false".equalsIgnoreCase(sendEmailStr);
         return ResponseEntity.ok(orderService.updateStatus(
-            orderNumber, body.get("status"), body.get("note")));
+            orderNumber, body.get("status"), body.get("note"), body.get("trackingNumber"), sendEmail));
     }
 
     /**

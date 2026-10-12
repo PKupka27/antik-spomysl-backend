@@ -1,6 +1,7 @@
 package cz.antik.newsletter.service.pofil;
 
 import org.bson.Document;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -30,6 +31,8 @@ import cz.antik.newsletter.configuration.AppPofilProperties;
 import cz.antik.newsletter.model.antik.ConfigurationDTO;
 import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
+import cz.antik.newsletter.service.pofil.event.PFLOrderCreatedEvent;
+import cz.antik.newsletter.service.pofil.event.PFLOrderStatusChangedEvent;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLStatusHistoryEntry;
@@ -87,6 +90,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     private final PFLOrderMapper orderMapper;
     private final AppPofilProperties appPofilProperties;
     private final ConfigurationService configurationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
@@ -257,6 +261,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .build();
 
             PFLOrderDAO saved = orderRepository.save(dao);
+            eventPublisher.publishEvent(new PFLOrderCreatedEvent(this, saved));
             return orderMapper.toDTO(saved);
 
         } catch (RuntimeException e) {
@@ -266,7 +271,8 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     @Override
-    public PFLOrderDTO updateStatus(String orderNumber, String status, String note) {
+    public PFLOrderDTO updateStatus(String orderNumber, String status, String note,
+                                    String trackingNumber, boolean sendEmail) {
         // Validate target status before any DB calls (Set.of().contains(null) throws NPE)
         if (status == null || !VALID_TRANSITIONS.containsKey(status)) {
             throw new IllegalArgumentException("Unknown or missing status: " + status);
@@ -285,12 +291,17 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             .status(status).at(now).note(note).build();
 
         // Atomic conditional update: succeeds only if status hasn't changed concurrently
+        Update update = new Update()
+            .set("status", status)
+            .set("updatedAt", now)
+            .push("statusHistory", entry);
+        if (trackingNumber != null && !trackingNumber.isBlank()) {
+            update.set("trackingNumber", trackingNumber);
+        }
+
         PFLOrderDAO updated = mongoTemplate.findAndModify(
             query(where("orderNumber").is(orderNumber).and("status").is(current)),
-            new Update()
-                .set("status", status)
-                .set("updatedAt", now)
-                .push("statusHistory", entry),
+            update,
             FindAndModifyOptions.options().returnNew(true),
             PFLOrderDAO.class);
 
@@ -303,13 +314,14 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             restoreStockForOrder(order, orderNumber);
         }
 
+        eventPublisher.publishEvent(new PFLOrderStatusChangedEvent(this, updated, status, sendEmail));
         return orderMapper.toDTO(updated);
     }
 
     @Override
     public PFLOrderDTO completeOrder(String orderNumber) {
         // Completing an order = transitioning to DELIVERED via the state machine
-        return updateStatus(orderNumber, "DELIVERED", null);
+        return updateStatus(orderNumber, "DELIVERED", null, null, true);
     }
 
     // ─── helpers ───────────────────────────────────────────────────────────────

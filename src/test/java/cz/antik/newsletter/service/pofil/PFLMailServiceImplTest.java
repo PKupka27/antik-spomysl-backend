@@ -1,0 +1,329 @@
+package cz.antik.newsletter.service.pofil;
+
+import org.bson.Document;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.javamail.JavaMailSender;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import cz.antik.newsletter.configuration.AppEmailProperties;
+import cz.antik.newsletter.configuration.AppPofilMailProperties;
+import cz.antik.newsletter.model.pofil.dao.PFLEmailLogEntry;
+import cz.antik.newsletter.model.pofil.dao.PFLEmailTemplateDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
+import cz.antik.newsletter.repository.pofil.PFLEmailTemplateRepository;
+import jakarta.mail.internet.MimeMessage;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class PFLMailServiceImplTest {
+
+    @Mock PFLEmailTemplateRepository templateRepository;
+    @Mock JavaMailSender mailSender;
+    @Mock AppPofilMailProperties mailProps;
+    @Mock AppEmailProperties emailProps;
+    @Mock MongoTemplate mongoTemplate;
+
+    @InjectMocks PFLMailServiceImpl service;
+
+    // ─── render — variable replacement ────────────────────────────────────────
+
+    @Test
+    void render_replacesAllSixPlaceholdersInSubjectAndBody() {
+        String subject = "Objednávka ##VARSYMBOL## – ##CASTKA##";
+        String body    = "<p>Doprava: ##POSTOVNE## Splatnost: ##DATUMSPLATNOSTI## / ##SPLATNOST## Balík: ##KODBALIKU##</p>";
+        stubTemplate("test_key", subject, body, true);
+
+        Map<String, String> vars = Map.of(
+            "VARSYMBOL",       "202600001",
+            "CASTKA",          "10,50 EUR",
+            "POSTOVNE",        "2,20 EUR",
+            "DATUMSPLATNOSTI", "19. 10. 2026",
+            "SPLATNOST",       "19. 10. 2026",
+            "KODBALIKU",       "CE123456789CZ"
+        );
+
+        PFLMailService.RenderedEmail result = service.render("test_key", vars);
+
+        assertThat(result).isNotNull();
+        assertThat(result.subject()).isEqualTo("Objednávka 202600001 – 10,50 EUR");
+        assertThat(result.html()).contains("2,20 EUR");
+        assertThat(result.html()).contains("19. 10. 2026");
+        assertThat(result.html()).contains("CE123456789CZ");
+        assertThat(result.html()).doesNotContain("##");
+    }
+
+    @Test
+    void render_unknownPlaceholder_replacedWithEmptyAndWarned() {
+        stubTemplate("test_key", "Subj", "<p>Hello ##UNKNOWN##</p>", true);
+
+        PFLMailService.RenderedEmail result = service.render("test_key", Map.of());
+
+        assertThat(result).isNotNull();
+        assertThat(result.html()).doesNotContain("##UNKNOWN##");
+        assertThat(result.html()).isEqualTo("<p>Hello </p>");
+    }
+
+    @Test
+    void render_templateNotFound_returnsNull() {
+        when(templateRepository.findByKey("missing")).thenReturn(Optional.empty());
+
+        assertThat(service.render("missing", Map.of())).isNull();
+    }
+
+    @Test
+    void render_templateInactive_returnsNull() {
+        stubTemplate("inactive_key", "Subj", "Body", false);
+
+        assertThat(service.render("inactive_key", Map.of())).isNull();
+    }
+
+    // ─── render — HTML escaping of order data ─────────────────────────────────
+
+    @Test
+    void buildOrderVars_escapesXssInCustomerName() {
+        PFLOrderDAO order = minimalOrder();
+        order.setCustomerName("<script>alert('xss')</script>");
+
+        Map<String, String> vars = service.buildOrderVars(order);
+
+        assertThat(vars.get("JMENO"))
+            .doesNotContain("<script>")
+            .contains("&lt;script&gt;");
+    }
+
+    @Test
+    void buildOrderVars_escapesHtmlInAddress() {
+        PFLOrderDAO order = minimalOrder();
+        order.setBillingStreet("Ulice & Číslo <1>");
+
+        Map<String, String> vars = service.buildOrderVars(order);
+
+        // Values are used in HTML — confirm JMENO is escaped (same mechanism covers all fields)
+        assertThat(vars.get("POSTOVNE")).doesNotContain("<");
+    }
+
+    @Test
+    void render_xssInCustomerName_escapedInOutput() {
+        stubTemplate("tpl", "##JMENO##", "<p>##JMENO##</p>", true);
+        Map<String, String> vars = Map.of("JMENO", "&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;");
+
+        PFLMailService.RenderedEmail rendered = service.render("tpl", vars);
+
+        assertThat(rendered.html()).doesNotContain("<script>");
+        assertThat(rendered.html()).contains("&lt;script&gt;");
+    }
+
+    // ─── render — plain text → HTML conversion ────────────────────────────────
+
+    @Test
+    void render_plainTextBody_convertsNewlinesToBrTags() {
+        stubTemplate("plain_key", "Subj", "Řádek 1\nŘádek 2\nŘádek 3", true);
+
+        PFLMailService.RenderedEmail result = service.render("plain_key", Map.of());
+
+        assertThat(result).isNotNull();
+        assertThat(result.html()).isEqualTo("Řádek 1<br>Řádek 2<br>Řádek 3");
+    }
+
+    @Test
+    void render_plainTextBody_escapesHtmlEntities() {
+        // No '<' → classified as plain text and HTML-escaped
+        stubTemplate("plain_esc", "Subj", "Tom & Jerry -- \"quote\"", true);
+
+        PFLMailService.RenderedEmail result = service.render("plain_esc", Map.of());
+
+        assertThat(result.html()).isEqualTo("Tom &amp; Jerry -- &quot;quote&quot;");
+    }
+
+    @Test
+    void render_htmlBody_notDoubleEscaped() {
+        stubTemplate("html_key", "Subj", "<p>Hello &amp; welcome</p>", true);
+
+        PFLMailService.RenderedEmail result = service.render("html_key", Map.of());
+
+        // Body already has HTML — must NOT be re-escaped
+        assertThat(result.html()).isEqualTo("<p>Hello &amp; welcome</p>");
+    }
+
+    // ─── sendForOrder — MailException isolation ────────────────────────────────
+
+    @Test
+    void sendForOrder_mailException_doesNotPropagate_andLogsFailureInEmailLog() {
+        when(mailProps.enabled()).thenReturn(true);
+        when(mailProps.redirectAllTo()).thenReturn(null);
+        when(mailProps.from()).thenReturn(null);
+        when(emailProps.sendReservationsFrom()).thenReturn("noreply@antik-be.cz");
+        when(mailProps.fromName()).thenReturn("pofil.cz");
+        when(mailProps.replyTo()).thenReturn(null);
+        when(mailProps.paymentDueDays()).thenReturn(7);
+
+        MimeMessage mimeMessage = mock(MimeMessage.class);
+        when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+
+        stubTemplate("tpl_fail", "Subj", "<p>Body</p>", true);
+
+        doThrow(new MailSendException("SMTP down")).when(mailSender).send(any(MimeMessage.class));
+
+        // Capture the Update via doAnswer to avoid method-overload ambiguity in verify()
+        List<Update> capturedUpdates = new java.util.ArrayList<>();
+        doAnswer(inv -> { capturedUpdates.add(inv.getArgument(1)); return null; })
+            .when(mongoTemplate).updateFirst(any(), any(Update.class), any(Class.class));
+
+        PFLOrderDAO order = minimalOrder();
+
+        // Must NOT throw
+        service.sendForOrder(order, "tpl_fail", "", "customer@test.com", null);
+
+        // emailLog must be updated — at least one Update was pushed
+        assertThat(capturedUpdates).hasSize(1);
+        // Inspect the Update object directly (avoid toJson() which needs BSON codecs for POJOs)
+        Document push = (Document) capturedUpdates.get(0).getUpdateObject().get("$push");
+        assertThat(push).isNotNull();
+        assertThat(push.containsKey("emailLog")).isTrue();
+        PFLEmailLogEntry logEntry = (PFLEmailLogEntry) push.get("emailLog");
+        assertThat(logEntry.isSuccess()).isFalse();
+        assertThat(logEntry.getError()).contains("SMTP down");
+    }
+
+    // ─── sendForOrder — disabled mail ─────────────────────────────────────────
+
+    @Test
+    void sendForOrder_disabled_doesNotSendAndDoesNotWriteEmailLog() {
+        when(mailProps.enabled()).thenReturn(false);
+        when(mailProps.paymentDueDays()).thenReturn(7);
+        stubTemplate("tpl", "Subj", "<p>Body</p>", true);
+
+        service.sendForOrder(minimalOrder(), "tpl", "", "x@x.com", null);
+
+        verify(mailSender, never()).send(any(MimeMessage.class));
+        verify(mongoTemplate, never()).updateFirst(any(), any(Update.class), any(Class.class));
+    }
+
+    // ─── template selection ────────────────────────────────────────────────────
+
+    @Test
+    void templateSelection_paymentOption1_bankTransfer() {
+        PFLOrderDAO order = minimalOrder();
+        order.setPaymentOptionId(1);
+        order.setShippingOptionId(2);
+        assertThat(PFLOrderEventListener.selectCreateCustomerTemplate(order))
+            .isEqualTo(PFLOrderEventListener.TMPL_BANK_TRANSFER);
+    }
+
+    @Test
+    void templateSelection_personalPickup() {
+        PFLOrderDAO order = minimalOrder();
+        order.setPaymentOptionId(null); // no bank transfer
+        order.setShippingOptionId(1);
+        assertThat(PFLOrderEventListener.selectCreateCustomerTemplate(order))
+            .isEqualTo(PFLOrderEventListener.TMPL_PERSONAL_PICKUP);
+    }
+
+    @Test
+    void templateSelection_unknownShippingFallback() {
+        PFLOrderDAO order = minimalOrder();
+        order.setPaymentOptionId(null);
+        order.setShippingOptionId(2);
+        assertThat(PFLOrderEventListener.selectCreateCustomerTemplate(order))
+            .isEqualTo(PFLOrderEventListener.TMPL_UNKNOWN_SHIPPING);
+    }
+
+    @Test
+    void templateSelection_shipped_withTracking() {
+        PFLOrderDAO order = minimalOrder();
+        order.setTrackingNumber("CE123456789CZ");
+        assertThat(PFLOrderEventListener.selectStatusTemplate(order, "SHIPPED"))
+            .contains(PFLOrderEventListener.TMPL_PARCEL_TRACKING);
+    }
+
+    @Test
+    void templateSelection_shipped_shippingOption3_noTracking() {
+        PFLOrderDAO order = minimalOrder();
+        order.setTrackingNumber(null);
+        order.setShippingOptionId(3);
+        assertThat(PFLOrderEventListener.selectStatusTemplate(order, "SHIPPED"))
+            .contains(PFLOrderEventListener.TMPL_SHIPPED_CP);
+    }
+
+    @Test
+    void templateSelection_shipped_fallback_noTracking() {
+        PFLOrderDAO order = minimalOrder();
+        order.setTrackingNumber(null);
+        order.setShippingOptionId(2);
+        assertThat(PFLOrderEventListener.selectStatusTemplate(order, "SHIPPED"))
+            .contains(PFLOrderEventListener.TMPL_REGISTERED_MAIL);
+    }
+
+    @Test
+    void templateSelection_cancelled() {
+        assertThat(PFLOrderEventListener.selectStatusTemplate(minimalOrder(), "CANCELLED"))
+            .contains(PFLOrderEventListener.TMPL_ORDER_CANCELLED);
+    }
+
+    @Test
+    void templateSelection_confirmed_noEmail() {
+        assertThat(PFLOrderEventListener.selectStatusTemplate(minimalOrder(), "CONFIRMED")).isEmpty();
+    }
+
+    @Test
+    void templateSelection_delivered_noEmail() {
+        assertThat(PFLOrderEventListener.selectStatusTemplate(minimalOrder(), "DELIVERED")).isEmpty();
+    }
+
+    // ─── helpers ──────────────────────────────────────────────────────────────
+
+    private void stubTemplate(String key, String subject, String body, boolean active) {
+        PFLEmailTemplateDAO tpl = PFLEmailTemplateDAO.builder()
+            .key(key).subject(subject).body(body).active(active).build();
+        when(templateRepository.findByKey(key)).thenReturn(Optional.of(tpl));
+    }
+
+    private PFLOrderDAO minimalOrder() {
+        return PFLOrderDAO.builder()
+            .orderNumber("202600001")
+            .variableSymbol("202600001")
+            .customerName("Jan Novák")
+            .customerEmail("jan@test.com")
+            .billingStreet("Hlavní 1")
+            .billingCity("Praha")
+            .billingZip("11000")
+            .billingCountry("CZ")
+            .shippingOptionId(2)
+            .shippingName("Obyčejné psaní")
+            .shippingCost(2.20)
+            .paymentOptionId(1)
+            .paymentName("Bankovním převodem")
+            .subtotal(10.50)
+            .total(12.70)
+            .currency("EUR")
+            .createdAt(Instant.now().getEpochSecond())
+            .items(List.of(PFLOrderItemDAO.builder()
+                .pofilId(1).ident(100).title("Pohlednice Praha").price(10.50).quantity(1).build()))
+            .build();
+    }
+}

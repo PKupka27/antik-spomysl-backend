@@ -17,7 +17,12 @@ public interface PFLOrderService {
 
     Optional<PFLOrderDTO> getOrderByNumber(String orderNumber);
 
-    PFLOrderDTO updateStatus(String orderNumber, String status, String note);
+    PFLOrderDTO updateStatus(String orderNumber, String status, String note, String trackingNumber, boolean sendEmail);
+
+    /** Convenience overload: no trackingNumber, email always sent. */
+    default PFLOrderDTO updateStatus(String orderNumber, String status, String note) {
+        return updateStatus(orderNumber, status, note, null, true);
+    }
 
     PFLOrderDTO completeOrder(String orderNumber);
 

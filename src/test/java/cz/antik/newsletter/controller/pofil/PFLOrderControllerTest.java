@@ -24,6 +24,7 @@ import cz.antik.newsletter.service.pofil.PFLOrderEmailService;
 import cz.antik.newsletter.service.pofil.PFLOrderService;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -166,7 +167,7 @@ class PFLOrderControllerTest {
      */
     @Test
     void updateStatus_missingStatusField_returns400() throws Exception {
-        when(orderService.updateStatus(anyString(), eq(null), any()))
+        when(orderService.updateStatus(anyString(), eq(null), any(), any(), anyBoolean()))
             .thenThrow(new IllegalArgumentException("Unknown or missing status: null"));
 
         mockMvc.perform(patch("/pofil/orders/202600001/status")
@@ -181,7 +182,7 @@ class PFLOrderControllerTest {
      */
     @Test
     void updateStatus_orderNotFound_returns404() throws Exception {
-        when(orderService.updateStatus(eq("NONEXISTENT"), anyString(), any()))
+        when(orderService.updateStatus(eq("NONEXISTENT"), anyString(), any(), any(), anyBoolean()))
             .thenThrow(new PFLNotFoundException("Order not found: NONEXISTENT"));
 
         mockMvc.perform(patch("/pofil/orders/NONEXISTENT/status")
@@ -195,7 +196,7 @@ class PFLOrderControllerTest {
      */
     @Test
     void updateStatus_concurrentChange_returns409() throws Exception {
-        when(orderService.updateStatus(anyString(), eq("CANCELLED"), any()))
+        when(orderService.updateStatus(anyString(), eq("CANCELLED"), any(), any(), anyBoolean()))
             .thenThrow(new IllegalStateException("Concurrent status change"));
 
         mockMvc.perform(patch("/pofil/orders/202600001/status")

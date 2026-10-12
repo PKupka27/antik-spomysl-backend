@@ -6,6 +6,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.AggregationUpdate;
@@ -47,6 +48,7 @@ class PFLOrderServiceImplTest {
     @Mock PFLOrderMapper orderMapper;
     @Mock AppPofilProperties appPofilProperties;
     @Mock ConfigurationService configurationService;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     @InjectMocks PFLOrderServiceImpl service;
 

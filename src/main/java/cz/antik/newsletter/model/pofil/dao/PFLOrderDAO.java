@@ -90,8 +90,13 @@ public class PFLOrderDAO {
 
     private String note;
 
+    private String trackingNumber;
+
     private Long termsAcceptedAt;
 
     private Long createdAt;
     private Long updatedAt;
+
+    @Builder.Default
+    private List<PFLEmailLogEntry> emailLog = new ArrayList<>();
 }

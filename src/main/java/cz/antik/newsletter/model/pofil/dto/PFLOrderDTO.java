@@ -56,6 +56,8 @@ public class PFLOrderDTO {
 
     private String note;
 
+    private String trackingNumber;
+
     private Long createdAt;
     private Long updatedAt;
 }
