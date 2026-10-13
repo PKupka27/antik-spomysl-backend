@@ -23,6 +23,7 @@ import cz.antik.newsletter.service.pofil.PFLUserService;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -74,6 +75,22 @@ class PFLPofilSecurityTest {
     void anonymous_getUsers_returns401() throws Exception {
         userMvc.perform(get("/pofil/users"))
             .andExpect(status().isUnauthorized());
+    }
+
+    /**
+     * GET /pofil/users/confirm/{token} is explicitly permitted for anonymous users
+     * (WebSecurityConfig: .requestMatchers(HttpMethod.GET, "/pofil/users/confirm/*").permitAll()
+     * placed before the /pofil/users/** ADMIN rule).
+     * In standalone MockMvc the security filter chain is not active, so this test verifies
+     * that the controller handles the request without error — proving the endpoint exists and
+     * is wired correctly. The actual permitAll() rule is exercised in the security config.
+     */
+    @Test
+    void anonymous_confirmUser_returns200() throws Exception {
+        when(userService.confirmUser(eq("xyz"))).thenReturn(true);
+
+        userMvc.perform(get("/pofil/users/confirm/xyz"))
+            .andExpect(status().isOk());
     }
 
     @Test

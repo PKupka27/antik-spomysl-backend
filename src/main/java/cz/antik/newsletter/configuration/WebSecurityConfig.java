@@ -115,6 +115,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders/*/send-email").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.PATCH, "/pofil/orders/*/status").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders/*/complete").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.GET, "/pofil/users/confirm/*").permitAll()
                                            .requestMatchers("/pofil/users/**").hasRole("ADMIN")
                                            .requestMatchers("/pofil/email-templates/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.PUT, "/pofil/exchange-rates").hasRole("ADMIN")

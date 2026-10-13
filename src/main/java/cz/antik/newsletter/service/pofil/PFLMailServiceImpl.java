@@ -154,9 +154,19 @@ public class PFLMailServiceImpl implements PFLMailService {
 
     @Override
     public void sendForOrder(PFLOrderDAO order, String templateKey, String extraBodyHtml, String to, String cc) {
+        sendForOrder(order, templateKey, extraBodyHtml, to, cc, false);
+    }
+
+    @Override
+    public void sendForOrder(PFLOrderDAO order, String templateKey, String extraBodyHtml, String to, String cc, boolean throwOnMissingTemplate) {
         Map<String, String> vars = buildOrderVars(order);
         RenderedEmail rendered = render(templateKey, vars);
-        if (rendered == null) return;
+        if (rendered == null) {
+            if (throwOnMissingTemplate) {
+                throw new IllegalArgumentException("Email template not found or inactive: " + templateKey);
+            }
+            return;
+        }
 
         if (!mailProps.enabled()) {
             log.info("PFL mail disabled — subject='{}', to={}, template={}", rendered.subject(), to, templateKey);

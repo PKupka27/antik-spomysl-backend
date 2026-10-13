@@ -30,6 +30,6 @@ public class PFLOrderEmailServiceImpl implements PFLOrderEmailService {
         // CANCELLED template always CCs the shop; otherwise send to customer only
         String cc = PFLOrderEventListener.TMPL_ORDER_CANCELLED.equals(templateKey) ? shopTo : null;
 
-        mailService.sendForOrder(order, templateKey, "", order.getCustomerEmail(), cc);
+        mailService.sendForOrder(order, templateKey, "", order.getCustomerEmail(), cc, true);
     }
 }
