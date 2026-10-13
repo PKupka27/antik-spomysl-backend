@@ -210,6 +210,31 @@ class PFLMailServiceImplTest {
         assertThat(logEntry.getError()).contains("SMTP down");
     }
 
+    // ─── sendForOrder — throwOnMissingTemplate flag ───────────────────────────
+
+    @Test
+    void sendForOrder_missingTemplate_throwOnTrue_throwsIllegalArgumentException() {
+        when(templateRepository.findByKey("MISSING")).thenReturn(Optional.empty());
+        when(mailProps.paymentDueDays()).thenReturn(7);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                service.sendForOrder(minimalOrder(), "MISSING", "", "x@x.com", null, true))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("MISSING");
+    }
+
+    @Test
+    void sendForOrder_missingTemplate_throwOnFalse_noException() {
+        when(templateRepository.findByKey("MISSING")).thenReturn(Optional.empty());
+        when(mailProps.paymentDueDays()).thenReturn(7);
+
+        // Must NOT throw even though the template is absent
+        org.assertj.core.api.Assertions.assertThatNoException().isThrownBy(() ->
+            service.sendForOrder(minimalOrder(), "MISSING", "", "x@x.com", null, false));
+
+        verify(mailSender, never()).send(any(MimeMessage.class));
+    }
+
     // ─── sendForOrder — disabled mail ─────────────────────────────────────────
 
     @Test
