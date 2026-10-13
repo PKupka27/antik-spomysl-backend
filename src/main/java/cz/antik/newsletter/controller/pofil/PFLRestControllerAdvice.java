@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import cz.antik.newsletter.service.pofil.PFLOrderValidationException;
@@ -55,7 +56,11 @@ public class PFLRestControllerAdvice {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleUnexpected(Exception ex) {
-        logger.error("Unexpected error in pofil controller", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "INTERNAL"));
+        String traceId = UUID.randomUUID().toString();
+        logger.error("Unexpected error in pofil controller [traceId={}]", traceId, ex);
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("error", "INTERNAL");
+        body.put("traceId", traceId);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }
 }

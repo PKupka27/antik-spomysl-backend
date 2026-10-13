@@ -97,6 +97,9 @@ public class PFLOrderDAO {
     private Long createdAt;
     private Long updatedAt;
 
+    /** 32-char URL-safe Base64 token for unauthenticated customer order-status access. */
+    private String accessToken;
+
     @Builder.Default
     private List<PFLEmailLogEntry> emailLog = new ArrayList<>();
 }

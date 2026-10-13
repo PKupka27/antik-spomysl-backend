@@ -27,6 +27,8 @@ public class PFLUserController {
         @RequestParam(defaultValue = "30") int size,
         @RequestParam(required = false) String query
     ) {
+        PFLPageParams.validate(page, size);
+        PFLPageParams.validateQuery(query);
         return ResponseEntity.ok(userService.getUsers(page, size, query));
     }
 

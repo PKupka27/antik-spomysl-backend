@@ -1,6 +1,8 @@
 package cz.antik.newsletter.controller.pofil;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,14 +45,27 @@ public class PFLOrderController {
         @RequestParam(defaultValue = "30") int size,
         @RequestParam(required = false) String status
     ) {
+        PFLPageParams.validate(page, size);
         return ResponseEntity.ok(orderService.getOrders(page, size, status));
     }
 
     @GetMapping("/{orderNumber}")
-    public ResponseEntity<PFLOrderDTO> getOrder(@PathVariable String orderNumber) {
+    public ResponseEntity<PFLOrderDTO> getOrder(
+        @PathVariable String orderNumber,
+        @RequestParam(required = false) String token,
+        Authentication authentication
+    ) {
+        boolean isAdmin = authentication != null &&
+            authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
         return orderService.getOrderByNumber(orderNumber)
-            .map(ResponseEntity::ok)
-            .orElse(ResponseEntity.notFound().build());
+            .<ResponseEntity<PFLOrderDTO>>map(order -> {
+                if (isAdmin) return ResponseEntity.ok(order);
+                if (token != null && token.equals(order.getAccessToken())) return ResponseEntity.ok(order);
+                return ResponseEntity.<PFLOrderDTO>status(HttpStatus.UNAUTHORIZED).build();
+            })
+            .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{orderNumber}/status")

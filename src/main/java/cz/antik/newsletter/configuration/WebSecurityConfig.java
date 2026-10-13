@@ -103,9 +103,26 @@ public class WebSecurityConfig {
                                            .requestMatchers("/sold-products/**").hasRole("ADMIN")
                                            .requestMatchers("/upload/**").hasRole("ADMIN")
 //                                           .requestMatchers("/translation/**").hasRole("ADMIN")
+                                           // ─── Pofil: public ──────────────────────────────────────────────────
+                                           .requestMatchers(HttpMethod.GET, "/pofil/products/**").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/pofil/categories/**").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/pofil/exchange-rates").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/pofil/orders/shipping-options").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/pofil/orders/payment-options").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/pofil/orders").permitAll()
+                                           // ─── Pofil: admin ───────────────────────────────────────────────────
+                                           .requestMatchers(HttpMethod.GET, "/pofil/orders").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders/*/send-email").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.PATCH, "/pofil/orders/*/status").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders/*/complete").hasRole("ADMIN")
+                                           .requestMatchers("/pofil/users/**").hasRole("ADMIN")
+                                           .requestMatchers("/pofil/email-templates/**").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.PUT, "/pofil/exchange-rates").hasRole("ADMIN")
+                                           .requestMatchers("/pofil/archived-products/**").hasRole("ADMIN")
+                                           // ─── Pofil: order detail — controller enforces token or ADMIN ───────
+                                           .requestMatchers(HttpMethod.GET, "/pofil/orders/*").permitAll()
+                                           // ─── Pofil: remaining catch-all → ADMIN ─────────────────────────────
+                                           .requestMatchers("/pofil/**").hasRole("ADMIN")
                                            .anyRequest().permitAll()
             );
 

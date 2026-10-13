@@ -15,10 +15,12 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -144,6 +146,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         long seq = nextOrderSeq(year);
         String orderNumber = String.format("%d%05d", year, seq);
         String variableSymbol = orderNumber; // all digits, ≤10 chars
+        String accessToken = generateAccessToken();
         long now = Instant.now().getEpochSecond();
 
         // 6. Atomic reservation — single aggregation-pipeline findAndModify per item.
@@ -258,6 +261,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .termsAcceptedAt(now)
                 .createdAt(now)
                 .updatedAt(now)
+                .accessToken(accessToken)
                 .build();
 
             PFLOrderDAO saved = orderRepository.save(dao);
@@ -325,6 +329,13 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     // ─── helpers ───────────────────────────────────────────────────────────────
+
+    /** Generates a 32-character URL-safe Base64 token (24 random bytes, no padding). */
+    private static String generateAccessToken() {
+        byte[] bytes = new byte[24];
+        new SecureRandom().nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
 
     private static double parseExchangeRate(ConfigurationDTO dto, double defaultValue) {
         if (dto == null || dto.getValue() == null) return defaultValue;
