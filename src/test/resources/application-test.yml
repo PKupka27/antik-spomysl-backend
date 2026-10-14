@@ -31,8 +31,8 @@ spring:
 bezkoder:
   app:
     jwtSecret: REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE
-    jwtExpirationMs: 864000000
-    jwtRefreshExpirationMs: 864000000
+    jwtExpirationMs: 3600000
+    jwtRefreshExpirationMs: 2592000000
 
 app:
   pofil:
