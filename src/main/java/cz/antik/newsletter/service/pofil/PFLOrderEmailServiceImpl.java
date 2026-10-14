@@ -1,45 +1,35 @@
 package cz.antik.newsletter.service.pofil;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import cz.antik.newsletter.configuration.AppEmailProperties;
+import cz.antik.newsletter.configuration.AppPofilMailProperties;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
-import cz.antik.newsletter.model.pofil.dto.PFLOrderEmailRequest;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Handles manual (admin-triggered) email sends for pofil orders.
+ * Delegates rendering, sending, and emailLog recording to {@link PFLMailService}.
+ */
 @Service
 @RequiredArgsConstructor
 public class PFLOrderEmailServiceImpl implements PFLOrderEmailService {
 
-    private static final String CONTENT_TYPE = "text/html; charset=utf-8";
-    private static final Logger logger = LoggerFactory.getLogger(PFLOrderEmailServiceImpl.class);
-
-    private final JavaMailSender emailSender;
-    private final AppEmailProperties appEmailProperties;
+    private final PFLMailService mailService;
     private final PFLOrderRepository orderRepository;
+    private final AppPofilMailProperties mailProps;
+    private final AppEmailProperties emailProps;
 
     @Override
-    public void sendOrderEmail(String orderNumber, PFLOrderEmailRequest request) {
+    public void sendOrderEmail(String orderNumber, String templateKey) {
         PFLOrderDAO order = orderRepository.findByOrderNumber(orderNumber)
-            .orElseThrow(() -> new RuntimeException("Order not found: " + orderNumber));
+            .orElseThrow(() -> new PFLNotFoundException("Order not found: " + orderNumber));
 
-        try {
-            MimeMessage message = emailSender.createMimeMessage();
-            message.setFrom(appEmailProperties.sendReservationsFrom());
-            message.setRecipients(MimeMessage.RecipientType.TO, order.getCustomerEmail());
-            message.setSubject(request.getSubject());
-            message.setContent(request.getBody(), CONTENT_TYPE);
-            emailSender.send(message);
-            logger.info("Order email sent to {} for order {}", order.getCustomerEmail(), orderNumber);
-        } catch (MessagingException e) {
-            logger.error("Error sending order email for {}: {}", orderNumber, e.getMessage());
-            throw new RuntimeException("Failed to send email: " + e.getMessage());
-        }
+        String shopTo = mailProps.shopTo() != null ? mailProps.shopTo() : emailProps.sendTo();
+        // CANCELLED template always CCs the shop; otherwise send to customer only
+        String cc = PFLOrderEventListener.TMPL_ORDER_CANCELLED.equals(templateKey) ? shopTo : null;
+
+        mailService.sendForOrder(order, templateKey, "", order.getCustomerEmail(), cc, true);
     }
 }

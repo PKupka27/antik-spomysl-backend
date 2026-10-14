@@ -9,6 +9,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PFLOrderEmailRequest {
 
-    private String subject;
-    private String body;
+    private String templateKey;
 }

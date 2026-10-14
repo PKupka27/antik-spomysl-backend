@@ -4,6 +4,11 @@ spring:
     database: antik-spomysl
 server:
   port: 5001
+pofil:
+  mail:
+    enabled: false          # set to true in prod; false = only log, never send
+    payment-due-days: 7
+    # redirect-all-to: your@email.com  # uncomment to redirect all pofil emails to one address
 app:
   email:
     sendTo: pkupka@seznam.cz

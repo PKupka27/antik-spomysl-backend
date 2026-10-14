@@ -13,16 +13,24 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
+import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import cz.antik.newsletter.service.pofil.PFLOrderEmailService;
 import cz.antik.newsletter.service.pofil.PFLOrderService;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,13 +38,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 class PFLOrderControllerTest {
 
-    @Mock
-    PFLOrderService orderService;
-    @Mock
-    PFLOrderEmailService orderEmailService;
+    @Mock PFLOrderService orderService;
+    @Mock PFLOrderEmailService orderEmailService;
 
-    @InjectMocks
-    PFLOrderController controller;
+    @InjectMocks PFLOrderController controller;
 
     MockMvc mockMvc;
     final ObjectMapper objectMapper = new ObjectMapper();
@@ -68,6 +73,8 @@ class PFLOrderControllerTest {
             .termsAccepted(true)
             .build();
     }
+
+    // ─── createOrder ──────────────────────────────────────────────────────────
 
     @Test
     void createOrder_emptyItems_returns400() throws Exception {
@@ -151,5 +158,77 @@ class PFLOrderControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(validRequest())))
             .andExpect(status().isOk());
+    }
+
+    // ─── updateStatus ─────────────────────────────────────────────────────────
+
+    /**
+     * PATCH without "status" key → service receives null → IllegalArgumentException → 400.
+     */
+    @Test
+    void updateStatus_missingStatusField_returns400() throws Exception {
+        when(orderService.updateStatus(anyString(), eq(null), any(), any(), anyBoolean()))
+            .thenThrow(new IllegalArgumentException("Unknown or missing status: null"));
+
+        mockMvc.perform(patch("/pofil/orders/202600001/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("note", "no status provided"))))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").exists());
+    }
+
+    /**
+     * Non-existent order → PFLNotFoundException → 404.
+     */
+    @Test
+    void updateStatus_orderNotFound_returns404() throws Exception {
+        when(orderService.updateStatus(eq("NONEXISTENT"), anyString(), any(), any(), anyBoolean()))
+            .thenThrow(new PFLNotFoundException("Order not found: NONEXISTENT"));
+
+        mockMvc.perform(patch("/pofil/orders/NONEXISTENT/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("status", "CONFIRMED"))))
+            .andExpect(status().isNotFound());
+    }
+
+    /**
+     * Concurrent cancel (IllegalStateException from service) → 409.
+     */
+    @Test
+    void updateStatus_concurrentChange_returns409() throws Exception {
+        when(orderService.updateStatus(anyString(), eq("CANCELLED"), any(), any(), anyBoolean()))
+            .thenThrow(new IllegalStateException("Concurrent status change"));
+
+        mockMvc.perform(patch("/pofil/orders/202600001/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("status", "CANCELLED"))))
+            .andExpect(status().isConflict());
+    }
+
+    // ─── send-email ───────────────────────────────────────────────────────────
+
+    /**
+     * POST send-email with templateKey → delegates to emailService with that key.
+     */
+    @Test
+    void sendEmail_valid_returns204() throws Exception {
+        mockMvc.perform(post("/pofil/orders/202600001/send-email")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("templateKey", "ORDER_CONFIRMED"))))
+            .andExpect(status().isNoContent());
+    }
+
+    /**
+     * Template not found (IllegalArgumentException from service) → 400.
+     */
+    @Test
+    void sendEmail_templateNotFound_returns400() throws Exception {
+        doThrow(new IllegalArgumentException("Email template not found: UNKNOWN"))
+            .when(orderEmailService).sendOrderEmail(anyString(), eq("UNKNOWN"));
+
+        mockMvc.perform(post("/pofil/orders/202600001/send-email")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("templateKey", "UNKNOWN"))))
+            .andExpect(status().isBadRequest());
     }
 }

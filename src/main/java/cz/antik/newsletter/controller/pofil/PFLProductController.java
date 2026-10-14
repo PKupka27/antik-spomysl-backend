@@ -33,6 +33,9 @@ public class PFLProductController {
         @RequestParam(required = false) String condition,
         @RequestParam(required = false) String era
     ) {
+        PFLPageParams.validate(page, size);
+        PFLPageParams.validateQuery(query);
+
         PFLProductFilterInput filter = new PFLProductFilterInput();
         filter.setCategoryId(categoryId);
         filter.setPage(page);

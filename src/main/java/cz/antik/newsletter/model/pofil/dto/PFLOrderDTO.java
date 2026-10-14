@@ -56,6 +56,11 @@ public class PFLOrderDTO {
 
     private String note;
 
+    private String trackingNumber;
+
     private Long createdAt;
     private Long updatedAt;
+
+    /** Returned on order creation so the customer can bookmark the confirmation URL. */
+    private String accessToken;
 }

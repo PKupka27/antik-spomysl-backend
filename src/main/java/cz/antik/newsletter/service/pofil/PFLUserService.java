@@ -11,9 +11,5 @@ public interface PFLUserService {
 
     Optional<PFLUserDTO> getById(int userId);
 
-    int deactivateAllUsers();
-
-    int sendConfirmationEmails();
-
     boolean confirmUser(String token);
 }

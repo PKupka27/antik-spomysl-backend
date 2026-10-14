@@ -1,19 +1,26 @@
 package cz.antik.newsletter.service.pofil;
 
+import org.bson.Document;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
+import org.springframework.data.mongodb.core.aggregation.AggregationUpdate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +33,8 @@ import cz.antik.newsletter.configuration.AppPofilProperties;
 import cz.antik.newsletter.model.antik.ConfigurationDTO;
 import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
+import cz.antik.newsletter.service.pofil.event.PFLOrderCreatedEvent;
+import cz.antik.newsletter.service.pofil.event.PFLOrderStatusChangedEvent;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLStatusHistoryEntry;
@@ -38,7 +47,6 @@ import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
-import cz.antik.newsletter.repository.pofil.PFLProductRepository;
 import lombok.RequiredArgsConstructor;
 
 import static org.springframework.data.mongodb.core.query.Criteria.where;
@@ -80,11 +88,11 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     private static final double EUR_CZK_DEFAULT = 27.0;
 
     private final PFLOrderRepository orderRepository;
-    private final PFLProductRepository productRepository;
     private final MongoTemplate mongoTemplate;
     private final PFLOrderMapper orderMapper;
     private final AppPofilProperties appPofilProperties;
     private final ConfigurationService configurationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
@@ -132,13 +140,19 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         }
 
         // 5. Generate sequential order number — YYYYNNNNN format, e.g. "202600001"
-        long now = Instant.now().getEpochSecond();
+        // NOTE: The sequence is generated before reservation, so cancelled reservations
+        // will create gaps in variableSymbol. This is acceptable (documented intentionally).
         int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
         long seq = nextOrderSeq(year);
         String orderNumber = String.format("%d%05d", year, seq);
         String variableSymbol = orderNumber; // all digits, ≤10 chars
+        String accessToken = generateAccessToken();
+        long now = Instant.now().getEpochSecond();
 
-        // 6. Atomic reservation (findAndModify per item) with compensating rollback on failure
+        // 6. Atomic reservation — single aggregation-pipeline findAndModify per item.
+        //    Stage 1: decrement stock AND set reservedOrderNumber atomically.
+        //    Stage 2: conditionally promote adminStatus to SOLD (when new stock == 0).
+        //    Compensating rollback on any failure restores only products with our orderNumber.
         List<PFLOrderItemDAO> items = new ArrayList<>();
         List<PFLOrderItemDTO> reservedSoFar = new ArrayList<>();
 
@@ -146,39 +160,40 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             for (PFLOrderItemDTO itemDTO : request.getItems()) {
                 int qty = itemDTO.getQuantity();
 
-                // Atomic: decrement stock only if FOR_SALE and stock >= qty
                 Query q = query(where("pofilId").is(itemDTO.getPofilId())
                     .and("adminStatus").is("FOR_SALE")
                     .and("stock").gte(qty));
-                Update u = new Update().inc("stock", -qty);
-                FindAndModifyOptions opts = FindAndModifyOptions.options().returnNew(true);
 
-                PFLProductDAO updated = mongoTemplate.findAndModify(q, u, opts, PFLProductDAO.class);
+                // Aggregation pipeline update — two $set stages so stage 2 sees the new stock value
+                AggregationOperation stage1 = ctx -> new Document("$set", new Document()
+                    .append("stock", new Document("$subtract", List.of("$stock", qty)))
+                    .append("reservedOrderNumber", orderNumber));
+
+                AggregationOperation stage2 = ctx -> new Document("$set", new Document()
+                    .append("adminStatus", new Document("$cond", List.of(
+                        new Document("$lte", List.of("$stock", 0L)), "SOLD", "$adminStatus")))
+                    .append("soldAt", new Document("$cond", List.of(
+                        new Document("$lte", List.of("$stock", 0L)), now, "$$REMOVE")))
+                    .append("soldOrderNumber", new Document("$cond", List.of(
+                        new Document("$lte", List.of("$stock", 0L)), orderNumber, "$$REMOVE"))));
+
+                PFLProductDAO updated = mongoTemplate.findAndModify(
+                    q,
+                    AggregationUpdate.from(List.of(stage1, stage2)),
+                    FindAndModifyOptions.options().returnNew(true),
+                    PFLProductDAO.class);
 
                 if (updated == null) {
-                    // Product unavailable — throw; catch block handles rollback
                     throw new PFLOrderValidationException(List.of(itemDTO.getPofilId()));
                 }
 
                 reservedSoFar.add(itemDTO);
 
-                // If stock hits 0, mark product as SOLD
-                if (updated.getStock() != null && updated.getStock() == 0) {
-                    mongoTemplate.updateFirst(
-                        query(where("pofilId").is(updated.getPofilId())),
-                        new Update()
-                            .set("adminStatus", "SOLD")
-                            .set("soldAt", now)
-                            .set("soldOrderNumber", orderNumber),
-                        PFLProductDAO.class
-                    );
-                }
-
                 items.add(PFLOrderItemDAO.builder()
                     .pofilId(updated.getPofilId())
                     .ident(updated.getIdent())
                     .title(updated.getTitle())
-                    .price(calculateItemPrice(updated))
+                    .price(calculateItemPrice(updated, appPofilProperties.discountsEnabled()))
                     .imageFrontUrl(updated.getImageFrontUrl())
                     .quantity(qty)
                     .build());
@@ -246,51 +261,81 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .termsAcceptedAt(now)
                 .createdAt(now)
                 .updatedAt(now)
+                .accessToken(accessToken)
                 .build();
 
             PFLOrderDAO saved = orderRepository.save(dao);
+            eventPublisher.publishEvent(new PFLOrderCreatedEvent(this, saved));
             return orderMapper.toDTO(saved);
 
         } catch (RuntimeException e) {
-            // Compensating rollback: restore stock for every item reserved so far
-            rollbackReservations(reservedSoFar);
+            rollbackReservations(reservedSoFar, orderNumber);
             throw e;
         }
     }
 
     @Override
-    public PFLOrderDTO updateStatus(String orderNumber, String status, String note) {
+    public PFLOrderDTO updateStatus(String orderNumber, String status, String note,
+                                    String trackingNumber, boolean sendEmail) {
+        // Validate target status before any DB calls (Set.of().contains(null) throws NPE)
+        if (status == null || !VALID_TRANSITIONS.containsKey(status)) {
+            throw new IllegalArgumentException("Unknown or missing status: " + status);
+        }
+
         PFLOrderDAO order = orderRepository.findByOrderNumber(orderNumber)
-            .orElseThrow(() -> new RuntimeException("Order not found: " + orderNumber));
+            .orElseThrow(() -> new PFLNotFoundException("Order not found: " + orderNumber));
 
         String current = order.getStatus();
-        Set<String> allowed = VALID_TRANSITIONS.getOrDefault(current, Set.of());
-        if (!allowed.contains(status)) {
+        if (!VALID_TRANSITIONS.get(current).contains(status)) {
             throw new IllegalStateException("Invalid status transition: " + current + " -> " + status);
         }
 
-        // On CANCELLED: restore stock idempotently (state machine guarantees this runs once)
-        if ("CANCELLED".equals(status)) {
-            restoreStockForOrder(order);
-        }
-
         long now = Instant.now().getEpochSecond();
-        order.setStatus(status);
-        order.setUpdatedAt(now);
+        PFLStatusHistoryEntry entry = PFLStatusHistoryEntry.builder()
+            .status(status).at(now).note(note).build();
 
-        if (order.getStatusHistory() == null) {
-            order.setStatusHistory(new ArrayList<>());
+        // Atomic conditional update: succeeds only if status hasn't changed concurrently
+        Update update = new Update()
+            .set("status", status)
+            .set("updatedAt", now)
+            .push("statusHistory", entry);
+        if (trackingNumber != null && !trackingNumber.isBlank()) {
+            update.set("trackingNumber", trackingNumber);
         }
-        order.getStatusHistory().add(PFLStatusHistoryEntry.builder()
-            .status(status)
-            .at(now)
-            .note(note)
-            .build());
 
-        return orderMapper.toDTO(orderRepository.save(order));
+        PFLOrderDAO updated = mongoTemplate.findAndModify(
+            query(where("orderNumber").is(orderNumber).and("status").is(current)),
+            update,
+            FindAndModifyOptions.options().returnNew(true),
+            PFLOrderDAO.class);
+
+        if (updated == null) {
+            throw new IllegalStateException("Concurrent status change detected for order: " + orderNumber);
+        }
+
+        // Restore stock AFTER the status switch to CANCELLED is confirmed
+        if ("CANCELLED".equals(status)) {
+            restoreStockForOrder(order, orderNumber);
+        }
+
+        eventPublisher.publishEvent(new PFLOrderStatusChangedEvent(this, updated, status, sendEmail));
+        return orderMapper.toDTO(updated);
+    }
+
+    @Override
+    public PFLOrderDTO completeOrder(String orderNumber) {
+        // Completing an order = transitioning to DELIVERED via the state machine
+        return updateStatus(orderNumber, "DELIVERED", null, null, true);
     }
 
     // ─── helpers ───────────────────────────────────────────────────────────────
+
+    /** Generates a 32-character URL-safe Base64 token (24 random bytes, no padding). */
+    private static String generateAccessToken() {
+        byte[] bytes = new byte[24];
+        new SecureRandom().nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
 
     private static double parseExchangeRate(ConfigurationDTO dto, double defaultValue) {
         if (dto == null || dto.getValue() == null) return defaultValue;
@@ -301,24 +346,29 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     /**
      * Returns the next sequential order number for the given year.
      * Counter key: "order-{year}" in pflCounters collection.
-     * First call for a year: initializes seq to orderSeqStart via $setOnInsert, then increments.
-     * Subsequent calls: increments the existing seq atomically.
+     *
+     * Single atomic upsert + $inc:
+     * - On first call for a year: creates the counter document and returns the first seq value.
+     * - For the configured orderSeqStartYear, the counter is initialised to orderSeqStart via
+     *   $setOnInsert so the first seq = orderSeqStart + 1 (e.g. orderSeqStart=0 → seq starts at 1).
+     * - All other years start at 1 regardless of orderSeqStart.
+     *
+     * NOTE: seq numbers can have gaps (aborted reservations consume a seq without creating an order).
+     * This is acceptable — variableSymbol gaps are not a legal issue for this use case.
      */
     private long nextOrderSeq(int year) {
         String counterId = "order-" + year;
-        // Ensure counter exists with seqStart as the initial value (no-op if already exists)
-        mongoTemplate.upsert(
-            query(where("_id").is(counterId)),
-            new Update().setOnInsert("seq", (long) appPofilProperties.orderSeqStart()),
-            PFLCounterDAO.class
-        );
-        // Atomically increment and return the new value
+        long initValue = (appPofilProperties.orderSeqStartYear() != 0
+                          && year == appPofilProperties.orderSeqStartYear())
+            ? (long) appPofilProperties.orderSeqStart()
+            : 0L;
+
         PFLCounterDAO counter = mongoTemplate.findAndModify(
             query(where("_id").is(counterId)),
-            new Update().inc("seq", 1L),
-            FindAndModifyOptions.options().returnNew(true),
-            PFLCounterDAO.class
-        );
+            new Update().setOnInsert("seq", initValue).inc("seq", 1L),
+            FindAndModifyOptions.options().returnNew(true).upsert(true),
+            PFLCounterDAO.class);
+
         if (counter == null) {
             throw new RuntimeException("Failed to generate order sequence for year " + year);
         }
@@ -326,51 +376,59 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     /**
-     * Compensating rollback: increments stock and restores adminStatus=FOR_SALE
-     * for each item that was successfully reserved.
+     * Compensating rollback: restores stock for every item that was reserved under this orderNumber.
+     * The query uses orderNumber as the guard so we only touch products that belong to this reservation.
      */
-    private void rollbackReservations(List<PFLOrderItemDTO> reservedItems) {
+    private void rollbackReservations(List<PFLOrderItemDTO> reservedItems, String orderNumber) {
         for (PFLOrderItemDTO item : reservedItems) {
             if (item.getPofilId() == null || item.getQuantity() == null) continue;
             mongoTemplate.updateFirst(
-                query(where("pofilId").is(item.getPofilId())),
+                query(where("pofilId").is(item.getPofilId())
+                    .orOperator(
+                        where("reservedOrderNumber").is(orderNumber),
+                        where("soldOrderNumber").is(orderNumber))),
                 new Update()
                     .inc("stock", item.getQuantity())
                     .set("adminStatus", "FOR_SALE")
                     .unset("soldAt")
-                    .unset("soldOrderNumber"),
-                PFLProductDAO.class
-            );
+                    .unset("soldOrderNumber")
+                    .unset("reservedOrderNumber"),
+                PFLProductDAO.class);
         }
     }
 
     /**
      * Restores stock when an order is CANCELLED.
-     * Idempotency is guaranteed by the state machine (CANCELLED is a terminal state).
+     * The guard (soldOrderNumber or reservedOrderNumber == orderNumber) ensures we do NOT
+     * accidentally restore a product that was reassigned to a different order by an admin.
      */
-    private void restoreStockForOrder(PFLOrderDAO order) {
+    private void restoreStockForOrder(PFLOrderDAO order, String orderNumber) {
         if (order.getItems() == null) return;
         for (PFLOrderItemDAO item : order.getItems()) {
             if (item.getPofilId() == null || item.getQuantity() == null) continue;
             mongoTemplate.updateFirst(
-                query(where("pofilId").is(item.getPofilId())),
+                query(where("pofilId").is(item.getPofilId())
+                    .orOperator(
+                        where("reservedOrderNumber").is(orderNumber),
+                        where("soldOrderNumber").is(orderNumber))),
                 new Update()
                     .inc("stock", item.getQuantity())
                     .set("adminStatus", "FOR_SALE")
                     .unset("soldAt")
-                    .unset("soldOrderNumber"),
-                PFLProductDAO.class
-            );
+                    .unset("soldOrderNumber")
+                    .unset("reservedOrderNumber"),
+                PFLProductDAO.class);
         }
     }
 
     /**
-     * Calculates the effective item price: applies percentage discount if > 0,
-     * rounds to 2 decimal places (HALF_UP).
+     * Calculates the effective item price.
+     * When discountsEnabled=false (default), returns the base price rounded to 2 decimal places.
+     * When discountsEnabled=true, applies the percentage discount if > 0.
      */
-    static double calculateItemPrice(PFLProductDAO product) {
+    static double calculateItemPrice(PFLProductDAO product, boolean discountsEnabled) {
         BigDecimal base = BigDecimal.valueOf(product.getPrice());
-        if (product.getDiscount() != null && product.getDiscount() > 0) {
+        if (discountsEnabled && product.getDiscount() != null && product.getDiscount() > 0) {
             BigDecimal factor = BigDecimal.valueOf(100 - product.getDiscount())
                 .divide(BigDecimal.valueOf(100));
             return base.multiply(factor).setScale(2, RoundingMode.HALF_UP).doubleValue();
@@ -378,7 +436,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         return base.setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
-    // ─── other endpoints (unchanged logic) ────────────────────────────────────
+    // ─── other endpoints ──────────────────────────────────────────────────────
 
     @Override
     public PFLOrderPageDTO getOrders(int page, int size, String status) {
@@ -387,12 +445,12 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             ? orderRepository.findByStatusOrderByCreatedAtDesc(status, pageable)
             : orderRepository.findAllByOrderByCreatedAtDesc(pageable);
 
-        List<PFLOrderDTO> items = result.getContent().stream()
+        List<PFLOrderDTO> orderItems = result.getContent().stream()
             .map(orderMapper::toDTO)
             .collect(Collectors.toList());
 
         return PFLOrderPageDTO.builder()
-            .items(items)
+            .items(orderItems)
             .total(result.getTotalElements())
             .build();
     }
@@ -401,28 +459,6 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     public Optional<PFLOrderDTO> getOrderByNumber(String orderNumber) {
         return orderRepository.findByOrderNumber(orderNumber)
             .map(orderMapper::toDTO);
-    }
-
-    @Override
-    public PFLOrderDTO completeOrder(String orderNumber) {
-        PFLOrderDAO order = orderRepository.findByOrderNumber(orderNumber)
-            .orElseThrow(() -> new RuntimeException("Order not found: " + orderNumber));
-
-        if (order.getItems() != null) {
-            for (PFLOrderItemDAO item : order.getItems()) {
-                if (item.getPofilId() != null) {
-                    productRepository.findByPofilId(item.getPofilId()).ifPresent(product -> {
-                        product.setAdminStatus("SOLD");
-                        productRepository.save(product);
-                    });
-                }
-            }
-        }
-
-        long now = Instant.now().getEpochSecond();
-        order.setStatus("DELIVERED");
-        order.setUpdatedAt(now);
-        return orderMapper.toDTO(orderRepository.save(order));
     }
 
     @Override

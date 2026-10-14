@@ -6,13 +6,16 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.AggregationUpdate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import cz.antik.newsletter.configuration.AppPofilProperties;
@@ -26,7 +29,6 @@ import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
-import cz.antik.newsletter.repository.pofil.PFLProductRepository;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,11 +44,11 @@ import static org.mockito.Mockito.when;
 class PFLOrderServiceImplTest {
 
     @Mock PFLOrderRepository orderRepository;
-    @Mock PFLProductRepository productRepository;
     @Mock MongoTemplate mongoTemplate;
     @Mock PFLOrderMapper orderMapper;
     @Mock AppPofilProperties appPofilProperties;
     @Mock ConfigurationService configurationService;
+    @Mock ApplicationEventPublisher eventPublisher;
 
     @InjectMocks PFLOrderServiceImpl service;
 
@@ -59,14 +61,13 @@ class PFLOrderServiceImplTest {
             .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLCounterDAO.class));
     }
 
-    /** Stubs counter + exchange rate + VAT config for tests where the full order is saved. */
+    /** Stubs counter + exchange rate + VAT config + discounts=false for full order saves. */
     private void stubOrderDefaults() {
         stubCounter();
-        // Exchange rate (EUR/CZK = 25.0)
         when(configurationService.findByKey("EUR_CZK"))
             .thenReturn(new ConfigurationDTO(null, "EUR_CZK", "25.0"));
-        // VAT off by default
         when(appPofilProperties.vatPayer()).thenReturn(false);
+        when(appPofilProperties.discountsEnabled()).thenReturn(false);
     }
 
     private PFLProductDAO dbProduct(int pofilId, double price, int discount, int stock) {
@@ -97,11 +98,10 @@ class PFLOrderServiceImplTest {
     @Test
     void createOrder_usesDbPriceNotClientPrice() {
         stubOrderDefaults();
-        // DB: price=12.50, no discount; findAndModify returns stock=1 (after dec: was 2→1)
         PFLProductDAO returned = dbProduct(1, 12.50, 0, 1);
 
         doReturn(returned).when(mongoTemplate)
-            .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
 
         ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
@@ -114,14 +114,38 @@ class PFLOrderServiceImplTest {
         assertThat(saved.getSubtotal()).isEqualTo(12.50);
     }
 
+    /**
+     * discounts-enabled=false (default): price must be the full base price, discount ignored.
+     */
     @Test
-    void createOrder_appliesDiscount() {
+    void createOrder_discountsDisabled_fullPrice() {
         stubOrderDefaults();
-        // DB: price=10, discount=20 → expected item.price=8.00
+        when(appPofilProperties.discountsEnabled()).thenReturn(false);
+        PFLProductDAO returned = dbProduct(2, 10.0, 20, 1); // 20% discount, but disabled
+
+        doReturn(returned).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(2, 5.0, 1, 1, 1));
+
+        assertThat(captor.getValue().getItems().get(0).getPrice()).isEqualTo(10.00); // full price
+    }
+
+    /**
+     * discounts-enabled=true: 20% discount on price=10 → expected item.price=8.00.
+     */
+    @Test
+    void createOrder_discountsEnabled_appliesDiscount() {
+        stubOrderDefaults();
+        when(appPofilProperties.discountsEnabled()).thenReturn(true);
         PFLProductDAO returned = dbProduct(2, 10.0, 20, 0); // stock hits 0
 
         doReturn(returned).when(mongoTemplate)
-            .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
 
         ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
@@ -134,11 +158,9 @@ class PFLOrderServiceImplTest {
 
     @Test
     void createOrder_unavailableProduct_throwsAndDoesNotSave() {
-        // Exception is thrown before totals computation → only counter stub needed
         stubCounter();
-        // findAndModify returns null → product not available (covers: not found, out of stock, not FOR_SALE)
         doReturn(null).when(mongoTemplate)
-            .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
 
         assertThatThrownBy(() -> service.createOrder(request(999, 1.0, 1, 1, 1)))
             .isInstanceOf(PFLOrderValidationException.class)
@@ -156,6 +178,29 @@ class PFLOrderServiceImplTest {
         verifyNoInteractions(orderRepository, mongoTemplate);
     }
 
+    // ─── updateStatus ─────────────────────────────────────────────────────────
+
+    @Test
+    void updateStatus_nullStatus_throwsIllegalArgument() {
+        assertThatThrownBy(() -> service.updateStatus("ANY", null, null))
+            .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(orderRepository, mongoTemplate);
+    }
+
+    @Test
+    void updateStatus_unknownStatus_throwsIllegalArgument() {
+        assertThatThrownBy(() -> service.updateStatus("ANY", "GARBAGE", null))
+            .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(orderRepository, mongoTemplate);
+    }
+
+    @Test
+    void updateStatus_orderNotFound_throwsPFLNotFoundException() {
+        when(orderRepository.findByOrderNumber("MISSING")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.updateStatus("MISSING", "CONFIRMED", null))
+            .isInstanceOf(PFLNotFoundException.class);
+    }
+
     @Test
     void updateStatus_invalidTransition_throwsIllegalStateException() {
         PFLOrderDAO order = new PFLOrderDAO();
@@ -170,63 +215,6 @@ class PFLOrderServiceImplTest {
         verifyNoInteractions(mongoTemplate);
     }
 
-    /**
-     * vatPayer=false → vatRate=0, vatAmount=0, priceIncludesVat=false.
-     * currency="EUR", totalCzk computed from rate=25.
-     */
-    @Test
-    void createOrder_vatPayerFalse_noVat() {
-        stubOrderDefaults();
-        PFLProductDAO product = dbProduct(10, 10.0, 0, 1); // price=10, stock stays >0
-
-        doReturn(product).when(mongoTemplate)
-            .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
-
-        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
-        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
-        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
-
-        service.createOrder(request(10, 0, 1, 1, 1)); // shippingId=1 → cost=0, total=10.00
-
-        PFLOrderDAO saved = captor.getValue();
-        assertThat(saved.getCurrency()).isEqualTo("EUR");
-        assertThat(saved.getVatRate()).isEqualTo(0.0);
-        assertThat(saved.getVatAmount()).isEqualTo(0.0);
-        assertThat(saved.getPriceIncludesVat()).isFalse();
-        assertThat(saved.getExchangeRateEurCzk()).isEqualTo(25.0);
-        assertThat(saved.getTotalCzk()).isEqualTo(250L); // round(10.0 * 25.0)
-    }
-
-    /**
-     * vatPayer=true, rate=21% → vatAmount = total * 0.21 / 1.21.
-     * Product price=1.21, shipping=0 → total=1.21, vatAmount=0.21, priceIncludesVat=true.
-     */
-    @Test
-    void createOrder_vatPayerTrue_21pct_computesVatAmount() {
-        stubOrderDefaults();
-        when(appPofilProperties.vatPayer()).thenReturn(true);
-        when(appPofilProperties.vatRate()).thenReturn(0.21);
-
-        PFLProductDAO product = dbProduct(11, 1.21, 0, 1);
-
-        doReturn(product).when(mongoTemplate)
-            .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
-
-        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
-        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
-        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
-
-        service.createOrder(request(11, 0, 1, 1, 1)); // shippingId=1 → cost=0
-
-        PFLOrderDAO saved = captor.getValue();
-        assertThat(saved.getCurrency()).isEqualTo("EUR");
-        assertThat(saved.getPriceIncludesVat()).isTrue();
-        assertThat(saved.getVatRate()).isEqualTo(0.21);
-        // vatAmount = 1.21 * 0.21 / 1.21 = 0.21
-        assertThat(saved.getVatAmount()).isEqualTo(0.21);
-        assertThat(saved.getTotalCzk()).isEqualTo(30L); // round(1.21 * 25.0) = round(30.25) = 30
-    }
-
     @Test
     void updateStatus_cancelled_callsRestoreStock() {
         PFLOrderItemDAO item = PFLOrderItemDAO.builder().pofilId(1).quantity(1).build();
@@ -236,11 +224,106 @@ class PFLOrderServiceImplTest {
         order.setItems(List.of(item));
         order.setStatusHistory(new ArrayList<>());
         when(orderRepository.findByOrderNumber("PFL-TEST")).thenReturn(Optional.of(order));
-        when(orderRepository.save(any())).thenReturn(order);
+
+        PFLOrderDAO updated = new PFLOrderDAO();
+        updated.setStatus("CANCELLED");
+        updated.setStatusHistory(new ArrayList<>());
+        updated.setItems(List.of(item));
+        when(mongoTemplate.findAndModify(any(Query.class), any(Update.class),
+            any(FindAndModifyOptions.class), eq(PFLOrderDAO.class))).thenReturn(updated);
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
         service.updateStatus("PFL-TEST", "CANCELLED", "customer request");
 
         verify(mongoTemplate).updateFirst(any(Query.class), any(Update.class), eq(PFLProductDAO.class));
+    }
+
+    // ─── completeOrder ────────────────────────────────────────────────────────
+
+    @Test
+    void completeOrder_fromCancelled_throwsIllegalStateException() {
+        PFLOrderDAO order = new PFLOrderDAO();
+        order.setOrderNumber("PFL-DONE");
+        order.setStatus("CANCELLED");
+        order.setStatusHistory(new ArrayList<>());
+        when(orderRepository.findByOrderNumber("PFL-DONE")).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> service.completeOrder("PFL-DONE"))
+            .isInstanceOf(IllegalStateException.class);
+    }
+
+    // ─── VAT ─────────────────────────────────────────────────────────────────
+
+    @Test
+    void createOrder_vatPayerFalse_noVat() {
+        stubOrderDefaults();
+        PFLProductDAO product = dbProduct(10, 10.0, 0, 1);
+
+        doReturn(product).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(10, 0, 1, 1, 1));
+
+        PFLOrderDAO saved = captor.getValue();
+        assertThat(saved.getCurrency()).isEqualTo("EUR");
+        assertThat(saved.getVatRate()).isEqualTo(0.0);
+        assertThat(saved.getVatAmount()).isEqualTo(0.0);
+        assertThat(saved.getPriceIncludesVat()).isFalse();
+        assertThat(saved.getExchangeRateEurCzk()).isEqualTo(25.0);
+        assertThat(saved.getTotalCzk()).isEqualTo(250L);
+    }
+
+    @Test
+    void createOrder_vatPayerTrue_21pct_computesVatAmount() {
+        stubOrderDefaults();
+        when(appPofilProperties.vatPayer()).thenReturn(true);
+        when(appPofilProperties.vatRate()).thenReturn(0.21);
+
+        PFLProductDAO product = dbProduct(11, 1.21, 0, 1);
+
+        doReturn(product).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(11, 0, 1, 1, 1));
+
+        PFLOrderDAO saved = captor.getValue();
+        assertThat(saved.getPriceIncludesVat()).isTrue();
+        assertThat(saved.getVatRate()).isEqualTo(0.21);
+        assertThat(saved.getVatAmount()).isEqualTo(0.21);
+        assertThat(saved.getTotalCzk()).isEqualTo(30L);
+    }
+
+    // ─── calculateItemPrice unit tests ───────────────────────────────────────
+
+    @Test
+    void calculateItemPrice_discountsDisabled_returnsFullPrice() {
+        PFLProductDAO p = new PFLProductDAO();
+        p.setPrice(10.0);
+        p.setDiscount(20);
+        assertThat(PFLOrderServiceImpl.calculateItemPrice(p, false)).isEqualTo(10.00);
+    }
+
+    @Test
+    void calculateItemPrice_discountsEnabled_appliesDiscount() {
+        PFLProductDAO p = new PFLProductDAO();
+        p.setPrice(10.0);
+        p.setDiscount(20);
+        assertThat(PFLOrderServiceImpl.calculateItemPrice(p, true)).isEqualTo(8.00);
+    }
+
+    @Test
+    void calculateItemPrice_discountsEnabled_noDiscount_returnsFullPrice() {
+        PFLProductDAO p = new PFLProductDAO();
+        p.setPrice(10.0);
+        p.setDiscount(0);
+        assertThat(PFLOrderServiceImpl.calculateItemPrice(p, true)).isEqualTo(10.00);
     }
 }

@@ -1,0 +1,160 @@
+package cz.antik.newsletter.controller.pofil;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.FilterChainProxy;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.util.List;
+
+import cz.antik.newsletter.configuration.AuthEntryPointJwt;
+import cz.antik.newsletter.configuration.AuthTokenFilter;
+import cz.antik.newsletter.configuration.JwtProperties;
+import cz.antik.newsletter.configuration.JwtUtils;
+import cz.antik.newsletter.configuration.WebSecurityConfig;
+import cz.antik.newsletter.model.pofil.dto.PFLUserPageDTO;
+import cz.antik.newsletter.service.UserDetailsServiceImpl;
+import cz.antik.newsletter.service.pofil.PFLOrderEmailService;
+import cz.antik.newsletter.service.pofil.PFLOrderService;
+import cz.antik.newsletter.service.pofil.PFLUserService;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Security integration tests for /pofil/** endpoints using the real Spring Security filter chain.
+ *
+ * <p>Uses a minimal Spring context ({@code @ContextConfiguration}) that contains only the
+ * security infrastructure and the two controllers under test — no MongoDB, no mail, no
+ * scheduling. The context is built explicitly via {@link TestConfig} so that {@code @SpringBootTest}
+ * (which requires a running MongoDB in CI) is avoided.
+ *
+ * <p>The real {@link FilterChainProxy} ({@code springSecurityFilterChain}) is added to a
+ * standalone {@link MockMvc} so every request is processed by the actual
+ * {@link WebSecurityConfig} rules. Admin access is proved via a real JWT generated from
+ * {@link JwtUtils} using the hard-coded test secret — identical to what a real client sends.
+ *
+ * <p>{@code @WebMvcTest} is not available in Spring Boot 4 and {@code spring-security-test}
+ * is not a project dependency; this minimal-context approach is the CI-safe alternative.
+ */
+@ExtendWith(SpringExtension.class)
+@ContextConfiguration(classes = PFLSecurityWebMvcTest.TestConfig.class)
+class PFLSecurityWebMvcTest {
+
+    /**
+     * Minimal Spring context: security infrastructure + two controllers.
+     * No Spring Data, no mail, no scheduling — nothing that touches MongoDB.
+     */
+    @Configuration
+    @Import({
+        WebSecurityConfig.class,
+        AuthEntryPointJwt.class,
+        JwtUtils.class,
+        AuthTokenFilter.class,
+        PFLUserController.class,
+        PFLOrderController.class
+    })
+    static class TestConfig {
+        /** Provides the HMAC secret used by JwtUtils without loading application.yml. */
+        @org.springframework.context.annotation.Bean
+        JwtProperties jwtProperties() {
+            // Same secret as application-test.yml — valid BASE64, > 256 bits decoded.
+            return new JwtProperties(
+                "REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE",
+                864000000, 864000000L);
+        }
+    }
+
+    // ─── Security infrastructure ──────────────────────────────────────────────
+    // UserDetailsServiceImpl mocked so AuthTokenFilter never touches MongoDB.
+    @MockitoBean UserDetailsServiceImpl userDetailsService;
+
+    // ─── Controller service mocks ─────────────────────────────────────────────
+    @MockitoBean PFLUserService userService;
+    @MockitoBean PFLOrderService orderService;
+    @MockitoBean PFLOrderEmailService orderEmailService;
+
+    @Autowired FilterChainProxy springSecurityFilterChain;
+    @Autowired JwtUtils jwtUtils;
+    @Autowired PFLUserController userController;
+    @Autowired PFLOrderController orderController;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        // Configure the mock so AuthTokenFilter can resolve the "admin" JWT claim.
+        UserDetails adminDetails = User.withUsername("admin")
+            .password("irrelevant")
+            .roles("ADMIN")
+            .build();
+        when(userDetailsService.loadUserByUsername("admin")).thenReturn(adminDetails);
+
+        // Standalone MockMvc with the real security filter chain injected.
+        // All /pofil/** rules from WebSecurityConfig are enforced.
+        mockMvc = MockMvcBuilders
+            .standaloneSetup(userController, orderController)
+            .setControllerAdvice(new PFLRestControllerAdvice())
+            .addFilters(springSecurityFilterChain)
+            .build();
+    }
+
+    /** Signed JWT for "admin" — same algorithm and secret as production auth. */
+    private String adminBearerToken() {
+        return "Bearer " + jwtUtils.generateTokenFromUsername("admin");
+    }
+
+    // ─── GET /pofil/users/confirm/{token} — permitAll ────────────────────────
+
+    @Test
+    void anonymous_confirmUser_returns200() throws Exception {
+        when(userService.confirmUser(eq("xyz"))).thenReturn(true);
+
+        mockMvc.perform(get("/pofil/users/confirm/xyz"))
+            .andExpect(status().isOk());
+    }
+
+    // ─── GET /pofil/users — ADMIN only ───────────────────────────────────────
+
+    @Test
+    void anonymous_getUsers_returns401() throws Exception {
+        mockMvc.perform(get("/pofil/users"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void admin_getUsers_returns200() throws Exception {
+        when(userService.getUsers(anyInt(), anyInt(), any()))
+            .thenReturn(PFLUserPageDTO.builder().items(List.of()).total(0L).build());
+
+        mockMvc.perform(get("/pofil/users")
+                .header("Authorization", adminBearerToken()))
+            .andExpect(status().isOk());
+    }
+
+    // ─── POST /pofil/orders/{id}/send-email — ADMIN only ─────────────────────
+
+    @Test
+    void anonymous_postSendEmail_returns401() throws Exception {
+        mockMvc.perform(post("/pofil/orders/1/send-email")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"templateKey\":\"ORDER_CONFIRMED\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+}

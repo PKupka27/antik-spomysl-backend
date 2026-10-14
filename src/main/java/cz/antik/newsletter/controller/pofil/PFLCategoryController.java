@@ -38,4 +38,21 @@ public class PFLCategoryController {
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<PFLCategoryDTO> getCategoryById(@PathVariable Integer id) {
+        return categoryService.findById(id)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{id}/path")
+    public ResponseEntity<List<PFLCategoryDTO>> getCategoryPath(@PathVariable Integer id) {
+        return ResponseEntity.ok(categoryService.findAncestors(id));
+    }
+
+    @GetMapping("/by-slug/{slug}/all")
+    public ResponseEntity<List<PFLCategoryDTO>> getAllCategoriesBySlug(@PathVariable String slug) {
+        return ResponseEntity.ok(categoryService.findAllBySlug(slug));
+    }
 }

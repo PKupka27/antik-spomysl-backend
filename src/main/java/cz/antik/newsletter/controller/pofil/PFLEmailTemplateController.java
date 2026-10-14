@@ -7,12 +7,18 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
+import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLEmailTemplateDTO;
+import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
 import cz.antik.newsletter.service.pofil.PFLEmailTemplateService;
+import cz.antik.newsletter.service.pofil.PFLMailService;
+import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -21,6 +27,8 @@ import lombok.RequiredArgsConstructor;
 public class PFLEmailTemplateController {
 
     private final PFLEmailTemplateService service;
+    private final PFLMailService mailService;
+    private final PFLOrderRepository orderRepository;
 
     @GetMapping
     public ResponseEntity<List<PFLEmailTemplateDTO>> getAll() {
@@ -46,5 +54,28 @@ public class PFLEmailTemplateController {
         @RequestBody PFLEmailTemplateDTO dto
     ) {
         return ResponseEntity.ok(service.update(id, dto));
+    }
+
+    /**
+     * Renders a template with values from a real order (for admin preview).
+     * Returns {@code {"subject": "...", "html": "..."}} without sending anything.
+     *
+     * @param key         template key (path variable)
+     * @param orderNumber order to use for variable substitution (query param)
+     */
+    @GetMapping("/{key}/preview")
+    public ResponseEntity<Map<String, String>> preview(
+        @PathVariable String key,
+        @RequestParam String orderNumber
+    ) {
+        PFLOrderDAO order = orderRepository.findByOrderNumber(orderNumber)
+            .orElseThrow(() -> new PFLNotFoundException("Order not found: " + orderNumber));
+
+        PFLMailService.RenderedEmail rendered = mailService.render(key, mailService.buildOrderVars(order));
+        if (rendered == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String fullHtml = rendered.html() + mailService.buildOrderSummaryBlock(order);
+        return ResponseEntity.ok(Map.of("subject", rendered.subject(), "html", fullHtml));
     }
 }

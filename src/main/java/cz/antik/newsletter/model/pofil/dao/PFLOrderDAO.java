@@ -1,6 +1,7 @@
 package cz.antik.newsletter.model.pofil.dao;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -17,6 +18,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 @Document(collection = "pflOrders")
+@CompoundIndex(def = "{'status': 1, 'createdAt': -1}")
 public class PFLOrderDAO {
 
     @Id
@@ -88,8 +90,16 @@ public class PFLOrderDAO {
 
     private String note;
 
+    private String trackingNumber;
+
     private Long termsAcceptedAt;
 
     private Long createdAt;
     private Long updatedAt;
+
+    /** 32-char URL-safe Base64 token for unauthenticated customer order-status access. */
+    private String accessToken;
+
+    @Builder.Default
+    private List<PFLEmailLogEntry> emailLog = new ArrayList<>();
 }

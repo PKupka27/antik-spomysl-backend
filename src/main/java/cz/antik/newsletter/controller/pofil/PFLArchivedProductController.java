@@ -41,6 +41,9 @@ public class PFLArchivedProductController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "30") int size
     ) {
+        PFLPageParams.validate(page, size);
+        PFLPageParams.validateQuery(query);
+
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "insertedAt"));
 
         Page<PFLArchivedProductDAO> resultPage;

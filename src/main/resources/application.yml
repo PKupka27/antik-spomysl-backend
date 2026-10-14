@@ -55,8 +55,8 @@ server:
 
 bezkoder:
   app:
-    jwtRefreshExpirationMs: 864000000
-    jwtExpirationMs: 864000000
+    jwtRefreshExpirationMs: 2592000000  # 30 dní
+    jwtExpirationMs: 3600000            # 1 hodina
     jwtSecret: REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE
 
 app:
