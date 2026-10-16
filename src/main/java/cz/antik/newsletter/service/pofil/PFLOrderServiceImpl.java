@@ -365,7 +365,11 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
         PFLCounterDAO counter = mongoTemplate.findAndModify(
             query(where("_id").is(counterId)),
-            new Update().setOnInsert("seq", initValue).inc("seq", 1L),
+            // $setOnInsert + $inc on the same path is rejected by MongoDB (code 40, ConflictingUpdateOperators),
+            // so use a pipeline update: seq = (seq ?? initValue) + 1 — works for both insert and update.
+            AggregationUpdate.from(List.<AggregationOperation>of(ctx -> new Document("$set",
+                new Document("seq", new Document("$add", List.of(
+                    new Document("$ifNull", List.of("$seq", initValue)), 1L)))))),
             FindAndModifyOptions.options().returnNew(true).upsert(true),
             PFLCounterDAO.class);
 
