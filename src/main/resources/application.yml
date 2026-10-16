@@ -94,5 +94,6 @@ openai:
     key: REMOVED_OPENAI_API_KEY
 pofil:
   mail:
+    enabled: ${POFIL_MAIL_ENABLED:true}
     # PREPROD TEST: vsechny pofil e-maily jdou na tuto adresu. Pred spustenim odstranit/vyprazdnit!
     redirect-all-to: ${POFIL_MAIL_REDIRECT_ALL_TO:pkupka27@gmail.com}
