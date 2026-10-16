@@ -92,3 +92,7 @@ openai:
   api:
     url: https://api.openai.com/v1/chat/completions
     key: REMOVED_OPENAI_API_KEY
+pofil:
+  mail:
+    # PREPROD TEST: vsechny pofil e-maily jdou na tuto adresu. Pred spustenim odstranit/vyprazdnit!
+    redirect-all-to: ${POFIL_MAIL_REDIRECT_ALL_TO:pkupka27@gmail.com}
