@@ -58,7 +58,7 @@ class PFLOrderServiceImplTest {
         counter.setId("order-test");
         counter.setSeq(1L);
         doReturn(counter).when(mongoTemplate)
-            .findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class), eq(PFLCounterDAO.class));
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLCounterDAO.class));
     }
 
     /** Stubs counter + exchange rate + VAT config + discounts=false for full order saves. */
