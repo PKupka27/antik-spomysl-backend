@@ -24,14 +24,16 @@ import jakarta.servlet.http.HttpServletResponse;
  * Runs before the security filter chain (@Order(1)).
  *
  * <h2>Client IP resolution</h2>
- * The app is deployed as a plain {@code java -jar} listening on 0.0.0.0:8080 (see restart-app.sh)
- * and has no {@code server.forward-headers-strategy} configured, so a client-supplied
- * {@code X-Forwarded-For} header cannot be trusted: anyone could rotate it to bypass the limit.
- * Therefore the key is {@link HttpServletRequest#getRemoteAddr()} by default.
+ * Production runs on AWS Elastic Beanstalk (ALB -> nginx -> app). application.yml sets
+ * {@code server.forward-headers-strategy=native}, so Tomcat's RemoteIpValve rewrites
+ * {@link HttpServletRequest#getRemoteAddr()} to the real client IP: it walks X-Forwarded-For from the
+ * right and skips hops matching Spring Boot's default {@code server.tomcat.remoteip.internal-proxies}
+ * (10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, 100.64/10, ::1, fc00::/7 ...), which covers nginx on
+ * localhost and the ALB's private VPC addresses. A client-spoofed leftmost XFF value is thus ignored.
+ * This filter therefore keys on {@code getRemoteAddr()} by default.
  * <ul>
- *   <li>If {@code server.forward-headers-strategy=native} is enabled, Tomcat's RemoteIpValve already
- *       rewrites {@code getRemoteAddr()} for trusted internal proxies, so this filter just works.</li>
- *   <li>Alternatively, list reverse-proxy IPs in {@code pofil.rate-limit.trusted-proxies}
+ *   <li>With forward-headers handling enabled (current setup) nothing else is needed.</li>
+ *   <li>Fallback (only if forward-headers handling is disabled): list reverse-proxy IPs in {@code pofil.rate-limit.trusted-proxies}
  *       (comma separated). Only when the direct peer is one of them is XFF consulted, and then the
  *       <b>rightmost</b> entry that is not itself a trusted proxy is used (the one appended by our
  *       proxy), never the client-controlled leftmost one.</li>
