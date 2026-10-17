@@ -1,5 +1,6 @@
 package cz.antik.newsletter.configuration;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -7,7 +8,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -15,23 +19,44 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Simple in-memory rate limiter for POST /pofil/orders.
- * Allows at most 10 requests per minute per client IP.
+ * Simple in-memory rate limiter for order creation (POST /pofil/orders).
+ * Allows at most 10 order attempts per minute per client IP.
  * Runs before the security filter chain (@Order(1)).
+ *
+ * <h2>Client IP resolution</h2>
+ * The app is deployed as a plain {@code java -jar} listening on 0.0.0.0:8080 (see restart-app.sh)
+ * and has no {@code server.forward-headers-strategy} configured, so a client-supplied
+ * {@code X-Forwarded-For} header cannot be trusted: anyone could rotate it to bypass the limit.
+ * Therefore the key is {@link HttpServletRequest#getRemoteAddr()} by default.
+ * <ul>
+ *   <li>If {@code server.forward-headers-strategy=native} is enabled, Tomcat's RemoteIpValve already
+ *       rewrites {@code getRemoteAddr()} for trusted internal proxies, so this filter just works.</li>
+ *   <li>Alternatively, list reverse-proxy IPs in {@code pofil.rate-limit.trusted-proxies}
+ *       (comma separated). Only when the direct peer is one of them is XFF consulted, and then the
+ *       <b>rightmost</b> entry that is not itself a trusted proxy is used (the one appended by our
+ *       proxy), never the client-controlled leftmost one.</li>
+ * </ul>
  */
 @Component
 @Order(1)
 public class PFLOrderRateLimitFilter extends OncePerRequestFilter {
 
-    private static final int MAX_REQUESTS = 10;
+    static final int MAX_REQUESTS = 10;
     private static final long WINDOW_MS = 60_000L;
+    private static final String ORDERS_PATH = "/pofil/orders";
 
     private final ConcurrentHashMap<String, Deque<Long>> windowMap = new ConcurrentHashMap<>();
+    private final Set<String> trustedProxies;
+
+    public PFLOrderRateLimitFilter(@Value("${pofil.rate-limit.trusted-proxies:}") List<String> trustedProxies) {
+        this.trustedProxies = trustedProxies == null ? Set.of() : trustedProxies.stream()
+            .map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toUnmodifiableSet());
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        if ("POST".equalsIgnoreCase(request.getMethod()) && "/pofil/orders".equals(request.getRequestURI())) {
+        if (isOrderAttempt(request)) {
             String ip = resolveClientIp(request);
             long now = System.currentTimeMillis();
 
@@ -48,15 +73,45 @@ public class PFLOrderRateLimitFilter extends OncePerRequestFilter {
                 }
                 timestamps.addLast(now);
             }
+            evictStale(now);
         }
         chain.doFilter(request, response);
     }
 
-    private String resolveClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            return xff.split(",")[0].trim();
+    /** Only the create-order endpoint counts (POST /pofil/orders, optional trailing slash, without context path). */
+    boolean isOrderAttempt(HttpServletRequest request) {
+        if (!"POST".equalsIgnoreCase(request.getMethod())) return false;
+        String path = request.getRequestURI();
+        String ctx = request.getContextPath();
+        if (path == null) return false;
+        if (ctx != null && !ctx.isEmpty() && path.startsWith(ctx)) path = path.substring(ctx.length());
+        if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
+        return ORDERS_PATH.equals(path);
+    }
+
+    String resolveClientIp(HttpServletRequest request) {
+        String remote = request.getRemoteAddr();
+        if (trustedProxies.isEmpty() || !trustedProxies.contains(remote)) {
+            return remote;
         }
-        return request.getRemoteAddr();
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff == null || xff.isBlank()) return remote;
+        String[] parts = xff.split(",");
+        for (int i = parts.length - 1; i >= 0; i--) {
+            String candidate = parts[i].trim();
+            if (!candidate.isEmpty() && !trustedProxies.contains(candidate)) return candidate;
+        }
+        return remote;
+    }
+
+    /** Prevent unbounded growth of the map by dropping IPs with no request in the current window. */
+    private void evictStale(long now) {
+        if (windowMap.size() < 1000) return;
+        windowMap.entrySet().removeIf(e -> {
+            Deque<Long> d = e.getValue();
+            synchronized (d) {
+                return d.isEmpty() || now - d.peekLast() > WINDOW_MS;
+            }
+        });
     }
 }

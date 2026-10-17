@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Map;
 
@@ -36,7 +38,7 @@ public class PFLOrderController {
 
     @PostMapping
     public ResponseEntity<PFLOrderDTO> createOrder(@Valid @RequestBody PFLCreateOrderRequest request) {
-        return ResponseEntity.ok(orderService.createOrder(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(request));
     }
 
     @GetMapping
@@ -59,13 +61,19 @@ public class PFLOrderController {
             authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
+        // Missing order and missing/wrong token both yield 404 so order numbers cannot be enumerated.
         return orderService.getOrderByNumber(orderNumber)
-            .<ResponseEntity<PFLOrderDTO>>map(order -> {
-                if (isAdmin) return ResponseEntity.ok(order);
-                if (token != null && token.equals(order.getAccessToken())) return ResponseEntity.ok(order);
-                return ResponseEntity.<PFLOrderDTO>status(HttpStatus.UNAUTHORIZED).build();
-            })
+            .filter(order -> isAdmin || tokenMatches(token, order.getAccessToken()))
+            .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** Constant-time token comparison. */
+    static boolean tokenMatches(String provided, String expected) {
+        if (provided == null || expected == null || expected.isEmpty()) return false;
+        return MessageDigest.isEqual(
+            provided.getBytes(StandardCharsets.UTF_8),
+            expected.getBytes(StandardCharsets.UTF_8));
     }
 
     @PatchMapping("/{orderNumber}/status")
