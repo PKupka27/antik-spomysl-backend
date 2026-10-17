@@ -29,4 +29,9 @@ public record AppPofilMailProperties(
     String redirectAllTo,
     /** Days from order creation until payment is due (DATUMSPLATNOSTI / SPLATNOST). */
     @DefaultValue("7") int paymentDueDays
-) {}
+) {
+    /** Prázdná hodnota (např. {@code ${POFIL_MAIL_REDIRECT_ALL_TO:}}) = přesměrování vypnuto. */
+    public AppPofilMailProperties {
+        if (redirectAllTo != null && redirectAllTo.isBlank()) redirectAllTo = null;
+    }
+}
