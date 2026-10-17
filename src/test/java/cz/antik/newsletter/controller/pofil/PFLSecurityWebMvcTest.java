@@ -68,7 +68,8 @@ class PFLSecurityWebMvcTest {
         JwtUtils.class,
         AuthTokenFilter.class,
         PFLUserController.class,
-        PFLOrderController.class
+        PFLOrderController.class,
+        PFLArchivedProductController.class
     })
     static class TestConfig {
         /** Provides the HMAC secret used by JwtUtils without loading application.yml. */
@@ -89,11 +90,15 @@ class PFLSecurityWebMvcTest {
     @MockitoBean PFLUserService userService;
     @MockitoBean PFLOrderService orderService;
     @MockitoBean PFLOrderEmailService orderEmailService;
+    @MockitoBean cz.antik.newsletter.repository.pofil.PFLArchivedProductRepository archivedRepository;
+    @MockitoBean cz.antik.newsletter.repository.pofil.PFLCategoryRepository categoryRepository;
+    @MockitoBean cz.antik.newsletter.model.pofil.mappers.PFLArchivedProductMapper archivedMapper;
 
     @Autowired FilterChainProxy springSecurityFilterChain;
     @Autowired JwtUtils jwtUtils;
     @Autowired PFLUserController userController;
     @Autowired PFLOrderController orderController;
+    @Autowired PFLArchivedProductController archivedController;
 
     MockMvc mockMvc;
 
@@ -109,7 +114,7 @@ class PFLSecurityWebMvcTest {
         // Standalone MockMvc with the real security filter chain injected.
         // All /pofil/** rules from WebSecurityConfig are enforced.
         mockMvc = MockMvcBuilders
-            .standaloneSetup(userController, orderController)
+            .standaloneSetup(userController, orderController, archivedController)
             .setControllerAdvice(new PFLRestControllerAdvice())
             .addFilters(springSecurityFilterChain)
             .build();
@@ -155,6 +160,21 @@ class PFLSecurityWebMvcTest {
         mockMvc.perform(post("/pofil/orders/1/send-email")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"templateKey\":\"ORDER_CONFIRMED\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    // ─── GET /pofil/archived-products/{id} — public (SEO: stránka „Prodáno“) ─
+
+    @Test
+    void anonymous_getArchivedProductDetail_isNotUnauthorized() throws Exception {
+        // repository mock returns Optional.empty → 404, but never 401
+        mockMvc.perform(get("/pofil/archived-products/123"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anonymous_listArchivedProducts_returns401() throws Exception {
+        mockMvc.perform(get("/pofil/archived-products"))
             .andExpect(status().isUnauthorized());
     }
 }
