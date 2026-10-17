@@ -292,7 +292,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
         long now = Instant.now().getEpochSecond();
         PFLStatusHistoryEntry entry = PFLStatusHistoryEntry.builder()
-            .status(status).at(now).note(note).build();
+            .status(status).at(now).by(currentUsername()).note(note).build();
 
         // Atomic conditional update: succeeds only if status hasn't changed concurrently
         Update update = new Update()
@@ -473,5 +473,13 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     @Override
     public List<PFLPaymentOptionDTO> getPaymentOptions() {
         return PAYMENT_OPTIONS;
+    }
+
+    /** Username of the logged-in admin (JWT principal) for status history; null when anonymous. */
+    private static String currentUsername() {
+        org.springframework.security.core.Authentication auth =
+            org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) return null;
+        return auth.getName();
     }
 }
