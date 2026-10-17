@@ -328,6 +328,57 @@ class PFLMailServiceImplTest {
         when(templateRepository.findByKey(key)).thenReturn(Optional.of(tpl));
     }
 
+    // ─── CZK primary amounts ──────────────────────────────────────────────────
+
+    private PFLOrderDAO realOrder() {
+        // mirrors a real order: 0,60 € item + 2,20 € shipping = 2,80 €, rate 27 → 76 Kč
+        PFLOrderDAO o = minimalOrder();
+        o.setItems(List.of(PFLOrderItemDAO.builder()
+            .pofilId(1).ident(100).title("Pohlednice").price(0.60).quantity(1).build()));
+        o.setSubtotal(0.60);
+        o.setShippingCost(2.20);
+        o.setTotal(2.80);
+        o.setExchangeRateEurCzk(27.0);
+        o.setTotalCzk(76L);
+        return o;
+    }
+
+    @Test
+    void buildOrderVars_czkPrimaryEurSecondary() {
+        Map<String, String> vars = service.buildOrderVars(realOrder());
+        assertThat(vars.get("CASTKA")).isEqualTo("76\u00a0Kč (2,80\u00a0€)");
+        assertThat(vars.get("CASTKA_CZK")).isEqualTo("76\u00a0Kč");
+        assertThat(vars.get("CASTKA_EUR")).isEqualTo("2,80\u00a0€");
+        assertThat(vars.get("POSTOVNE")).isEqualTo("59\u00a0Kč (2,20\u00a0€)");
+    }
+
+    @Test
+    void buildOrderVars_usesStoredTotalCzk() {
+        PFLOrderDAO o = realOrder();
+        o.setTotalCzk(80L); // stored amount wins over recomputation
+        assertThat(service.buildOrderVars(o).get("CASTKA")).startsWith("80\u00a0Kč");
+    }
+
+    @Test
+    void buildOrderVars_legacyOrderWithoutRate_fallsBackToEur() {
+        Map<String, String> vars = service.buildOrderVars(minimalOrder());
+        assertThat(vars.get("CASTKA")).isEqualTo("12,70\u00a0€");
+        assertThat(vars.get("CASTKA_CZK")).isEmpty();
+    }
+
+    @Test
+    void summaryBlock_showsCzkForItemsShippingTotal() {
+        String html = service.buildOrderSummaryBlock(realOrder());
+        assertThat(html).contains("16\u00a0Kč (0,60\u00a0€)");
+        assertThat(html).contains("59\u00a0Kč (2,20\u00a0€)");
+        assertThat(html).contains("76\u00a0Kč (2,80\u00a0€)");
+    }
+
+    @Test
+    void fmtCzk_thousandsSeparator() {
+        assertThat(PFLMailServiceImpl.fmtCzk(1234)).isEqualTo("1\u00a0234\u00a0Kč");
+    }
+
     private PFLOrderDAO minimalOrder() {
         return PFLOrderDAO.builder()
             .orderNumber("202600001")

@@ -139,6 +139,8 @@ public class PFLOrderEventListener {
         if (!TMPL_BANK_TRANSFER.equals(customerKey)) return "";
         Map<String, String> vars = mailService.buildOrderVars(order);
         PFLMailService.RenderedEmail iban = mailService.render(TMPL_IBAN, vars);
-        return iban != null ? iban.html() : "";
+        if (iban == null || iban.html() == null || iban.html().isBlank()) return "";
+        // The bank-transfer body ends with "pofil.cz" (no break) → separate the IBAN block visibly.
+        return "<br><br>" + iban.html();
     }
 }
