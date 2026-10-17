@@ -38,16 +38,19 @@ public class PFLProductCustomRepositoryImpl implements PFLProductCustomRepositor
 
         if (f.getQuery() != null && !f.getQuery().isBlank()) {
             String trimmed = f.getQuery().trim();
-            // If query is a pure number, also search by ident
-            try {
-                int identValue = Integer.parseInt(trimmed);
+            // Diacritics-insensitive: "zelezny brod" matches "Železný Brod"
+            String rx = PFLSearchRegex.build(trimmed);
+            if (trimmed.matches("\\d{1,9}")) {
+                // Pure number: match the public product number (pofilId, used in /postcard/{id})
+                // and the legacy ident, plus text — consistent with the FE search box.
+                int num = Integer.parseInt(trimmed);
                 and.add(new Criteria().orOperator(
-                    Criteria.where("ident").is(identValue),
-                    Criteria.where("title").regex(".*" + java.util.regex.Pattern.quote(trimmed) + ".*", "i"),
-                    Criteria.where("description").regex(".*" + java.util.regex.Pattern.quote(trimmed) + ".*", "i")
+                    Criteria.where("pofilId").is(num),
+                    Criteria.where("ident").is(num),
+                    Criteria.where("title").regex(rx, "i"),
+                    Criteria.where("description").regex(rx, "i")
                 ));
-            } catch (NumberFormatException e) {
-                String rx = ".*" + java.util.regex.Pattern.quote(trimmed) + ".*";
+            } else {
                 and.add(new Criteria().orOperator(
                     Criteria.where("title").regex(rx, "i"),
                     Criteria.where("description").regex(rx, "i")
