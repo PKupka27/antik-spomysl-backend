@@ -276,7 +276,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
     @Override
     public PFLOrderDTO updateStatus(String orderNumber, String status, String note,
-                                    String trackingNumber, boolean sendEmail) {
+                                    String trackingNumber, boolean sendEmail, String emailText) {
         // Validate target status before any DB calls (Set.of().contains(null) throws NPE)
         if (status == null || !VALID_TRANSITIONS.containsKey(status)) {
             throw new IllegalArgumentException("Unknown or missing status: " + status);
@@ -318,7 +318,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             restoreStockForOrder(order, orderNumber);
         }
 
-        eventPublisher.publishEvent(new PFLOrderStatusChangedEvent(this, updated, status, sendEmail));
+        eventPublisher.publishEvent(new PFLOrderStatusChangedEvent(this, updated, status, sendEmail, emailText));
         return orderMapper.toDTO(updated);
     }
 

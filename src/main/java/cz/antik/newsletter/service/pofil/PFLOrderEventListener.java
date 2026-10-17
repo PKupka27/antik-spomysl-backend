@@ -101,7 +101,8 @@ public class PFLOrderEventListener {
             String shopTo = mailProps.shopTo() != null ? mailProps.shopTo() : emailProps.sendTo();
             // CANCELLED: send to customer and CC the shop
             String cc = "CANCELLED".equals(event.getNewStatus()) ? shopTo : null;
-            mailService.sendForOrder(order, key, "", order.getCustomerEmail(), cc);
+            String customText = "CANCELLED".equals(event.getNewStatus()) ? event.getEmailText() : null;
+            mailService.sendForOrder(order, key, "", order.getCustomerEmail(), cc, false, customText);
 
         } catch (Exception e) {
             log.error("PFL mail: unexpected error for order {} status {}: {}",

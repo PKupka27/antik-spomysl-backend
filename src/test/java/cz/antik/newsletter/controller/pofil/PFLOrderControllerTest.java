@@ -228,7 +228,7 @@ class PFLOrderControllerTest {
      */
     @Test
     void updateStatus_missingStatusField_returns400() throws Exception {
-        when(orderService.updateStatus(anyString(), eq(null), any(), any(), anyBoolean()))
+        when(orderService.updateStatus(anyString(), eq(null), any(), any(), anyBoolean(), any()))
             .thenThrow(new IllegalArgumentException("Unknown or missing status: null"));
 
         mockMvc.perform(patch("/pofil/orders/202600001/status")
@@ -243,7 +243,7 @@ class PFLOrderControllerTest {
      */
     @Test
     void updateStatus_orderNotFound_returns404() throws Exception {
-        when(orderService.updateStatus(eq("NONEXISTENT"), anyString(), any(), any(), anyBoolean()))
+        when(orderService.updateStatus(eq("NONEXISTENT"), anyString(), any(), any(), anyBoolean(), any()))
             .thenThrow(new PFLNotFoundException("Order not found: NONEXISTENT"));
 
         mockMvc.perform(patch("/pofil/orders/NONEXISTENT/status")
@@ -257,7 +257,7 @@ class PFLOrderControllerTest {
      */
     @Test
     void updateStatus_concurrentChange_returns409() throws Exception {
-        when(orderService.updateStatus(anyString(), eq("CANCELLED"), any(), any(), anyBoolean()))
+        when(orderService.updateStatus(anyString(), eq("CANCELLED"), any(), any(), anyBoolean(), any()))
             .thenThrow(new IllegalStateException("Concurrent status change"));
 
         mockMvc.perform(patch("/pofil/orders/202600001/status")
