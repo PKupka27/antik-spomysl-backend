@@ -17,7 +17,16 @@ public interface PFLOrderService {
 
     Optional<PFLOrderDTO> getOrderByNumber(String orderNumber);
 
-    PFLOrderDTO updateStatus(String orderNumber, String status, String note, String trackingNumber, boolean sendEmail);
+    /**
+     * @param emailText optional admin-edited plain-text body for the status email (e.g. cancellation);
+     *                  {@code null}/blank → the template's default text is used.
+     */
+    PFLOrderDTO updateStatus(String orderNumber, String status, String note, String trackingNumber,
+                             boolean sendEmail, String emailText);
+
+    default PFLOrderDTO updateStatus(String orderNumber, String status, String note, String trackingNumber, boolean sendEmail) {
+        return updateStatus(orderNumber, status, note, trackingNumber, sendEmail, null);
+    }
 
     /** Convenience overload: no trackingNumber, email always sent. */
     default PFLOrderDTO updateStatus(String orderNumber, String status, String note) {

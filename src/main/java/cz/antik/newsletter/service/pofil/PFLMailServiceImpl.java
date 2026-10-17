@@ -63,8 +63,10 @@ public class PFLMailServiceImpl implements PFLMailService {
 
         String subject = replacePlaceholders(tpl.getSubject(), vars, templateKey);
         String rawBody = tpl.getBody();
-        String html = isPlainText(rawBody) ? plainToHtml(rawBody) : rawBody;
+        boolean plain = isPlainText(rawBody);
+        String html = plain ? plainToHtml(rawBody) : rawBody;
         html = replacePlaceholders(html, vars, templateKey);
+        if (plain) html = linkify(html);
 
         return new RenderedEmail(subject, html);
     }
@@ -163,8 +165,21 @@ public class PFLMailServiceImpl implements PFLMailService {
 
     @Override
     public void sendForOrder(PFLOrderDAO order, String templateKey, String extraBodyHtml, String to, String cc, boolean throwOnMissingTemplate) {
+        sendForOrder(order, templateKey, extraBodyHtml, to, cc, throwOnMissingTemplate, null);
+    }
+
+    @Override
+    public void sendForOrder(PFLOrderDAO order, String templateKey, String extraBodyHtml, String to, String cc,
+                             boolean throwOnMissingTemplate, String customBodyText) {
         Map<String, String> vars = buildOrderVars(order);
         RenderedEmail rendered = render(templateKey, vars);
+        if (rendered != null && customBodyText != null && !customBodyText.isBlank()) {
+            String html = linkify(replacePlaceholders(plainToHtml(customBodyText), vars, templateKey));
+            rendered = new RenderedEmail(rendered.subject(), html);
+        }
+        if (rendered != null) {
+            rendered = new RenderedEmail(withOrderNumberInSubject(rendered.subject(), templateKey, order), rendered.html());
+        }
         if (rendered == null) {
             if (throwOnMissingTemplate) {
                 throw new IllegalArgumentException("Email template not found or inactive: " + templateKey);
@@ -252,6 +267,36 @@ public class PFLMailServiceImpl implements PFLMailService {
         }
         m.appendTail(sb);
         return sb.toString();
+    }
+
+    private static final Pattern URL = Pattern.compile("https?://[^\\s<>\"']+");
+    static final String TMPL_CANCELLED = "manual_order_cancelled";
+    static final String TMPL_TRACKING  = "manual_parcel_tracking";
+    private static final String SUBJECT_SUFFIX = " – pofil.cz";
+
+    /** Turns bare URLs in (already escaped) plain-text-derived HTML into clickable links. */
+    static String linkify(String html) {
+        if (html == null) return "";
+        Matcher m = URL.matcher(html);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String url = m.group();
+            m.appendReplacement(sb, Matcher.quoteReplacement("<a href=\"" + url + "\">" + url + "</a>"));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    /** Cancellation and tracking subjects must contain the order number (added if the template lacks it). */
+    static String withOrderNumberInSubject(String subject, String templateKey, PFLOrderDAO order) {
+        String no = order.getOrderNumber();
+        if (subject == null || no == null || subject.contains(no)) return subject;
+        String insert;
+        if (TMPL_CANCELLED.equals(templateKey))      insert = " " + no;
+        else if (TMPL_TRACKING.equals(templateKey))  insert = " – objednávka " + no;
+        else return subject;
+        int i = subject.lastIndexOf(SUBJECT_SUFFIX);
+        return i >= 0 ? subject.substring(0, i) + insert + subject.substring(i) : subject + insert;
     }
 
     private boolean isPlainText(String body) {

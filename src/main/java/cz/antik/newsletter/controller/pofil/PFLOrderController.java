@@ -84,7 +84,8 @@ public class PFLOrderController {
         String sendEmailStr = body.get("sendEmail");
         boolean sendEmail = sendEmailStr == null || !"false".equalsIgnoreCase(sendEmailStr);
         return ResponseEntity.ok(orderService.updateStatus(
-            orderNumber, body.get("status"), body.get("note"), body.get("trackingNumber"), sendEmail));
+            orderNumber, body.get("status"), body.get("note"), body.get("trackingNumber"), sendEmail,
+            body.get("emailText")));
     }
 
     /**

@@ -52,6 +52,13 @@ public interface PFLMailService {
     void sendForOrder(PFLOrderDAO order, String templateKey, String extraBodyHtml, String to, String cc, boolean throwOnMissingTemplate);
 
     /**
+     * Like above, but when {@code customBodyText} is non-blank it replaces the template body
+     * (plain text, HTML-escaped, newlines → &lt;br&gt;, ##PLACEHOLDERS## resolved). Subject still comes from the template.
+     */
+    void sendForOrder(PFLOrderDAO order, String templateKey, String extraBodyHtml, String to, String cc,
+                      boolean throwOnMissingTemplate, String customBodyText);
+
+    /**
      * Low-level send that respects {@code pofil.mail.enabled} and {@code pofil.mail.redirect-all-to}.
      * Does NOT write to the order's emailLog. Exceptions are caught and logged.
      */

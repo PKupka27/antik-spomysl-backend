@@ -379,6 +379,62 @@ class PFLMailServiceImplTest {
         assertThat(PFLMailServiceImpl.fmtCzk(1234)).isEqualTo("1\u00a0234\u00a0Kč");
     }
 
+    // ─── cancellation / tracking ──────────────────────────────────────────────
+
+    @Test
+    void render_trackingTemplate_urlBecomesClickableLink() {
+        stubTemplate("manual_parcel_tracking", "Sledování Vaší zásilky – pofil.cz",
+            "Vaši zásilku ##KODBALIKU## můžete sledovat na adrese:\nhttps://www.postaonline.cz/trackandtrace/-/zasilka/cislo?parcelNumbers=##KODBALIKU##", true);
+        PFLMailService.RenderedEmail r = service.render("manual_parcel_tracking", Map.of("KODBALIKU", "RR123CZ"));
+        assertThat(r.html()).contains(
+            "<a href=\"https://www.postaonline.cz/trackandtrace/-/zasilka/cislo?parcelNumbers=RR123CZ\">");
+    }
+
+    @Test
+    void render_htmlTemplate_notLinkifiedTwice() {
+        stubTemplate("h", "S", "<a href=\"https://x.cz\">https://x.cz</a>", true);
+        assertThat(service.render("h", Map.of()).html()).isEqualTo("<a href=\"https://x.cz\">https://x.cz</a>");
+    }
+
+    @Test
+    void subject_containsOrderNumber_forCancelAndTracking() {
+        PFLOrderDAO o = minimalOrder();
+        o.setOrderNumber("202600008");
+        assertThat(PFLMailServiceImpl.withOrderNumberInSubject("Zrušení objednávky – pofil.cz", "manual_order_cancelled", o))
+            .isEqualTo("Zrušení objednávky 202600008 – pofil.cz");
+        assertThat(PFLMailServiceImpl.withOrderNumberInSubject("Sledování Vaší zásilky – pofil.cz", "manual_parcel_tracking", o))
+            .isEqualTo("Sledování Vaší zásilky – objednávka 202600008 – pofil.cz");
+        // already contains number (e.g. template updated with ##CISLOOBJEDNAVKY##) → unchanged
+        assertThat(PFLMailServiceImpl.withOrderNumberInSubject("Zrušení objednávky 202600008 – pofil.cz", "manual_order_cancelled", o))
+            .isEqualTo("Zrušení objednávky 202600008 – pofil.cz");
+        assertThat(PFLMailServiceImpl.withOrderNumberInSubject("Jiné – pofil.cz", "other", o)).isEqualTo("Jiné – pofil.cz");
+    }
+
+    @Test
+    void sendForOrder_customBodyText_replacesTemplateBody_escaped() throws Exception {
+        when(mailProps.enabled()).thenReturn(true);
+        when(mailProps.redirectAllTo()).thenReturn(null);
+        when(mailProps.from()).thenReturn(null);
+        when(emailProps.sendReservationsFrom()).thenReturn("noreply@antik-be.cz");
+        when(mailProps.fromName()).thenReturn("pofil.cz");
+        when(mailProps.replyTo()).thenReturn(null);
+        when(mailProps.paymentDueDays()).thenReturn(7);
+        MimeMessage mime = mock(MimeMessage.class);
+        when(mailSender.createMimeMessage()).thenReturn(mime);
+        stubTemplate("manual_order_cancelled", "Zrušení objednávky – pofil.cz",
+            "Dobrý den, pro neuhrazení rušíme Vaší objednávku.", true);
+
+        service.sendForOrder(minimalOrder(), "manual_order_cancelled", "", "c@test.com", null, false,
+            "Objednávka ##CISLOOBJEDNAVKY## zrušena <b>na přání</b>.\nDíky");
+
+        org.mockito.ArgumentCaptor<Object> body = org.mockito.ArgumentCaptor.forClass(Object.class);
+        org.mockito.Mockito.verify(mime).setContent(body.capture(), org.mockito.ArgumentMatchers.anyString());
+        assertThat((String) body.getValue())
+            .contains("Objednávka 202600001 zrušena &lt;b&gt;na přání&lt;/b&gt;.<br>Díky")
+            .doesNotContain("pro neuhrazení");
+        org.mockito.Mockito.verify(mime).setSubject("Zrušení objednávky 202600001 – pofil.cz", "UTF-8");
+    }
+
     private PFLOrderDAO minimalOrder() {
         return PFLOrderDAO.builder()
             .orderNumber("202600001")

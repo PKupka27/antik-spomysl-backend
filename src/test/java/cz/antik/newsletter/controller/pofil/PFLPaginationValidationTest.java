@@ -229,7 +229,7 @@ class PFLPaginationValidationTest {
      */
     @Test
     void updateStatus_nonExistentOrder_returns404() throws Exception {
-        when(orderService.updateStatus(eq("NONEXISTENT"), anyString(), any(), any(), anyBoolean()))
+        when(orderService.updateStatus(eq("NONEXISTENT"), anyString(), any(), any(), anyBoolean(), any()))
             .thenThrow(new PFLNotFoundException("Order not found: NONEXISTENT"));
 
         orderMvc.perform(patch("/pofil/orders/NONEXISTENT/status")
