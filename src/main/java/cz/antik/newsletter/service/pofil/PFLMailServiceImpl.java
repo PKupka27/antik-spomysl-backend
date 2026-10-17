@@ -76,8 +76,13 @@ public class PFLMailServiceImpl implements PFLMailService {
         vars.put("VARSYMBOL",       esc(order.getVariableSymbol() != null ? order.getVariableSymbol() : order.getOrderNumber()));
         vars.put("CISLOOBJEDNAVKY", esc(order.getOrderNumber()));
         vars.put("JMENO",           esc(order.getCustomerName()));
-        vars.put("CASTKA",          fmtDecimal(order.getTotal() != null ? order.getTotal() : 0.0) + "\u00a0" + currency);
-        vars.put("POSTOVNE",        fmtDecimal(order.getShippingCost() != null ? order.getShippingCost() : 0.0) + "\u00a0" + currency);
+        double total = order.getTotal() != null ? order.getTotal() : 0.0;
+        double shipping = order.getShippingCost() != null ? order.getShippingCost() : 0.0;
+        vars.put("CASTKA",          fmtTotal(order));
+        vars.put("CASTKA_CZK",      czkRate(order) != null ? fmtCzk(totalCzk(order)) : "");
+        vars.put("CASTKA_EUR",      fmtOrig(total, currency));
+        vars.put("POSTOVNE",        fmtAmount(shipping, order));
+        vars.put("POSTOVNE_EUR",    fmtOrig(shipping, currency));
         vars.put("DATUMSPLATNOSTI", fmtDueDate(order));
         vars.put("SPLATNOST",       fmtDueDate(order));
         vars.put("KODBALIKU",       esc(order.getTrackingNumber()));
@@ -88,7 +93,6 @@ public class PFLMailServiceImpl implements PFLMailService {
 
     @Override
     public String buildOrderSummaryBlock(PFLOrderDAO order) {
-        String currency = order.getCurrency() != null ? order.getCurrency() : "EUR";
         StringBuilder sb = new StringBuilder();
         sb.append("<hr style='margin:24px 0;border:none;border-top:1px solid #e0d8cc;'>");
         sb.append("<h3 style='color:#2c2416;font-size:16px;margin:0 0 12px;'>Přehled objednávky č.\u00a0")
@@ -109,7 +113,7 @@ public class PFLMailServiceImpl implements PFLMailService {
                   .append("<td style='padding:6px 8px;border:1px solid #e0d8cc;'>").append(item.getIdent()).append("</td>")
                   .append("<td style='padding:6px 8px;border:1px solid #e0d8cc;'>").append(esc(item.getTitle())).append("</td>")
                   .append("<td style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>")
-                  .append(fmtDecimal(lineTotal)).append("\u00a0").append(currency).append("</td>")
+                  .append(fmtAmount(lineTotal, order)).append("</td>")
                   .append("</tr>");
             }
         }
@@ -119,12 +123,12 @@ public class PFLMailServiceImpl implements PFLMailService {
         sb.append("<table style='font-size:13px;'>")
           .append("<tr><td style='padding:2px 12px 2px 0;'>Poštovné:</td>")
           .append("<td style='text-align:right;'>")
-          .append(fmtDecimal(order.getShippingCost() != null ? order.getShippingCost() : 0.0))
-          .append("\u00a0").append(currency).append("</td></tr>")
+          .append(fmtAmount(order.getShippingCost() != null ? order.getShippingCost() : 0.0, order))
+          .append("</td></tr>")
           .append("<tr><td style='padding:2px 12px 2px 0;'><strong>Celkem:</strong></td>")
           .append("<td style='text-align:right;'><strong>")
-          .append(fmtDecimal(order.getTotal() != null ? order.getTotal() : 0.0))
-          .append("\u00a0").append(currency).append("</strong></td></tr>")
+          .append(fmtTotal(order))
+          .append("</strong></td></tr>")
           .append("</table>");
 
         // Billing address
@@ -265,6 +269,47 @@ public class PFLMailServiceImpl implements PFLMailService {
     private String esc(String s) {
         if (s == null) return "";
         return HtmlUtils.htmlEscape(s, "UTF-8");
+    }
+
+    // ─── CZK conversion (mirrors pofil-fe: Math.round(eur * eurCzk), whole Kč) ───────────────
+
+    /** EUR→CZK rate frozen on the order at creation; null when the order is not in EUR or has no rate. */
+    private Double czkRate(PFLOrderDAO order) {
+        String cur = order.getCurrency() != null ? order.getCurrency() : "EUR";
+        if (!"EUR".equalsIgnoreCase(cur)) return null;
+        Double r = order.getExchangeRateEurCzk();
+        return (r != null && r > 0) ? r : null;
+    }
+
+    /** Stored totalCzk (the amount the customer pays) or, for legacy orders, total * rate rounded. */
+    private long totalCzk(PFLOrderDAO order) {
+        if (order.getTotalCzk() != null) return order.getTotalCzk();
+        double total = order.getTotal() != null ? order.getTotal() : 0.0;
+        return Math.round(total * czkRate(order));
+    }
+
+    static String fmtCzk(long kc) {
+        String digits = String.format(java.util.Locale.ROOT, "%,d", kc).replace(',', '\u00a0');
+        return digits + "\u00a0Kč";
+    }
+
+    private String fmtOrig(double value, String currency) {
+        return "EUR".equalsIgnoreCase(currency) ? fmtDecimal(value) + "\u00a0€" : fmtDecimal(value) + "\u00a0" + currency;
+    }
+
+    /** "16 Kč (0,60 €)" — CZK primary, EUR secondary; falls back to the original currency. */
+    String fmtAmount(double eur, PFLOrderDAO order) {
+        String cur = order.getCurrency() != null ? order.getCurrency() : "EUR";
+        Double rate = czkRate(order);
+        if (rate == null) return fmtOrig(eur, cur);
+        return fmtCzk(Math.round(eur * rate)) + " (" + fmtOrig(eur, cur) + ")";
+    }
+
+    private String fmtTotal(PFLOrderDAO order) {
+        String cur = order.getCurrency() != null ? order.getCurrency() : "EUR";
+        double total = order.getTotal() != null ? order.getTotal() : 0.0;
+        if (czkRate(order) == null) return fmtOrig(total, cur);
+        return fmtCzk(totalCzk(order)) + " (" + fmtOrig(total, cur) + ")";
     }
 
     /** Format double with two decimal places using comma as decimal separator. */
