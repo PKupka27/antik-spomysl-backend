@@ -273,6 +273,10 @@ public class PFLMailServiceImpl implements PFLMailService {
     static final String TMPL_CANCELLED = "manual_order_cancelled";
     static final String TMPL_TRACKING  = "manual_parcel_tracking";
     private static final String SUBJECT_SUFFIX = " – pofil.cz";
+    /** Zákaznické e-maily k objednávce: předmět musí vždy obsahovat číslo objednávky. */
+    static final java.util.Set<String> ORDER_CUSTOMER_TEMPLATES = java.util.Set.of(
+        "default_bank_transfer_fio", "default_personal_pickup", "default_unknown_shipping",
+        "manual_shipped_cp", "manual_registered_mail_note", "manual_ready_for_pickup");
 
     /** Turns bare URLs in (already escaped) plain-text-derived HTML into clickable links. */
     static String linkify(String html) {
@@ -293,7 +297,8 @@ public class PFLMailServiceImpl implements PFLMailService {
         if (subject == null || no == null || subject.contains(no)) return subject;
         String insert;
         if (TMPL_CANCELLED.equals(templateKey))      insert = " " + no;
-        else if (TMPL_TRACKING.equals(templateKey))  insert = " – objednávka " + no;
+        else if (TMPL_TRACKING.equals(templateKey) || ORDER_CUSTOMER_TEMPLATES.contains(templateKey))
+                                                     insert = " – objednávka " + no;
         else return subject;
         int i = subject.lastIndexOf(SUBJECT_SUFFIX);
         return i >= 0 ? subject.substring(0, i) + insert + subject.substring(i) : subject + insert;
