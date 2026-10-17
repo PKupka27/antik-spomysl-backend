@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -151,13 +152,73 @@ class PFLOrderControllerTest {
     }
 
     @Test
-    void createOrder_valid_returns200() throws Exception {
+    void createOrder_valid_returns201() throws Exception {
         when(orderService.createOrder(any())).thenReturn(new PFLOrderDTO());
 
         mockMvc.perform(post("/pofil/orders")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(validRequest())))
-            .andExpect(status().isOk());
+            .andExpect(status().isCreated());
+    }
+
+    // ─── getOrder (public, token-protected) ───────────────────────────────────
+
+    private PFLOrderDTO orderWithToken(String token) {
+        PFLOrderDTO dto = new PFLOrderDTO();
+        dto.setOrderNumber("202600001");
+        dto.setAccessToken(token);
+        return dto;
+    }
+
+    @Test
+    void getOrder_correctToken_returns200() throws Exception {
+        when(orderService.getOrderByNumber("202600001")).thenReturn(Optional.of(orderWithToken("secret-token")));
+
+        mockMvc.perform(get("/pofil/orders/202600001").param("token", "secret-token"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.orderNumber").value("202600001"));
+    }
+
+    @Test
+    void getOrder_wrongToken_returns404() throws Exception {
+        when(orderService.getOrderByNumber("202600001")).thenReturn(Optional.of(orderWithToken("secret-token")));
+
+        mockMvc.perform(get("/pofil/orders/202600001").param("token", "wrong"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getOrder_missingToken_returns404() throws Exception {
+        when(orderService.getOrderByNumber("202600001")).thenReturn(Optional.of(orderWithToken("secret-token")));
+
+        mockMvc.perform(get("/pofil/orders/202600001"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getOrder_orderWithoutStoredToken_returns404() throws Exception {
+        when(orderService.getOrderByNumber("202600001")).thenReturn(Optional.of(orderWithToken(null)));
+
+        mockMvc.perform(get("/pofil/orders/202600001").param("token", ""))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getOrder_nonExistentOrder_returns404() throws Exception {
+        when(orderService.getOrderByNumber("999")).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/pofil/orders/999").param("token", "anything"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void tokenMatches_handlesNullsAndMismatch() {
+        org.junit.jupiter.api.Assertions.assertTrue(PFLOrderController.tokenMatches("abc", "abc"));
+        org.junit.jupiter.api.Assertions.assertFalse(PFLOrderController.tokenMatches("abd", "abc"));
+        org.junit.jupiter.api.Assertions.assertFalse(PFLOrderController.tokenMatches("ab", "abc"));
+        org.junit.jupiter.api.Assertions.assertFalse(PFLOrderController.tokenMatches(null, "abc"));
+        org.junit.jupiter.api.Assertions.assertFalse(PFLOrderController.tokenMatches("", ""));
+        org.junit.jupiter.api.Assertions.assertFalse(PFLOrderController.tokenMatches("abc", null));
     }
 
     // ─── updateStatus ─────────────────────────────────────────────────────────
