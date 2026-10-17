@@ -39,6 +39,7 @@ build-prod:
       - target/spomysl-0.0.1-SNAPSHOT.jar
 
 deploy-admin:
+  resource_group: production-eb   # serialize deploys (no parallel update-environment)
   stage: deploy_admin
   only:
     - master
@@ -47,9 +48,14 @@ deploy-admin:
     - aws configure set aws_access_key_id "REMOVED_AWS_ACCESS_KEY_ID"
     - aws configure set aws_secret_access_key "REMOVED_AWS_SECRET_ACCESS_KEY"
     - aws configure set region "eu-central-1"
-    - aws s3 cp $CI_PROJECT_DIR/target/spomysl-0.0.1-SNAPSHOT.jar s3://elasticbeanstalk-eu-central-1-204126886330/REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.jar
-    - aws elasticbeanstalk create-application-version --application-name antik-be --version-label $CI_COMMIT_SHORT_SHA --source-bundle S3Bucket=elasticbeanstalk-eu-central-1-204126886330,S3Key=REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.jar
-    - aws elasticbeanstalk update-environment --application-name antik-be --environment-name Antik-be-env --version-label $CI_COMMIT_SHORT_SHA --option-settings Namespace=aws:elasticbeanstalk:application:environment,OptionName=SPRING_PROFILES_ACTIVE,Value=admin
+    - export VERSION_LABEL="$CI_COMMIT_SHORT_SHA-$CI_JOB_ID"
+    - export S3_KEY="REMOVED_AWS_ACCESS_KEY_ID/spomysl-$VERSION_LABEL.jar"
+    - aws s3 cp $CI_PROJECT_DIR/target/spomysl-0.0.1-SNAPSHOT.jar s3://elasticbeanstalk-eu-central-1-204126886330/$S3_KEY
+    - aws elasticbeanstalk create-application-version --application-name antik-be --version-label "$VERSION_LABEL" --source-bundle S3Bucket=elasticbeanstalk-eu-central-1-204126886330,S3Key=$S3_KEY
+    # wait until a previous deployment has finished (env must be Ready)
+    - aws elasticbeanstalk wait environment-updated --application-name antik-be --environment-names Antik-be-env
+    - aws elasticbeanstalk update-environment --application-name antik-be --environment-name Antik-be-env --version-label "$VERSION_LABEL" --option-settings Namespace=aws:elasticbeanstalk:application:environment,OptionName=SPRING_PROFILES_ACTIVE,Value=admin
+    - aws elasticbeanstalk wait environment-updated --application-name antik-be --environment-names Antik-be-env
 
 #deploy:
 #  stage: deploy
