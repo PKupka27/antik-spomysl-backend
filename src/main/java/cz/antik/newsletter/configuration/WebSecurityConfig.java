@@ -107,6 +107,8 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.GET, "/pofil/products/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/categories/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/exchange-rates").permitAll()
+                                           // SEO: detail prodané (archivované) pohlednice musí být veřejný, jinak staré URL vrací 404
+                                           .requestMatchers(HttpMethod.GET, "/pofil/archived-products/*").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders/shipping-options").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders/payment-options").permitAll()
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders").permitAll()
