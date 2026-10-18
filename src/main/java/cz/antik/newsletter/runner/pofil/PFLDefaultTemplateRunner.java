@@ -34,6 +34,15 @@ public class PFLDefaultTemplateRunner implements ApplicationRunner {
             "Dobrý den,\n\nnová objednávka ##CISLOOBJEDNAVKY## od ##JMENO## čeká na zpracování.\n\nCelková částka: ##CASTKA##\nDoprava: ##DOPRAVA##\nPlatba: ##PLATBA##",
             List.of("CISLOOBJEDNAVKY", "JMENO", "CASTKA", "DOPRAVA", "PLATBA")
         );
+        // TODO(Petr): doplnit adresu a otevírací dobu pro osobní odběr (text lze upravit v adminu šablon)
+        insertIfAbsent(
+            "manual_ready_for_pickup",
+            "MANUAL",
+            "Objednávka ##CISLOOBJEDNAVKY## je připravena k osobnímu odběru – pofil.cz",
+            "Dobrý den,\n\nVaše objednávka ##CISLOOBJEDNAVKY## je připravena k osobnímu odběru.\n"
+                + "Termín vyzvednutí si prosím domluvte odpovědí na tento e-mail.\n\nDěkujeme,\npofil.cz",
+            List.of("CISLOOBJEDNAVKY", "JMENO")
+        );
     }
 
     private void insertIfAbsent(String key, String type, String subject, String body, List<String> variables) {

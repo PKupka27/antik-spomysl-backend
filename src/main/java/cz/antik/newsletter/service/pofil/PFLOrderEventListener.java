@@ -62,6 +62,8 @@ public class PFLOrderEventListener {
     public static final String TMPL_SHIPPED_CP      = "manual_shipped_cp";
     /** SHIPPED fallback. */
     public static final String TMPL_REGISTERED_MAIL = "manual_registered_mail_note";
+    /** SHIPPED + shippingOptionId=1 (osobní odběr) → „připraveno k vyzvednutí“. */
+    public static final String TMPL_READY_FOR_PICKUP = "manual_ready_for_pickup";
     /** CANCELLED. */
     public static final String TMPL_ORDER_CANCELLED = "manual_order_cancelled";
 
@@ -125,6 +127,10 @@ public class PFLOrderEventListener {
     static Optional<String> selectStatusTemplate(PFLOrderDAO order, String newStatus) {
         return switch (newStatus) {
             case "SHIPPED" -> {
+                // Osobní odběr se neposílá poštou → nesmí dostat šablonu „doporučené psaní“
+                if (order.getShippingOptionId() != null && order.getShippingOptionId() == 1) {
+                    yield Optional.of(TMPL_READY_FOR_PICKUP);
+                }
                 boolean hasTracking = order.getTrackingNumber() != null && !order.getTrackingNumber().isBlank();
                 if (hasTracking) yield Optional.of(TMPL_PARCEL_TRACKING);
                 boolean isCenneP = order.getShippingOptionId() != null && order.getShippingOptionId() == 3;

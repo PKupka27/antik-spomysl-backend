@@ -305,6 +305,25 @@ class PFLMailServiceImplTest {
     }
 
     @Test
+    void templateSelection_shipped_personalPickup_readyForPickup() {
+        PFLOrderDAO order = minimalOrder();
+        order.setTrackingNumber(null);
+        order.setShippingOptionId(1);
+        assertThat(PFLOrderEventListener.selectStatusTemplate(order, "SHIPPED"))
+            .contains(PFLOrderEventListener.TMPL_READY_FOR_PICKUP);
+    }
+
+    @Test
+    void subject_orderCreatedTemplates_containOrderNumber() {
+        PFLOrderDAO o = minimalOrder();
+        o.setOrderNumber("202600009");
+        assertThat(PFLMailServiceImpl.withOrderNumberInSubject("Potvrzení objednávky – pofil.cz", "default_bank_transfer_fio", o))
+            .isEqualTo("Potvrzení objednávky – objednávka 202600009 – pofil.cz");
+        assertThat(PFLMailServiceImpl.withOrderNumberInSubject("Potvrzení objednávky", "default_personal_pickup", o))
+            .isEqualTo("Potvrzení objednávky – objednávka 202600009");
+    }
+
+    @Test
     void templateSelection_cancelled() {
         assertThat(PFLOrderEventListener.selectStatusTemplate(minimalOrder(), "CANCELLED"))
             .contains(PFLOrderEventListener.TMPL_ORDER_CANCELLED);

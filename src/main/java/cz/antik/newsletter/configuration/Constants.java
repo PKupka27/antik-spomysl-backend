@@ -281,8 +281,8 @@ public class Constants {
     public static String paymentInfoEmail2 = "<strong>Celková částka:</strong> %s Kč<br>"
         + "<strong>Číslo účtu:</strong> 2800144036/2010 (Fio banka a.s.)<br>"
         + "<strong>Variabilní symbol:</strong> %s<br>"
-        + "<strong>IBAN:</strong> SK0983300000002800144036<br>"
-        + "<strong>SWIFT/BIC:</strong> FIOZSKBAXXX<br>";
+        + "<strong>IBAN:</strong> CZ9520100000002800144036<br>"
+        + "<strong>SWIFT/BIC:</strong> FIOBCZPPXXX<br>";
 
     public static String paymentInfoEmail3 = """
         <br><strong>Skladování:</strong> První měsíc od zaslání tohoto e-mailu máte uskladnění zdarma. Po uplynutí této doby účtujeme 20 Kč za kus a den. Děkujeme za pochopení.
