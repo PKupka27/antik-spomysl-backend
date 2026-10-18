@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,6 +52,16 @@ public class PFLProductIdsController {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(1))).body(r);
     }
 
+    /**
+     * CDN-safe variant: rozsah v cestě. CloudFront před antik-be.cz cachuje podle cesty a query string
+     * ignoruje, takže {@code ?fromId=} varianta s max-age vracela pro všechny rozsahy stejnou odpověď.
+     */
+    @GetMapping("/range/{fromId}")
+    public ResponseEntity<Map<String, Object>> idsByPath(@PathVariable int fromId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(1)))
+            .body(load(fromId, fromId + MAX_RANGE));
+    }
+
     @GetMapping
     public ResponseEntity<Map<String, Object>> ids(
         @RequestParam(defaultValue = "0") int fromId,
@@ -61,6 +72,12 @@ public class PFLProductIdsController {
         if (to <= fromId || (long) to - fromId > MAX_RANGE) {
             throw new IllegalArgumentException("toId - fromId must be between 1 and " + MAX_RANGE);
         }
+        // Query-string varianta se NESMÍ cachovat na CDN (klíč cache = jen cesta)
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(load(fromId, to));
+    }
+
+    private Map<String, Object> load(int fromId, int to) {
+        if (fromId < 0) throw new IllegalArgumentException("fromId must be ≥ 0, got: " + fromId);
         Query q = new Query(saleable().and("pofilId").gte(fromId).lt(to))
             .with(Sort.by(Sort.Direction.ASC, "pofilId"));
         q.fields().include("pofilId").include("insertedAt");
@@ -77,6 +94,6 @@ public class PFLProductIdsController {
         r.put("total", items.size());
         r.put("fromId", fromId);
         r.put("toId", to);
-        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(1))).body(r);
+        return r;
     }
 }
