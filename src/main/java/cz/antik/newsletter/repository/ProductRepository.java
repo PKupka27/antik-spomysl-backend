@@ -43,7 +43,4 @@ public interface ProductRepository extends MongoRepository<ProductDAO, String>, 
 
     @Query("{'titleEn': null, 'status': {'$nin': ['DRAFT']}}")
     List<ProductDAO> findUntranslated();
-
-    @Query("{'titleEn': {'$ne': null}, '$or': [{'titleDe': null}, {'titleFr': null}], 'status': {'$nin': ['DRAFT']}}")
-    List<ProductDAO> findMissingDeOrFr();
 }

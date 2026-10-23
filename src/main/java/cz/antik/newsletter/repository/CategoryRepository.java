@@ -16,7 +16,4 @@ public interface CategoryRepository extends MongoRepository<Category, String> {
     Optional<Category> findByTitleAndParentIdNotNull(String title);
 
     Optional<Category> findByTitleAndParentId(String title, String parentId);
-
-    @org.springframework.data.mongodb.repository.Query("{'titleEn': {'$ne': null}, '$or': [{'titleDe': null}, {'titleFr': null}]}")
-    List<Category> findMissingDeOrFr();
 }

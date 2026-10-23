@@ -23,7 +23,6 @@ public class TranslationService {
 
     public record ProductTranslation(String id, String titleEn, String titleDe, String titleFr, String descriptionEn, String additionalInfoEn) {}
     public record CategoryTranslation(String id, String titleEn, String titleDe, String titleFr) {}
-    public record DeOrFrTranslation(String id, String titleDe, String titleFr) {}
 
     public TranslationService(ChatClient.Builder chatClientBuilder, ProductRepository productRepository, CategoryRepository categoryRepository) {
         this.chatClient = chatClientBuilder.build();
@@ -84,47 +83,6 @@ public class TranslationService {
         applyCategoryTranslations(untranslated, translations);
         categoryRepository.saveAll(untranslated);
         return untranslated.size();
-    }
-
-    /**
-     * Translates DE and FR titles for products that already have titleEn but are missing titleDe or titleFr.
-     * Returns the number of products updated.
-     */
-    public int translateMissingLanguageProducts() {
-        List<ProductDAO> missing = productRepository.findMissingDeOrFr();
-        if (missing.isEmpty()) {
-            log.info("No products missing DE/FR translation.");
-            return 0;
-        }
-        log.info("Found {} product(s) missing DE/FR translation.", missing.size());
-
-        int total = 0;
-        for (int i = 0; i < missing.size(); i += BATCH_SIZE) {
-            List<ProductDAO> batch = missing.subList(i, Math.min(i + BATCH_SIZE, missing.size()));
-            List<DeOrFrTranslation> translations = translateDeOrFrProductBatch(batch);
-            applyDeOrFrProductTranslations(batch, translations);
-            productRepository.saveAll(batch);
-            total += batch.size();
-            log.info("Translated DE/FR batch {}/{} ({} products)", i / BATCH_SIZE + 1, (missing.size() + BATCH_SIZE - 1) / BATCH_SIZE, batch.size());
-        }
-        return total;
-    }
-
-    /**
-     * Translates DE and FR titles for categories that already have titleEn but are missing titleDe or titleFr.
-     */
-    public int translateMissingLanguageCategories() {
-        List<Category> missing = categoryRepository.findMissingDeOrFr();
-        if (missing.isEmpty()) {
-            log.info("No categories missing DE/FR translation.");
-            return 0;
-        }
-        log.info("Found {} category/categories missing DE/FR translation.", missing.size());
-
-        List<DeOrFrTranslation> translations = translateDeOrFrCategoryBatch(missing);
-        applyDeOrFrCategoryTranslations(missing, translations);
-        categoryRepository.saveAll(missing);
-        return missing.size();
     }
 
     private List<ProductTranslation> translateProductBatch(List<ProductDAO> products) {
@@ -190,66 +148,6 @@ public class TranslationService {
             .findFirst()
             .ifPresent(c -> {
                 c.setTitleEn(t.titleEn());
-                c.setTitleDe(t.titleDe());
-                c.setTitleFr(t.titleFr());
-            }));
-    }
-
-    private List<DeOrFrTranslation> translateDeOrFrProductBatch(List<ProductDAO> products) {
-        String input = buildProductJson(products);
-        String systemPrompt = """
-            You are a professional translator specializing in antique and vintage items.
-            Translate the provided Czech product titles to German and French.
-            For each product return: id (unchanged), titleDe, titleFr.
-            If a field is null or empty, return null for that field.
-            Preserve product codes, brand names, and proper nouns as-is.
-            Return only a valid JSON array of objects, no other text.
-            """;
-        return chatClient.prompt()
-            .system(systemPrompt)
-            .user("Translate these products:\n" + input)
-            .call()
-            .entity(new ParameterizedTypeReference<>() {});
-    }
-
-    private List<DeOrFrTranslation> translateDeOrFrCategoryBatch(List<Category> categories) {
-        String input = buildCategoryJson(categories);
-        String systemPrompt = """
-            You are a professional translator specializing in antique and vintage items.
-            Translate the provided Czech category names to German and French.
-            For each category return: id (unchanged), titleDe, titleFr.
-            Return only a valid JSON array of objects, no other text.
-            """;
-        return chatClient.prompt()
-            .system(systemPrompt)
-            .user("Translate these categories:\n" + input)
-            .call()
-            .entity(new ParameterizedTypeReference<>() {});
-    }
-
-    private void applyDeOrFrProductTranslations(List<ProductDAO> products, List<DeOrFrTranslation> translations) {
-        if (translations == null) {
-            log.warn("Received null DE/FR translations from Gemini, skipping batch.");
-            return;
-        }
-        translations.forEach(t -> products.stream()
-            .filter(p -> p.getId().equals(t.id()))
-            .findFirst()
-            .ifPresent(p -> {
-                p.setTitleDe(t.titleDe());
-                p.setTitleFr(t.titleFr());
-            }));
-    }
-
-    private void applyDeOrFrCategoryTranslations(List<Category> categories, List<DeOrFrTranslation> translations) {
-        if (translations == null) {
-            log.warn("Received null DE/FR translations from Gemini, skipping categories.");
-            return;
-        }
-        translations.forEach(t -> categories.stream()
-            .filter(c -> c.getId().equals(t.id()))
-            .findFirst()
-            .ifPresent(c -> {
                 c.setTitleDe(t.titleDe());
                 c.setTitleFr(t.titleFr());
             }));
