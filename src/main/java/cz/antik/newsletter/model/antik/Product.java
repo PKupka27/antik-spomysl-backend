@@ -18,6 +18,8 @@ public class Product {
     private String id;
     private String title;
     private String titleEn;
+    private String titleDe;
+    private String titleFr;
     private String rentalSection;
     private String rentalPlacement;
     private String rentalPlacementId;

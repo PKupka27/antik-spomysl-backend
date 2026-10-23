@@ -30,6 +30,8 @@ public class ProductDAO {
     @TextIndexed
     private String title;
     private String titleEn;
+    private String titleDe;
+    private String titleFr;
 
     private int numberOfPieces;
     private int quantityToBook;

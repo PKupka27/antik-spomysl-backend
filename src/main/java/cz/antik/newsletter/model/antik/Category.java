@@ -19,6 +19,8 @@ public class Category {
     private String parentId;
     private String title;
     private String titleEn;
+    private String titleDe;
+    private String titleFr;
     private String className;
 
     @DBRef

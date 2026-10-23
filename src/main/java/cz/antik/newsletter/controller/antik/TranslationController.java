@@ -16,20 +16,20 @@ public class TranslationController {
 
     private final TranslationService translationService;
 
-    @PostMapping("/products")
-    public Map<String, Integer> translateProducts() {
-        int count = translationService.translatePendingProducts();
-        return Map.of("translated", count);
-    }
-
     @PostMapping("/products/{id}")
     public void translateProduct(@PathVariable String id) {
         translationService.translateProduct(id);
     }
 
-    @PostMapping("/categories")
-    public Map<String, Integer> translateCategories() {
-        int count = translationService.translatePendingCategories();
+    @PostMapping("/products/migrate-languages")
+    public Map<String, Integer> migrateProductLanguages() {
+        int count = translationService.translateMissingLanguageProducts();
+        return Map.of("translated", count);
+    }
+
+    @PostMapping("/categories/migrate-languages")
+    public Map<String, Integer> migrateCategoryLanguages() {
+        int count = translationService.translateMissingLanguageCategories();
         return Map.of("translated", count);
     }
 }
