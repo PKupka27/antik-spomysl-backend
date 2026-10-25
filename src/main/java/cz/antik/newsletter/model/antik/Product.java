@@ -43,6 +43,8 @@ public class Product {
     private Dimension innerDimension;
     private String description;
     private String descriptionEn;
+    private String descriptionDe;
+    private String descriptionFr;
     private ProductStatus status;
     private String usageStatus;
     private String countryOfOrigin;
@@ -56,6 +58,8 @@ public class Product {
     private ProductPlacement placement;
     private String additionalInfo;
     private String additionalInfoEn;
+    private String additionalInfoDe;
+    private String additionalInfoFr;
     private List<String> keywords;
 
     @Override

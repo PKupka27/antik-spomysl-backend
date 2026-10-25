@@ -21,7 +21,7 @@ public class TranslationService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
 
-    public record ProductTranslation(String id, String titleEn, String titleDe, String titleFr, String descriptionEn, String additionalInfoEn) {}
+    public record ProductTranslation(String id, String titleEn, String titleDe, String titleFr, String descriptionEn, String descriptionDe, String descriptionFr, String additionalInfoEn, String additionalInfoDe, String additionalInfoFr) {}
     public record CategoryTranslation(String id, String titleEn, String titleDe, String titleFr) {}
 
     public TranslationService(ChatClient.Builder chatClientBuilder, ProductRepository productRepository, CategoryRepository categoryRepository) {
@@ -90,7 +90,7 @@ public class TranslationService {
         String systemPrompt = """
             You are a professional translator specializing in antique and vintage items.
             Translate the provided Czech product data to English, German, and French.
-            For each product return: id (unchanged), titleEn, titleDe, titleFr, descriptionEn, additionalInfoEn.
+            For each product return: id (unchanged), titleEn, titleDe, titleFr, descriptionEn, descriptionDe, descriptionFr, additionalInfoEn, additionalInfoDe, additionalInfoFr.
             If a field is null or empty, return null for that field.
             Preserve product codes, brand names, and proper nouns as-is.
             Return only a valid JSON array of objects, no other text.
@@ -134,7 +134,11 @@ public class TranslationService {
                 p.setTitleDe(t.titleDe());
                 p.setTitleFr(t.titleFr());
                 p.setDescriptionEn(t.descriptionEn());
+                p.setDescriptionDe(t.descriptionDe());
+                p.setDescriptionFr(t.descriptionFr());
                 p.setAdditionalInfoEn(t.additionalInfoEn());
+                p.setAdditionalInfoDe(t.additionalInfoDe());
+                p.setAdditionalInfoFr(t.additionalInfoFr());
             }));
     }
 
