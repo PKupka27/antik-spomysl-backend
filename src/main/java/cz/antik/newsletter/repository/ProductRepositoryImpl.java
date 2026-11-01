@@ -1,15 +1,21 @@
 package cz.antik.newsletter.repository;
 
+import org.bson.Document;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
+import org.springframework.data.mongodb.core.aggregation.TypedAggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import cz.antik.newsletter.model.ProductPlacement;
@@ -27,29 +33,26 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
     @Override
     public Page<ProductDAO> search(ProductFilterRequest f, Pageable pageable, Sort sort) {
-        final List<Criteria> and = new ArrayList<>();
+        List<Criteria> base = buildBaseCriteria(f);
 
-        // ---------- visibility rules ----------
-        // non-admin cannot see DRAFT
+        String q = f.getQ();
+        if (q == null || q.isBlank()) {
+            return executeSimpleQuery(base, pageable, sort, f);
+        }
+        return executeScoredSearch(base, q.trim(), pageable, sort);
+    }
+
+    // ─── Base criteria (visibility + filters, no fulltext) ───────────────────
+
+    private List<Criteria> buildBaseCriteria(ProductFilterRequest f) {
+        List<Criteria> and = new ArrayList<>();
+
         if (!f.isFromAdmin()) {
             and.add(Criteria.where("status").ne(ProductStatus.DRAFT));
         }
-        // anonymous users cannot see RENTAL
         if (!f.isFromAdmin() && !f.isLoggedIn()) {
             and.add(Criteria.where("placement").ne(ProductPlacement.RENTAL));
         }
-
-        // ---------- fulltext (contains) ----------
-        if (f.getQ() != null && !f.getQ().isBlank()) {
-            String rx = diacriticSensitiveRegex(f.getQ()); // optional: keep your helper
-            Criteria cTitle = Criteria.where("title").regex(rx, "i");
-            Criteria cId    = Criteria.where("customId").regex(rx, "i");
-            Criteria cDesc  = Criteria.where("description").regex(rx, "i");
-            Criteria cKeywords  = Criteria.where("keywords").regex(rx, "i");
-            and.add(new Criteria().orOperator(cTitle, cId, cDesc, cKeywords));
-        }
-
-        // ---------- filters (all optional) ----------
         if (notEmpty(f.getPlacements())) {
             and.add(Criteria.where("placement").in(f.getPlacements()));
         }
@@ -63,7 +66,6 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             and.add(priceC);
         }
         if (notEmpty(f.getCategories())) {
-            // match ANY of provided categories (field is array)
             and.add(Criteria.where("categories").in(f.getCategories()));
         }
         if (notEmpty(f.getSubcategories())) {
@@ -75,48 +77,164 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         if (f.getUsernameUpdate() != null && !f.getUsernameUpdate().isBlank()) {
             and.add(Criteria.where("usernameUpdate").is(f.getUsernameUpdate()));
         }
-
         if (f.getRentalPlacement() != null && !f.getRentalPlacement().isBlank()) {
             and.add(Criteria.where("rentalPlacement").is(f.getRentalPlacement()));
         }
-
         if (f.getRentalSection() != null && !f.getRentalSection().isBlank()) {
             and.add(Criteria.where("rentalSection").is(f.getRentalSection()));
         }
-
-        // === Similar products: category filter ===
         if (f.getCategory() != null && !f.getCategory().isBlank()) {
             and.add(Criteria.where("categories").is(f.getCategory()));
         }
-
         if (f.getExcludedCustomId() != null) {
             and.add(Criteria.where("customId").ne(f.getExcludedCustomId()));
         }
+        return and;
+    }
 
+    // ─── Simple query (no fulltext, original behaviour) ───────────────────────
+
+    private Page<ProductDAO> executeSimpleQuery(List<Criteria> base, Pageable pageable, Sort sort, ProductFilterRequest f) {
         Query query = new Query();
-        if (!and.isEmpty()) {
-            query.addCriteria(new Criteria().andOperator(and.toArray(new Criteria[0])));
+        if (!base.isEmpty()) {
+            query.addCriteria(new Criteria().andOperator(base.toArray(new Criteria[0])));
         }
-
         long total = mongoTemplate.count(query, ProductDAO.class);
-
-        // sorting + paging
-        if (sort != null) query.with(sort);
+        if (sort != null)     query.with(sort);
         if (pageable != null) query.with(pageable);
+        if (f.getLimit() != null) query.limit(f.getLimit());
+        return new PageImpl<>(mongoTemplate.find(query, ProductDAO.class), pageable, total);
+    }
 
-        if (f.getLimit() != null) {
-            query.limit(f.getLimit());
+    // ─── Scored aggregation search ────────────────────────────────────────────
+
+    /**
+     * Relevance scoring:
+     *   customId exact match  → 200   (user searched by product ID)
+     *   title   whole word    → 100   (primary: full word in name)
+     *   title   partial       →  50   (secondary: substring in name)
+     *   description whole     →  20   (tertiary: full word in description)
+     *   description partial   →   5   (quaternary: substring in description)
+     *   keywords partial      →   3   (last resort)
+     *
+     * "Whole word" = preceded and followed by a non-word character or string boundary.
+     * customId is only matched exactly (full token); never as a substring.
+     */
+    private Page<ProductDAO> executeScoredSearch(List<Criteria> base, String q, Pageable pageable, Sort sort) {
+        String partial = diacriticSensitiveRegex(q);
+        // (?:^|\W) … (?:\W|$) — word boundary that works for Czech diacritics
+        String wholeWord = "(?:^|\\W)" + partial + "(?:\\W|$)";
+        String exactId   = "^" + partial + "$";
+
+        // $match: base filters AND (partial match on any searchable field)
+        Criteria searchOr = new Criteria().orOperator(
+            Criteria.where("customId").regex(exactId, "i"),
+            Criteria.where("title").regex(partial, "i"),
+            Criteria.where("description").regex(partial, "i"),
+            Criteria.where("keywords").regex(partial, "i")
+        );
+        List<Criteria> allCriteria = new ArrayList<>(base);
+        allCriteria.add(searchOr);
+        Criteria matchCriteria = allCriteria.size() == 1
+            ? allCriteria.get(0)
+            : new Criteria().andOperator(allCriteria.toArray(new Criteria[0]));
+
+        // Count before pagination
+        long total = mongoTemplate.count(new Query(matchCriteria), ProductDAO.class);
+
+        // Build pipeline
+        List<AggregationOperation> pipeline = new ArrayList<>();
+        pipeline.add(Aggregation.match(matchCriteria));
+        pipeline.add(scoringStage(partial, wholeWord, exactId));
+        pipeline.add(sortStage(sort));
+        if (pageable != null) {
+            pipeline.add(Aggregation.skip(pageable.getOffset()));
+            pipeline.add(Aggregation.limit(pageable.getPageSize()));
         }
 
-        List<ProductDAO> data = mongoTemplate.find(query, ProductDAO.class);
+        TypedAggregation<ProductDAO> agg = Aggregation.newAggregation(ProductDAO.class, pipeline);
+        List<ProductDAO> data = mongoTemplate.aggregate(agg, ProductDAO.class).getMappedResults();
         return new PageImpl<>(data, pageable, total);
     }
+
+    /**
+     * $addFields stage: adds "_score" to each document.
+     * Nested $cond gives only the highest applicable score per field (no double-counting).
+     */
+    private static AggregationOperation scoringStage(String partial, String wholeWord, String exactId) {
+        Document score = new Document("$add", Arrays.asList(
+            // customId: exact token only → 200, else 0
+            cond(regexMatch(ifNull("$customId"), exactId, "i"), 200, 0),
+
+            // title: whole word → 100, else partial → 50, else 0
+            cond(
+                regexMatch(ifNull("$title"), wholeWord, "i"), 100,
+                cond(regexMatch(ifNull("$title"), partial, "i"), 50, 0)
+            ),
+
+            // description: whole word → 20, else partial → 5, else 0
+            cond(
+                regexMatch(ifNull("$description"), wholeWord, "i"), 20,
+                cond(regexMatch(ifNull("$description"), partial, "i"), 5, 0)
+            ),
+
+            // keywords (array): any element matches partial → 3, else 0
+            cond(keywordsMatchAny(partial), 3, 0)
+        ));
+
+        return ctx -> new Document("$addFields", new Document("_score", score));
+    }
+
+    private static AggregationOperation sortStage(Sort sort) {
+        return ctx -> {
+            // _score DESC always first, then the caller's sort
+            Document sortDoc = new Document("_score", -1);
+            if (sort != null) {
+                sort.forEach(order ->
+                    sortDoc.append(order.getProperty(), order.isAscending() ? 1 : -1)
+                );
+            }
+            return new Document("$sort", sortDoc);
+        };
+    }
+
+    // ─── Expression helpers ───────────────────────────────────────────────────
+
+    /** { $cond: [ condition, thenVal, elseVal ] } */
+    private static Document cond(Object condition, Object thenVal, Object elseVal) {
+        return new Document("$cond", Arrays.asList(condition, thenVal, elseVal));
+    }
+
+    /** { $regexMatch: { input: <input>, regex: <regex>, options: <options> } } */
+    private static Document regexMatch(Object input, String regex, String options) {
+        return new Document("$regexMatch",
+            new Document("input", input).append("regex", regex).append("options", options));
+    }
+
+    /** { $ifNull: [ "$field", "" ] } — avoids regexMatch error on null strings */
+    private static Document ifNull(String fieldRef) {
+        return new Document("$ifNull", Arrays.asList(fieldRef, ""));
+    }
+
+    /**
+     * Returns true if any element of the keywords array matches the partial regex.
+     * { $gt: [ { $size: { $filter: { input: {$ifNull:["$keywords",[]]}, as:"kw",
+     *            cond: {$regexMatch:{input:"$$kw", regex:..., options:"i"}} } } }, 0 ] }
+     */
+    private static Document keywordsMatchAny(String partial) {
+        Document filterExpr = new Document("$filter",
+            new Document("input", new Document("$ifNull", Arrays.asList("$keywords", Collections.emptyList())))
+                .append("as", "kw")
+                .append("cond", regexMatch("$$kw", partial, "i")));
+        return new Document("$gt", Arrays.asList(new Document("$size", filterExpr), 0));
+    }
+
+    // ─── Misc helpers ─────────────────────────────────────────────────────────
 
     private static boolean notEmpty(List<?> l) {
         return l != null && !l.isEmpty();
     }
 
-    // keep your diacritic helper if you want smarter contains
     private static String diacriticSensitiveRegex(String input) {
         if (input == null) return null;
         return input
