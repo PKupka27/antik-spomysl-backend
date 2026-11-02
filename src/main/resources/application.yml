@@ -96,5 +96,5 @@ openai:
 pofil:
   mail:
     enabled: ${POFIL_MAIL_ENABLED:true}
-    # PREPROD TEST: vsechny pofil e-maily jdou na tuto adresu. Pred spustenim odstranit/vyprazdnit!
-    redirect-all-to: ${POFIL_MAIL_REDIRECT_ALL_TO:pkupka27@gmail.com}
+    # Produkce: bez přesměrování. Pro test lze nastavit env POFIL_MAIL_REDIRECT_ALL_TO=adresa
+    redirect-all-to: ${POFIL_MAIL_REDIRECT_ALL_TO:}
