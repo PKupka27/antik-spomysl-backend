@@ -110,7 +110,8 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
     /**
      * Relevance scoring:
-     *   customId exact match  → 200   (user searched by product ID)
+     *   customId exact match  → 200   (user searched by product ID, full match)
+     *   customId partial      → 150   (user typed prefix/substring of product ID)
      *   title   whole word    → 100   (primary: full word in name)
      *   title   partial       →  50   (secondary: substring in name)
      *   description whole     →  20   (tertiary: full word in description)
@@ -118,7 +119,6 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
      *   keywords partial      →   3   (last resort)
      *
      * "Whole word" = preceded and followed by a non-word character or string boundary.
-     * customId is only matched exactly (full token); never as a substring.
      */
     private Page<ProductDAO> executeScoredSearch(List<Criteria> base, String q, Pageable pageable, Sort sort) {
         String partial = diacriticSensitiveRegex(q);
@@ -128,7 +128,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
         // $match: base filters AND (partial match on any searchable field)
         Criteria searchOr = new Criteria().orOperator(
-            Criteria.where("customId").regex(exactId, "i"),
+            Criteria.where("customId").regex(partial, "i"),
             Criteria.where("title").regex(partial, "i"),
             Criteria.where("description").regex(partial, "i"),
             Criteria.where("keywords").regex(partial, "i")
@@ -163,8 +163,11 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
      */
     private static AggregationOperation scoringStage(String partial, String wholeWord, String exactId) {
         Document score = new Document("$add", Arrays.asList(
-            // customId: exact token only → 200, else 0
-            cond(regexMatch(ifNull("$customId"), exactId, "i"), 200, 0),
+            // customId: exact match → 200, partial match → 150, else 0
+            cond(
+                regexMatch(ifNull("$customId"), exactId, "i"), 200,
+                cond(regexMatch(ifNull("$customId"), partial, "i"), 150, 0)
+            ),
 
             // title: whole word → 100, else partial → 50, else 0
             cond(
