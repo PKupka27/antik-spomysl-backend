@@ -12,5 +12,7 @@ public interface PFLUserRepository extends MongoRepository<PFLUserDAO, Integer> 
 
     Optional<PFLUserDAO> findByConfirmationToken(String confirmationToken);
 
+    Optional<PFLUserDAO> findByPasswordResetToken(String passwordResetToken);
+
     long countByLoginCountGreaterThanEqual(int loginCount);
 }

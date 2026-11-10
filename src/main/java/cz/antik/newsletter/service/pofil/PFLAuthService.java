@@ -1,0 +1,45 @@
+package cz.antik.newsletter.service.pofil;
+
+import cz.antik.newsletter.model.pofil.dto.PFLMeResponse;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+public interface PFLAuthService {
+
+    /**
+     * Validates credentials and, on success, sets an httpOnly {@code pofil_auth} cookie on the
+     * response. Returns the user profile that should be sent back to the caller.
+     *
+     * @throws PFLAuthException on wrong email/password, missing password, or inactive account
+     */
+    PFLMeResponse login(String email, String rawPassword, HttpServletResponse response);
+
+    /**
+     * Clears the {@code pofil_auth} cookie by setting Max-Age=0.
+     */
+    void logout(HttpServletResponse response);
+
+    /**
+     * Returns the authenticated customer's profile.
+     *
+     * @param email email extracted from the validated pofil_auth cookie
+     */
+    PFLMeResponse me(String email);
+
+    /**
+     * Generates a password-reset token and — if reset mail is enabled in config — sends the
+     * reset link to the given address. Always responds with the same neutral message regardless of
+     * whether the email exists, to avoid leaking account information.
+     *
+     * @param email address submitted by the user
+     */
+    void forgotPassword(String email);
+
+    /**
+     * Validates the reset token (existence, expiry) and stores the new BCrypt-hashed password.
+     * The token is deleted after a successful reset (single-use).
+     *
+     * @throws PFLAuthException if the token is invalid or expired
+     */
+    void resetPassword(String token, String newRawPassword);
+}

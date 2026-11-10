@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import cz.antik.newsletter.service.pofil.PFLAuthException;
 import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import cz.antik.newsletter.service.pofil.PFLOrderValidationException;
 
@@ -37,6 +38,11 @@ public class PFLRestControllerAdvice {
         body.put("error", "PRODUCTS_UNAVAILABLE");
         body.put("pofilIds", ex.getUnavailablePofilIds());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    @ExceptionHandler(PFLAuthException.class)
+    public ResponseEntity<Map<String, String>> handleAuth(PFLAuthException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", ex.getMessage()));
     }
 
     @ExceptionHandler(PFLNotFoundException.class)

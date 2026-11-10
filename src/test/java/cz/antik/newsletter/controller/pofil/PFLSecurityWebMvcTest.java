@@ -18,10 +18,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 
+import cz.antik.newsletter.configuration.AppPofilAuthProperties;
 import cz.antik.newsletter.configuration.AuthEntryPointJwt;
 import cz.antik.newsletter.configuration.AuthTokenFilter;
 import cz.antik.newsletter.configuration.JwtProperties;
 import cz.antik.newsletter.configuration.JwtUtils;
+import cz.antik.newsletter.configuration.PFLUserCookieFilter;
 import cz.antik.newsletter.configuration.WebSecurityConfig;
 import cz.antik.newsletter.model.pofil.dto.PFLUserPageDTO;
 import cz.antik.newsletter.service.UserDetailsServiceImpl;
@@ -67,6 +69,7 @@ class PFLSecurityWebMvcTest {
         AuthEntryPointJwt.class,
         JwtUtils.class,
         AuthTokenFilter.class,
+        PFLUserCookieFilter.class,
         PFLUserController.class,
         PFLOrderController.class,
         PFLArchivedProductController.class
@@ -80,11 +83,19 @@ class PFLSecurityWebMvcTest {
                 "REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE",
                 864000000, 864000000L);
         }
+
+        /** Provides AppPofilAuthProperties needed by PFLUserCookieFilter in test context. */
+        @org.springframework.context.annotation.Bean
+        AppPofilAuthProperties appPofilAuthProperties() {
+            return new AppPofilAuthProperties("pofil_auth", 2592000, false, false, 7200);
+        }
     }
 
     // ─── Security infrastructure ──────────────────────────────────────────────
     // UserDetailsServiceImpl mocked so AuthTokenFilter never touches MongoDB.
     @MockitoBean UserDetailsServiceImpl userDetailsService;
+    // PFLUserCookieFilter needs PFLUserRepository — mock to avoid MongoDB dependency.
+    @MockitoBean cz.antik.newsletter.repository.pofil.PFLUserRepository pflUserRepository;
 
     // ─── Controller service mocks ─────────────────────────────────────────────
     @MockitoBean PFLUserService userService;

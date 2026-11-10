@@ -39,6 +39,35 @@ public class JwtUtils {
             .compact();
     }
 
+    /**
+     * Generates a customer JWT for pofil.cz with a custom TTL and a {@code type=pofil_user} claim
+     * so it can be distinguished from admin tokens in the cookie filter.
+     *
+     * @param email      pofil customer email (used as JWT subject)
+     * @param maxAgeMs   token lifetime in milliseconds (matches cookie Max-Age)
+     */
+    public String generatePflUserToken(String email, long maxAgeMs) {
+        return Jwts.builder()
+            .subject(email)
+            .claim("type", "pofil_user")
+            .issuedAt(new Date())
+            .expiration(new Date(System.currentTimeMillis() + maxAgeMs))
+            .signWith(key())
+            .compact();
+    }
+
+    /**
+     * Returns the value of the {@code type} claim from a token, or {@code null} if absent or invalid.
+     */
+    public String getTypeClaimFromToken(String token) {
+        try {
+            return Jwts.parser().verifyWith(key()).build()
+                .parseSignedClaims(token).getPayload().get("type", String.class);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private SecretKey key() {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtProperties.jwtSecret()));
     }

@@ -1,5 +1,6 @@
 package cz.antik.newsletter.model.pofil.dao;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -51,4 +52,20 @@ public class PFLUserDAO {
 
     /** Epoch-second timestamp of when the confirmation email was successfully sent; null = not yet sent. */
     private Long confirmationSentAt;
+
+    /**
+     * BCrypt-hashed customer password. Never serialised to JSON or included in DTOs.
+     * Null for users who have no password set.
+     */
+    @JsonIgnore
+    private String password;
+
+    /** Short-lived token for password reset; null when no reset is pending. Single-use. */
+    @Indexed(unique = true, sparse = true)
+    @JsonIgnore
+    private String passwordResetToken;
+
+    /** Epoch-second when passwordResetToken expires. */
+    @JsonIgnore
+    private Long passwordResetExpiresAt;
 }

@@ -98,3 +98,14 @@ pofil:
     enabled: ${POFIL_MAIL_ENABLED:true}
     # Produkce: bez přesměrování. Pro test lze nastavit env POFIL_MAIL_REDIRECT_ALL_TO=adresa
     redirect-all-to: ${POFIL_MAIL_REDIRECT_ALL_TO:}
+  auth:
+    # Bezpečná cookie pro zákaznické přihlášení
+    cookie-name: pofil_auth
+    cookie-max-age-seconds: 2592000   # 30 dní
+    # Nastavit true v produkci (HTTPS). Ponechat false pro lokální HTTP dev.
+    cookie-secure: ${POFIL_AUTH_COOKIE_SECURE:false}
+    reset-token-ttl-seconds: 7200     # 2 hodiny
+    # Reset-password mail se odesílá POUZE pokud je true A pofil.mail.enabled=true
+    # A pofil.mail.from je nastaveno na @pofil.cz adresu.
+    # Viz AppPofilAuthProperties pro kompletní checklist.
+    reset-password-mail-enabled: ${POFIL_AUTH_RESET_MAIL_ENABLED:false}
