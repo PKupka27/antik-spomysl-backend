@@ -116,3 +116,9 @@ pofil:
     # A pofil.mail.from je nastaveno na @pofil.cz adresu.
     # Viz AppPofilAuthProperties pro kompletní checklist.
     reset-password-mail-enabled: ${POFIL_AUTH_RESET_MAIL_ENABLED:false}
+  rate-limit:
+    # Čárkou oddělené IP adresy důvěryhodných proxy serverů (CloudFront, Amplify load-balancer).
+    # Pokud je přímé spojení z některé z těchto IP, bere se jako klientská IP
+    # první (nejlevější) hodnota z hlavičky X-Forwarded-For.
+    # Příklad: POFIL_RATE_LIMIT_TRUSTED_PROXIES=1.2.3.4,5.6.7.8
+    trusted-proxies: ${POFIL_RATE_LIMIT_TRUSTED_PROXIES:}

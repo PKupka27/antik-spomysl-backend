@@ -33,8 +33,9 @@ import lombok.RequiredArgsConstructor;
 public class PFLAuthServiceImpl implements PFLAuthService {
 
     private static final Logger log = LoggerFactory.getLogger(PFLAuthServiceImpl.class);
+    // Legacy pofil DB format — matches existing data and PFLUserConfirmationRunner
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter
-        .ofPattern("yyyy-MM-dd HH:mm:ss")
+        .ofPattern("dd.MM.yyyy HH:mm:ss")
         .withZone(ZoneId.of("Europe/Prague"));
 
     /** BCrypt silently truncates at 72 bytes — reject inputs that exceed this limit. */

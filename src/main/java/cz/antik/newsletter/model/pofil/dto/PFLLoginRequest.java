@@ -12,6 +12,11 @@ public class PFLLoginRequest {
     @Email
     private String email;
 
+    // Lombok skips setter generation when one is defined — trim before @Email validation
+    public void setEmail(String email) {
+        this.email = email != null ? email.trim() : null;
+    }
+
     /** Raw password — validated in service, never logged or stored in plain text. */
     @NotBlank
     @Size(max = 128)
