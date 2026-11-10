@@ -64,6 +64,10 @@ app:
   pofil:
     web-url: http://localhost:3000
     order-seq-start: 0
+    mailing:
+      confirm-users: false       # legacy; keep false
+      announce-new-site: false   # set true (+ profile pofil-mailing) to trigger announcement run
+      dry-run: true              # default ON — only counts recipients, never sends
     vat-rate: 0.21   # fraction, e.g. 0.21 = 21 %; used only when vat-payer=true
     vat-payer: false # set true if seller is a VAT payer
   email:

@@ -53,6 +53,9 @@ public class PFLUserDAO {
     /** Epoch-second timestamp of when the confirmation email was successfully sent; null = not yet sent. */
     private Long confirmationSentAt;
 
+    /** Epoch-second timestamp of when the new-site announcement email was successfully sent; null = not yet sent. */
+    private Long announcementSentAt;
+
     /**
      * BCrypt-hashed customer password. Never serialised to JSON or included in DTOs.
      * Null for users who have no password set.
