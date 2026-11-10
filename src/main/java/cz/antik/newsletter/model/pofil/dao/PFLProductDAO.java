@@ -1,6 +1,8 @@
 package cz.antik.newsletter.model.pofil.dao;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -11,6 +13,28 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * Compound indexes for catalogue sort queries. Names and key definitions MUST match the indexes
+ * already present in Atlas (created 2026-11-10) — a name mismatch with identical keys causes
+ * IndexOptionsConflict on startup. Each index covers (optional categoryIds +) adminStatus as the
+ * leading equality field, followed by the sort field, so MongoDB can resolve ORDER BY from the
+ * index without an in-memory sort (avoids "Sort exceeded memory limit", error 292).
+ *
+ * <p>When adding a new sort option in PFLProductCustomRepositoryImpl, add the corresponding
+ * compound index here — do NOT use allowDiskUse as it would mask slow queries.
+ */
+@CompoundIndexes({
+    // ── no-category sorts ────────────────────────────────────────────────────────
+    @CompoundIndex(name = "pfl_sort_status_insertedAt",     def = "{'adminStatus': 1, 'insertedAt': -1}"),
+    @CompoundIndex(name = "pfl_sort_status_price",          def = "{'adminStatus': 1, 'price': 1}"),
+    @CompoundIndex(name = "pfl_sort_status_title",          def = "{'adminStatus': 1, 'title': 1}"),
+    @CompoundIndex(name = "pfl_sort_status_pofilId",        def = "{'adminStatus': 1, 'pofilId': 1}"),
+    // ── with-category sorts ──────────────────────────────────────────────────────
+    @CompoundIndex(name = "pfl_sort_cat_status_insertedAt", def = "{'categoryIds': 1, 'adminStatus': 1, 'insertedAt': -1}"),
+    @CompoundIndex(name = "pfl_sort_cat_status_price",      def = "{'categoryIds': 1, 'adminStatus': 1, 'price': 1}"),
+    @CompoundIndex(name = "pfl_sort_cat_status_title",      def = "{'categoryIds': 1, 'adminStatus': 1, 'title': 1}"),
+    @CompoundIndex(name = "pfl_sort_cat_status_pofilId",    def = "{'categoryIds': 1, 'adminStatus': 1, 'pofilId': 1}"),
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
