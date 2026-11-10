@@ -41,6 +41,8 @@ public class PFLUserDAO {
     @Indexed(unique = true)
     private String email;
 
+    private String phone;
+
     private String registeredAt;
     private String activatedAt;
     private String lastLoginAt;
@@ -71,4 +73,12 @@ public class PFLUserDAO {
     /** Epoch-second when passwordResetToken expires. */
     @JsonIgnore
     private Long passwordResetExpiresAt;
+
+    /**
+     * Monotonically incrementing counter embedded in the pofil_auth JWT as the {@code tv} claim.
+     * Incremented on logout and password reset to invalidate existing sessions.
+     * Null in legacy documents is treated as 0.
+     */
+    @JsonIgnore
+    private Long tokenVersion;
 }

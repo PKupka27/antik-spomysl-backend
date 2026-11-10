@@ -79,9 +79,10 @@ class PFLSecurityWebMvcTest {
         @org.springframework.context.annotation.Bean
         JwtProperties jwtProperties() {
             // Same secret as application-test.yml — valid BASE64, > 256 bits decoded.
+            // pflUserJwtSecret is blank → falls back to jwtSecret (dev/test convenience).
             return new JwtProperties(
                 "REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE",
-                864000000, 864000000L);
+                864000000, 864000000L, "");
         }
 
         /** Provides AppPofilAuthProperties needed by PFLUserCookieFilter in test context. */

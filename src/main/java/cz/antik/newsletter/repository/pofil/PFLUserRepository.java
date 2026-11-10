@@ -10,6 +10,9 @@ public interface PFLUserRepository extends MongoRepository<PFLUserDAO, Integer> 
 
     Optional<PFLUserDAO> findByEmail(String email);
 
+    /** Case-insensitive lookup — handles legacy mixed-case emails stored before normalisation. */
+    Optional<PFLUserDAO> findByEmailIgnoreCase(String email);
+
     Optional<PFLUserDAO> findByConfirmationToken(String confirmationToken);
 
     Optional<PFLUserDAO> findByPasswordResetToken(String passwordResetToken);

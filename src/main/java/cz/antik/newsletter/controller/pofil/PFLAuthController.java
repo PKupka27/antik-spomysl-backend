@@ -41,11 +41,16 @@ public class PFLAuthController {
     }
 
     /**
-     * Logout: clears the {@code pofil_auth} cookie.
+     * Logout: clears the {@code pofil_auth} cookie and invalidates the session token.
+     * When called by an authenticated user their {@code tokenVersion} is incremented,
+     * which invalidates any other active sessions for the same account.
      */
     @PostMapping("/logout")
-    public ResponseEntity<Map<String, String>> logout(HttpServletResponse response) {
-        authService.logout(response);
+    public ResponseEntity<Map<String, String>> logout(
+        @AuthenticationPrincipal String email,
+        HttpServletResponse response
+    ) {
+        authService.logout(email, response);
         return ResponseEntity.ok(Map.of("message", "Odhlášení proběhlo úspěšně."));
     }
 

@@ -11,6 +11,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
+import cz.antik.newsletter.model.pofil.dao.PFLUserDAO;
 import cz.antik.newsletter.repository.pofil.PFLUserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,11 +21,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Reads the {@code pofil_auth} httpOnly cookie, validates the JWT inside it, and sets
- * a {@code ROLE_POFIL_USER} authentication in the SecurityContext if the user is found.
+ * Reads the {@code pofil_auth} httpOnly cookie, validates the pofil-user JWT, checks
+ * {@code tokenVersion}, and sets {@code ROLE_POFIL_USER} authentication if everything is valid.
  *
- * <p>Runs <em>after</em> {@link AuthTokenFilter} so that an admin Bearer token takes priority.
- * Sets auth only when no authentication is already established for this request.
+ * <p>Runs <em>after</em> {@link AuthTokenFilter} — admin Bearer auth always wins.
+ * Sets authentication only when no prior authentication is established for this request.
+ *
+ * <p>Email lookup is case-insensitive with trim normalisation to handle legacy mixed-case data.
  */
 @Component
 @RequiredArgsConstructor
@@ -46,17 +49,27 @@ public class PFLUserCookieFilter extends OncePerRequestFilter {
             String token = extractCookie(request);
             if (token != null) {
                 try {
-                    if (jwtUtils.validateJwtToken(token)
-                        && "pofil_user".equals(jwtUtils.getTypeClaimFromToken(token))) {
-
-                        String email = jwtUtils.getUserNameFromJwtToken(token);
-                        userRepository.findByEmail(email).ifPresent(user -> {
-                            var auth = new UsernamePasswordAuthenticationToken(
-                                email, null,
-                                List.of(new SimpleGrantedAuthority("ROLE_POFIL_USER"))
-                            );
-                            SecurityContextHolder.getContext().setAuthentication(auth);
-                        });
+                    if (jwtUtils.validatePflUserToken(token)) {
+                        String email = jwtUtils.getEmailFromPflUserToken(token);
+                        if (email != null) {
+                            String normalized = email.trim().toLowerCase();
+                            userRepository.findByEmailIgnoreCase(normalized).ifPresent(user -> {
+                                // Validate tokenVersion — invalidated on logout / password-reset
+                                Long jwtVersion = jwtUtils.getPflUserTokenVersion(token);
+                                long cookieTv = jwtVersion != null ? jwtVersion : 0L;
+                                long dbTv = user.getTokenVersion() != null ? user.getTokenVersion() : 0L;
+                                if (cookieTv != dbTv) {
+                                    log.debug("PFLUserCookieFilter: tokenVersion mismatch for user {} ({} vs {})",
+                                        user.getId(), cookieTv, dbTv);
+                                    return; // token was invalidated
+                                }
+                                var auth = new UsernamePasswordAuthenticationToken(
+                                    normalized, null,
+                                    List.of(new SimpleGrantedAuthority("ROLE_POFIL_USER"))
+                                );
+                                SecurityContextHolder.getContext().setAuthentication(auth);
+                            });
+                        }
                     }
                 } catch (Exception e) {
                     log.debug("Invalid pofil_auth cookie: {}", e.getMessage());

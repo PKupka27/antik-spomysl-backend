@@ -7,6 +7,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -69,10 +70,16 @@ public class PFLUserServiceImpl implements PFLUserService {
             String now = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
                 .withZone(ZoneId.of("Europe/Prague"))
                 .format(Instant.now());
-            user.setActivatedAt(now);
-            user.setConfirmationToken(null);
-            repository.save(user);
-            logger.info("User {} confirmed registration", user.getEmail());
+            // Targeted update — only touch activatedAt and confirmationToken to avoid overwriting
+            // fields that are not mapped in PFLUserDAO (phone, IČO, fax, etc. from legacy DB).
+            mongoTemplate.updateFirst(
+                new Query(Criteria.where("_id").is(user.getId())),
+                new Update()
+                    .set("activatedAt", now)
+                    .unset("confirmationToken"),
+                PFLUserDAO.class
+            );
+            logger.info("User {} confirmed registration", user.getId());
             return true;
         }).orElse(false);
     }

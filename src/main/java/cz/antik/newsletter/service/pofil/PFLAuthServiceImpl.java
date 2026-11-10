@@ -2,10 +2,15 @@ package cz.antik.newsletter.service.pofil;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -32,15 +37,18 @@ public class PFLAuthServiceImpl implements PFLAuthService {
         .ofPattern("yyyy-MM-dd HH:mm:ss")
         .withZone(ZoneId.of("Europe/Prague"));
 
+    /** BCrypt silently truncates at 72 bytes — reject inputs that exceed this limit. */
+    private static final int BCRYPT_MAX_BYTES = 72;
+
     private static final String RESET_SUBJECT = "Resetování hesla — pofil.cz";
     private static final String RESET_TEMPLATE = """
         <!DOCTYPE html>
         <html>
         <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
         <body style="margin:0;padding:0;background-color:#f5f0eb;font-family:Georgia,'Times New Roman',serif;">
-          <table width="100%%" cellpadding="0" cellspacing="0" style="background-color:#f5f0eb;padding:40px 20px;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f0eb;padding:40px 20px;">
             <tr><td align="center">
-              <table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #d4c8b8;max-width:600px;width:100%%;">
+              <table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #d4c8b8;max-width:600px;width:100%;">
                 <tr>
                   <td style="background-color:#2c2416;padding:32px 40px;text-align:center;">
                     <h1 style="margin:0;color:#d4a853;font-family:Georgia,serif;font-size:28px;letter-spacing:2px;">POFIL.CZ</h1>
@@ -92,33 +100,37 @@ public class PFLAuthServiceImpl implements PFLAuthService {
     private final AppPofilMailProperties mailProps;
     private final AppPofilProperties pofilProps;
     private final PFLMailService mailService;
+    private final MongoTemplate mongoTemplate;
 
     @Override
     public PFLMeResponse login(String email, String rawPassword, HttpServletResponse response) {
-        PFLUserDAO user = userRepository.findByEmail(email)
+        validatePasswordBytes(rawPassword);
+
+        String normalized = email.trim().toLowerCase();
+        PFLUserDAO user = userRepository.findByEmailIgnoreCase(normalized)
             .orElseThrow(() -> new PFLAuthException("Nesprávný e-mail nebo heslo."));
 
-        if (user.getPassword() == null || user.getPassword().isBlank()) {
-            // Account has no password — imported user who never set one
-            throw new PFLAuthException("Tento ucet nema nastavene heslo. Pouzijte funkci resetovani hesla.");
-        }
-
-        if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
+        // Same error for missing password as for wrong password — prevents account enumeration
+        if (user.getPassword() == null || user.getPassword().isBlank()
+                || !passwordEncoder.matches(rawPassword, user.getPassword())) {
             throw new PFLAuthException("Nesprávný e-mail nebo heslo.");
         }
 
-        // Update login stats (best-effort, do not fail login on error)
+        // Update login stats — best-effort, never fails the login
         try {
             String now = DT_FMT.format(Instant.now());
-            user.setLastLoginAt(now);
-            user.setLoginCount(user.getLoginCount() == null ? 1 : user.getLoginCount() + 1);
-            userRepository.save(user);
+            mongoTemplate.updateFirst(
+                new Query(Criteria.where("_id").is(user.getId())),
+                new Update().set("lastLoginAt", now).inc("loginCount", 1L),
+                PFLUserDAO.class
+            );
         } catch (Exception e) {
             log.warn("Failed to update lastLoginAt for user {}: {}", user.getId(), e.getMessage());
         }
 
+        long tokenVersion = user.getTokenVersion() != null ? user.getTokenVersion() : 0L;
         long maxAgeMs = (long) authProps.cookieMaxAgeSeconds() * 1000L;
-        String token = jwtUtils.generatePflUserToken(email, maxAgeMs);
+        String token = jwtUtils.generatePflUserToken(normalized, maxAgeMs, tokenVersion);
         addAuthCookie(response, token, authProps.cookieMaxAgeSeconds());
 
         log.info("Pofil user {} logged in", user.getId());
@@ -126,13 +138,27 @@ public class PFLAuthServiceImpl implements PFLAuthService {
     }
 
     @Override
-    public void logout(HttpServletResponse response) {
+    public void logout(String email, HttpServletResponse response) {
         addAuthCookie(response, "", 0);
+        if (email != null && !email.isBlank()) {
+            try {
+                String normalized = email.trim().toLowerCase();
+                mongoTemplate.updateFirst(
+                    new Query(Criteria.where("email").regex(
+                        "^" + java.util.regex.Pattern.quote(normalized) + "$", "i")),
+                    new Update().inc("tokenVersion", 1L),
+                    PFLUserDAO.class
+                );
+            } catch (Exception e) {
+                log.warn("Failed to increment tokenVersion on logout: {}", e.getMessage());
+            }
+        }
     }
 
     @Override
     public PFLMeResponse me(String email) {
-        PFLUserDAO user = userRepository.findByEmail(email)
+        String normalized = email != null ? email.trim().toLowerCase() : email;
+        PFLUserDAO user = userRepository.findByEmailIgnoreCase(normalized)
             .orElseThrow(() -> new PFLAuthException("Uživatel nenalezen."));
         return toMeResponse(user);
     }
@@ -140,12 +166,18 @@ public class PFLAuthServiceImpl implements PFLAuthService {
     @Override
     public void forgotPassword(String email) {
         // Always respond the same way — do not reveal whether the email exists.
-        userRepository.findByEmail(email).ifPresent(user -> {
+        String normalized = email.trim().toLowerCase();
+        userRepository.findByEmailIgnoreCase(normalized).ifPresent(user -> {
             String token = UUID.randomUUID().toString();
             long expiresAt = Instant.now().getEpochSecond() + authProps.resetTokenTtlSeconds();
-            user.setPasswordResetToken(token);
-            user.setPasswordResetExpiresAt(expiresAt);
-            userRepository.save(user);
+
+            mongoTemplate.updateFirst(
+                new Query(Criteria.where("_id").is(user.getId())),
+                new Update()
+                    .set("passwordResetToken", token)
+                    .set("passwordResetExpiresAt", expiresAt),
+                PFLUserDAO.class
+            );
 
             if (authProps.resetPasswordMailEnabled() && mailProps.enabled()) {
                 String link = pofilProps.webUrl() + "/reset-hesla?token=" + token;
@@ -160,6 +192,8 @@ public class PFLAuthServiceImpl implements PFLAuthService {
 
     @Override
     public void resetPassword(String token, String newRawPassword) {
+        validatePasswordBytes(newRawPassword);
+
         PFLUserDAO user = userRepository.findByPasswordResetToken(token)
             .orElseThrow(() -> new PFLAuthException("Neplatný nebo již použitý odkaz pro resetování hesla."));
 
@@ -168,15 +202,33 @@ public class PFLAuthServiceImpl implements PFLAuthService {
             throw new PFLAuthException("Odkaz pro resetování hesla vypršel. Požádejte o nový.");
         }
 
-        user.setPassword(passwordEncoder.encode(newRawPassword));
-        user.setPasswordResetToken(null);
-        user.setPasswordResetExpiresAt(null);
-        userRepository.save(user);
+        String encoded = passwordEncoder.encode(newRawPassword);
+        mongoTemplate.updateFirst(
+            new Query(Criteria.where("_id").is(user.getId())),
+            new Update()
+                .set("password", encoded)
+                .unset("passwordResetToken")
+                .unset("passwordResetExpiresAt")
+                .inc("tokenVersion", 1L),  // invalidate all existing sessions
+            PFLUserDAO.class
+        );
 
         log.info("Password reset completed for user {}", user.getId());
     }
 
     // ─── helpers ─────────────────────────────────────────────────────────────
+
+    /**
+     * BCrypt truncates silently at 72 bytes — reject passwords that exceed this limit
+     * with a client-visible 400 error rather than a silent truncation.
+     */
+    private static void validatePasswordBytes(String rawPassword) {
+        if (rawPassword != null
+                && rawPassword.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
+            throw new IllegalArgumentException(
+                "Heslo nesmí být delší než 72 bajtů (UTF-8). Použijte kratší heslo.");
+        }
+    }
 
     private void addAuthCookie(HttpServletResponse response, String value, int maxAgeSeconds) {
         ResponseCookie cookie = ResponseCookie.from(authProps.cookieName(), value)
@@ -195,6 +247,7 @@ public class PFLAuthServiceImpl implements PFLAuthService {
             .name(u.getName())
             .email(u.getEmail())
             .company(u.getCompany())
+            .phone(u.getPhone())
             .street(u.getStreet())
             .city(u.getCity())
             .zip(u.getZip())

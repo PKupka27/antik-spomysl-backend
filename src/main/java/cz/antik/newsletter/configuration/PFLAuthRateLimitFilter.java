@@ -98,16 +98,18 @@ public class PFLAuthRateLimitFilter extends OncePerRequestFilter {
         return path;
     }
 
+    /**
+     * Resolves the real client IP. When the direct connection comes from a trusted proxy
+     * (e.g. CloudFront) the FIRST value in X-Forwarded-For is used: CloudFront places the
+     * original client IP as the leftmost entry, so taking index 0 gives the real caller.
+     */
     private String resolveClientIp(HttpServletRequest request) {
         String remote = request.getRemoteAddr();
         if (trustedProxies.isEmpty() || !trustedProxies.contains(remote)) return remote;
         String xff = request.getHeader("X-Forwarded-For");
         if (xff == null || xff.isBlank()) return remote;
-        String[] parts = xff.split(",");
-        for (int i = parts.length - 1; i >= 0; i--) {
-            String candidate = parts[i].trim();
-            if (!candidate.isEmpty() && !trustedProxies.contains(candidate)) return candidate;
-        }
-        return remote;
+        // X-Forwarded-For: <original-client>, <proxy1>, …  — take the leftmost value
+        String first = xff.split(",")[0].trim();
+        return first.isEmpty() ? remote : first;
     }
 }

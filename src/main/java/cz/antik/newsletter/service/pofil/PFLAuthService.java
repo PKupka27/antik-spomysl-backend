@@ -15,9 +15,13 @@ public interface PFLAuthService {
     PFLMeResponse login(String email, String rawPassword, HttpServletResponse response);
 
     /**
-     * Clears the {@code pofil_auth} cookie by setting Max-Age=0.
+     * Clears the {@code pofil_auth} cookie by setting Max-Age=0 and, when {@code email} is
+     * non-null (authenticated logout), increments {@code tokenVersion} to invalidate
+     * any other active sessions for this account.
+     *
+     * @param email authenticated user's email, or {@code null} for unauthenticated calls
      */
-    void logout(HttpServletResponse response);
+    void logout(String email, HttpServletResponse response);
 
     /**
      * Returns the authenticated customer's profile.

@@ -59,6 +59,9 @@ bezkoder:
     jwtRefreshExpirationMs: 2592000000  # 30 dní
     jwtExpirationMs: 3600000            # 1 hodina
     jwtSecret: REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE
+    # Samostatný klíč pro zákaznické JWT (httpOnly cookie). V produkci nastav env POFIL_JWT_SECRET
+    # na hodnotu odlišnou od jwtSecret — zabrání zaměnění admin a zákaznických tokenů.
+    pfl-user-jwt-secret: ${POFIL_JWT_SECRET:}
 
 app:
   pofil:
