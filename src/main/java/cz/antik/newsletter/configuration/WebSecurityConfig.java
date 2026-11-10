@@ -49,7 +49,8 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, AuthTokenFilter authTokenFilter) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, AuthTokenFilter authTokenFilter,
+                                           PFLUserCookieFilter pflUserCookieFilter) throws Exception {
         http
             .cors(cors -> cors.configurationSource(request -> {
                 var config = new org.springframework.web.cors.CorsConfiguration();
@@ -78,6 +79,7 @@ public class WebSecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth ->
                                        auth.requestMatchers("/api/auth/**").permitAll()
+                                           .requestMatchers("/api/users/**").hasRole("ADMIN")
 //                                           .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
                                            .requestMatchers(HttpMethod.PUT, "/api/auth/role/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN")
@@ -112,6 +114,12 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders/shipping-options").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders/payment-options").permitAll()
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders").permitAll()
+                                           // ─── Pofil: auth endpoints ───────────────────────────────────────────
+                                           .requestMatchers(HttpMethod.POST, "/pofil/auth/login").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/pofil/auth/logout").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/pofil/auth/forgot-password").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/pofil/auth/reset-password").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/pofil/auth/me").hasRole("POFIL_USER")
                                            // ─── Pofil: admin ───────────────────────────────────────────────────
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders/*/send-email").hasRole("ADMIN")
@@ -130,7 +138,9 @@ public class WebSecurityConfig {
             );
 
         http.authenticationProvider(authenticationProvider());
+        // Admin Bearer-token filter runs first, then pofil customer cookie filter
         http.addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterAfter(pflUserCookieFilter, AuthTokenFilter.class);
 
         return http.build();
     }
