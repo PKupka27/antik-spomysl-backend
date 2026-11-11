@@ -171,9 +171,9 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
         FilterResult result = filterCandidates(allWithEmail, excludedIds);
 
         logger.info("PFLUserConfirmationRunner stats — total: {}, excluded by ID: {}, " +
-            "already sent: {}, invalid email: {}, to send: {}",
+            "already sent: {}, bounced: {}, invalid email: {}, to send: {}",
             result.total(), result.excludedById(), result.alreadySent(),
-            result.invalidEmail(), result.eligible().size());
+            result.bounced(), result.invalidEmail(), result.eligible().size());
 
         if (mailingProperties.dryRun()) {
             logger.info("PFLUserConfirmationRunner: dry-run=true — no emails sent. " +
@@ -225,6 +225,7 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
         int excludedById,
         int alreadySent,
         int invalidEmail,
+        int bounced,
         List<PFLUserDAO> eligible
     ) {}
 
@@ -233,7 +234,7 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
      * Order of precedence: exclude-id check → already-sent check → email validation.
      */
     static FilterResult filterCandidates(List<PFLUserDAO> all, Set<Integer> excludedIds) {
-        int excludedById = 0, alreadySent = 0, invalidEmail = 0;
+        int excludedById = 0, alreadySent = 0, invalidEmail = 0, bounced = 0;
         List<PFLUserDAO> eligible = new ArrayList<>();
 
         for (PFLUserDAO u : all) {
@@ -245,6 +246,12 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
                 alreadySent++;
                 continue;
             }
+            if (Boolean.TRUE.equals(u.getEmailBounced())) {
+                logger.debug("PFLUserConfirmationRunner: user {} — emailBounced=true ({}), skipping",
+                    u.getId(), u.getEmailBounceType());
+                bounced++;
+                continue;
+            }
             if (!isValidEmail(u.getEmail())) {
                 logger.debug("PFLUserConfirmationRunner: user {} — invalid email, skipping", u.getId());
                 invalidEmail++;
@@ -253,7 +260,7 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
             eligible.add(u);
         }
 
-        return new FilterResult(all.size(), excludedById, alreadySent, invalidEmail, eligible);
+        return new FilterResult(all.size(), excludedById, alreadySent, invalidEmail, bounced, eligible);
     }
 
     /**

@@ -25,6 +25,7 @@ import cz.antik.newsletter.model.pofil.dao.PFLEmailLogEntry;
 import cz.antik.newsletter.model.pofil.dao.PFLEmailTemplateDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLUserDAO;
 import cz.antik.newsletter.repository.pofil.PFLEmailTemplateRepository;
 import jakarta.mail.internet.MimeMessage;
 
@@ -233,6 +234,81 @@ class PFLMailServiceImplTest {
             service.sendForOrder(minimalOrder(), "MISSING", "", "x@x.com", null, false));
 
         verify(mailSender, never()).send(any(MimeMessage.class));
+    }
+
+    // ─── sendForOrder — emailBounced guard ───────────────────────────────────
+
+    @Test
+    void sendForOrder_bouncedHard_doesNotSend_logsEmailBounced() {
+        when(mailProps.enabled()).thenReturn(true);
+        when(mailProps.paymentDueDays()).thenReturn(7);
+        stubTemplate("tpl_bounced", "Subj", "<p>Body</p>", true);
+
+        PFLUserDAO bounced = PFLUserDAO.builder()
+            .id(42).email("bounced@test.com")
+            .emailBounced(true).emailBounceType("hard").build();
+        when(mongoTemplate.findOne(any(), eq(PFLUserDAO.class))).thenReturn(bounced);
+
+        List<Update> capturedUpdates = new java.util.ArrayList<>();
+        doAnswer(inv -> { capturedUpdates.add(inv.getArgument(1)); return null; })
+            .when(mongoTemplate).updateFirst(any(), any(Update.class), any(Class.class));
+
+        service.sendForOrder(minimalOrder(), "tpl_bounced", "", "bounced@test.com", null);
+
+        verify(mailSender, never()).send(any(MimeMessage.class));
+        assertThat(capturedUpdates).hasSize(1);
+        Document push = (Document) capturedUpdates.get(0).getUpdateObject().get("$push");
+        assertThat(push).isNotNull();
+        PFLEmailLogEntry logEntry = (PFLEmailLogEntry) push.get("emailLog");
+        assertThat(logEntry.isSuccess()).isFalse();
+        assertThat(logEntry.getError()).isEqualTo("emailBounced");
+    }
+
+    @Test
+    void sendForOrder_bouncedComplaint_doesNotSend_logsEmailBounced() {
+        when(mailProps.enabled()).thenReturn(true);
+        when(mailProps.paymentDueDays()).thenReturn(7);
+        stubTemplate("tpl_complaint", "Subj", "<p>Body</p>", true);
+
+        PFLUserDAO bounced = PFLUserDAO.builder()
+            .id(43).email("complaint@test.com")
+            .emailBounced(true).emailBounceType("complaint").build();
+        when(mongoTemplate.findOne(any(), eq(PFLUserDAO.class))).thenReturn(bounced);
+
+        List<Update> capturedUpdates = new java.util.ArrayList<>();
+        doAnswer(inv -> { capturedUpdates.add(inv.getArgument(1)); return null; })
+            .when(mongoTemplate).updateFirst(any(), any(Update.class), any(Class.class));
+
+        service.sendForOrder(minimalOrder(), "tpl_complaint", "", "complaint@test.com", null);
+
+        verify(mailSender, never()).send(any(MimeMessage.class));
+        assertThat(capturedUpdates).hasSize(1);
+        Document push = (Document) capturedUpdates.get(0).getUpdateObject().get("$push");
+        PFLEmailLogEntry logEntry = (PFLEmailLogEntry) push.get("emailLog");
+        assertThat(logEntry.isSuccess()).isFalse();
+        assertThat(logEntry.getError()).isEqualTo("emailBounced");
+    }
+
+    @Test
+    void sendForOrder_notBounced_sends() throws Exception {
+        when(mailProps.enabled()).thenReturn(true);
+        when(mailProps.redirectAllTo()).thenReturn(null);
+        when(mailProps.from()).thenReturn(null);
+        when(emailProps.sendReservationsFrom()).thenReturn("noreply@antik-be.cz");
+        when(mailProps.fromName()).thenReturn("pofil.cz");
+        when(mailProps.replyTo()).thenReturn(null);
+        when(mailProps.paymentDueDays()).thenReturn(7);
+        stubTemplate("tpl_ok", "Subj", "<p>Body</p>", true);
+
+        // Not bounced — findOne returns null
+        when(mongoTemplate.findOne(any(), eq(PFLUserDAO.class))).thenReturn(null);
+
+        MimeMessage mimeMessage = mock(MimeMessage.class);
+        when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+
+        service.sendForOrder(minimalOrder(), "tpl_ok", "", "ok@test.com", null);
+
+        verify(mailSender).send(any(MimeMessage.class));
     }
 
     // ─── sendForOrder — disabled mail ─────────────────────────────────────────

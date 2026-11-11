@@ -22,6 +22,7 @@ import cz.antik.newsletter.configuration.AppPofilMailProperties;
 import cz.antik.newsletter.model.pofil.dao.PFLEmailLogEntry;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLUserDAO;
 import cz.antik.newsletter.repository.pofil.PFLEmailTemplateRepository;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
@@ -192,6 +193,25 @@ public class PFLMailServiceImpl implements PFLMailService {
             return;
         }
 
+        // Bounce guard: skip and log to emailLog when the recipient's address is bounced
+        PFLUserDAO bouncedUser = findBouncedUser(to);
+        if (bouncedUser != null) {
+            log.info("PFL mail skipped (emailBounced={}) — userId={}, template={}",
+                bouncedUser.getEmailBounceType(), bouncedUser.getId(), templateKey);
+            PFLEmailLogEntry bounceEntry = PFLEmailLogEntry.builder()
+                .templateKey(templateKey)
+                .to(to)
+                .sentAt(Instant.now().getEpochSecond())
+                .success(false)
+                .error("emailBounced")
+                .build();
+            mongoTemplate.updateFirst(
+                query(where("orderNumber").is(order.getOrderNumber())),
+                new Update().push("emailLog", bounceEntry),
+                PFLOrderDAO.class);
+            return;
+        }
+
         String body = rendered.html()
             + (extraBodyHtml != null && !extraBodyHtml.isBlank() ? extraBodyHtml : "")
             + buildOrderSummaryBlock(order);
@@ -225,6 +245,13 @@ public class PFLMailServiceImpl implements PFLMailService {
             log.info("PFL mail disabled — subject='{}', to={}", subject, to);
             return;
         }
+        // Bounce guard: skip non-order sends to bounced addresses
+        PFLUserDAO bouncedUser = findBouncedUser(to);
+        if (bouncedUser != null) {
+            log.info("PFL mail skipped (emailBounced={}) — userId={}, subject={}",
+                bouncedUser.getEmailBounceType(), bouncedUser.getId(), subject);
+            return;
+        }
         try {
             sendInternal(to, cc, subject, html);
         } catch (Exception e) {
@@ -233,6 +260,19 @@ public class PFLMailServiceImpl implements PFLMailService {
     }
 
     // ─── internals ────────────────────────────────────────────────────────────
+
+    /**
+     * Returns the {@link PFLUserDAO} whose address is {@code email} and who has
+     * {@code emailBounced=true}, or {@code null} when the address is deliverable
+     * (user not found, or found but not bounced).
+     */
+    private PFLUserDAO findBouncedUser(String email) {
+        if (email == null || email.isBlank()) return null;
+        return mongoTemplate.findOne(
+            query(where("email").regex("^" + Pattern.quote(email.trim()) + "$", "i")
+                                .and("emailBounced").is(true)),
+            PFLUserDAO.class);
+    }
 
     private void sendInternal(String to, String cc, String subject, String html) throws Exception {
         String effectiveTo = mailProps.redirectAllTo() != null ? mailProps.redirectAllTo() : to;

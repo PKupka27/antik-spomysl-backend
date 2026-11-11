@@ -213,6 +213,11 @@ public class PFLAuthServiceImpl implements PFLAuthService {
         // Always respond the same way — do not reveal whether the email exists.
         String normalized = email.trim().toLowerCase();
         userRepository.findByEmailIgnoreCase(normalized).ifPresent(user -> {
+            if (Boolean.TRUE.equals(user.getEmailBounced())) {
+                log.info("Password-reset skipped — user {} is email-bounced ({})",
+                    user.getId(), user.getEmailBounceType());
+                return; // neutral response — same as non-existent account
+            }
             String token = UUID.randomUUID().toString();
             long expiresAt = Instant.now().getEpochSecond() + authProps.resetTokenTtlSeconds();
 

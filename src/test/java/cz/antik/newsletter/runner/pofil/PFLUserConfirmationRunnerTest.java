@@ -97,6 +97,58 @@ class PFLUserConfirmationRunnerTest {
         assertThat(result.eligible()).isEmpty();
     }
 
+    // ─── filterCandidates — emailBounced users are EXCLUDED ──────────────────
+
+    @Test
+    void filter_bouncedHard_isNotEligible() {
+        PFLUserDAO user = PFLUserDAO.builder().id(10).email("hard@example.com")
+            .emailBounced(true).emailBounceType("hard").build();
+
+        PFLUserConfirmationRunner.FilterResult result =
+            PFLUserConfirmationRunner.filterCandidates(List.of(user), Set.of());
+
+        assertThat(result.bounced()).isEqualTo(1);
+        assertThat(result.eligible()).isEmpty();
+        assertThat(result.invalidEmail()).isEqualTo(0);
+    }
+
+    @Test
+    void filter_bouncedComplaint_isNotEligible() {
+        PFLUserDAO user = PFLUserDAO.builder().id(11).email("complaint@example.com")
+            .emailBounced(true).emailBounceType("complaint").build();
+
+        PFLUserConfirmationRunner.FilterResult result =
+            PFLUserConfirmationRunner.filterCandidates(List.of(user), Set.of());
+
+        assertThat(result.bounced()).isEqualTo(1);
+        assertThat(result.eligible()).isEmpty();
+    }
+
+    @Test
+    void filter_notBounced_isEligible() {
+        PFLUserDAO user = PFLUserDAO.builder().id(12).email("ok@example.com")
+            .emailBounced(false).build();
+
+        PFLUserConfirmationRunner.FilterResult result =
+            PFLUserConfirmationRunner.filterCandidates(List.of(user), Set.of());
+
+        assertThat(result.bounced()).isEqualTo(0);
+        assertThat(result.eligible()).hasSize(1);
+    }
+
+    @Test
+    void filter_bouncedNull_isEligible() {
+        // emailBounced=null means not bounced (legacy documents without the field)
+        PFLUserDAO user = PFLUserDAO.builder().id(13).email("legacy@example.com")
+            .emailBounced(null).build();
+
+        PFLUserConfirmationRunner.FilterResult result =
+            PFLUserConfirmationRunner.filterCandidates(List.of(user), Set.of());
+
+        assertThat(result.bounced()).isEqualTo(0);
+        assertThat(result.eligible()).hasSize(1);
+    }
+
     // ─── filterCandidates — users WITHOUT password / lastLoginAt are INCLUDED ─
 
     @Test
@@ -157,6 +209,7 @@ class PFLUserConfirmationRunnerTest {
         assertThat(result.total()).isEqualTo(5);
         assertThat(result.excludedById()).isEqualTo(1);
         assertThat(result.alreadySent()).isEqualTo(1);
+        assertThat(result.bounced()).isEqualTo(0);
         assertThat(result.invalidEmail()).isEqualTo(1);
         assertThat(result.eligible()).hasSize(2);
         assertThat(result.eligible()).extracting(PFLUserDAO::getId).containsExactlyInAnyOrder(1, 2);

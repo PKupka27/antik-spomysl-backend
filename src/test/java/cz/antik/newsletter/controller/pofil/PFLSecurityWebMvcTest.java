@@ -88,7 +88,7 @@ class PFLSecurityWebMvcTest {
         /** Provides AppPofilAuthProperties needed by PFLUserCookieFilter in test context. */
         @org.springframework.context.annotation.Bean
         AppPofilAuthProperties appPofilAuthProperties() {
-            return new AppPofilAuthProperties("pofil_auth", 2592000, false, false, 7200);
+            return new AppPofilAuthProperties("pofil_auth", 2592000, false, false, 7200, true);
         }
     }
 

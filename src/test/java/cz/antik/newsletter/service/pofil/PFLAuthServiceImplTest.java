@@ -258,6 +258,66 @@ class PFLAuthServiceImplTest {
         assertThat(org.mockito.Mockito.mockingDetails(mongoTemplate).getInvocations()).isEmpty();
     }
 
+    // ─── forgotPassword — emailBounced guard ─────────────────────────────────
+
+    @Test
+    void forgotPassword_bouncedHard_doesNotSendMailAndDoesNotStoreToken() {
+        PFLUserDAO user = PFLUserDAO.builder()
+            .id(20).email("bounced@example.com")
+            .emailBounced(true).emailBounceType("hard").build();
+        when(userRepository.findByEmailIgnoreCase("bounced@example.com")).thenReturn(Optional.of(user));
+
+        service.forgotPassword("bounced@example.com");
+
+        verify(mailService, never()).send(anyString(), any(), anyString(), anyString());
+        verify(mongoTemplate, never()).updateFirst(any(), any(), any(Class.class));
+    }
+
+    @Test
+    void forgotPassword_bouncedComplaint_doesNotSendMail() {
+        PFLUserDAO user = PFLUserDAO.builder()
+            .id(21).email("complaint@example.com")
+            .emailBounced(true).emailBounceType("complaint").build();
+        when(userRepository.findByEmailIgnoreCase("complaint@example.com")).thenReturn(Optional.of(user));
+
+        service.forgotPassword("complaint@example.com");
+
+        verify(mailService, never()).send(anyString(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void forgotPassword_notBounced_sendsResetMail() {
+        PFLUserDAO user = PFLUserDAO.builder()
+            .id(22).email("ok@example.com")
+            .emailBounced(false).build();
+        when(userRepository.findByEmailIgnoreCase("ok@example.com")).thenReturn(Optional.of(user));
+        when(authProps.resetPasswordMailEnabled()).thenReturn(true);
+        when(mailProps.enabled()).thenReturn(true);
+        when(authProps.resetTokenTtlSeconds()).thenReturn(7200);
+        when(pofilProps.webUrl()).thenReturn("https://pofil.cz");
+
+        service.forgotPassword("ok@example.com");
+
+        verify(mailService).send(eq("ok@example.com"), any(), anyString(), anyString());
+    }
+
+    @Test
+    void forgotPassword_emailBouncedNull_sendsResetMail() {
+        // Legacy document without emailBounced field — must NOT be treated as bounced
+        PFLUserDAO user = PFLUserDAO.builder()
+            .id(23).email("legacy@example.com")
+            .emailBounced(null).build();
+        when(userRepository.findByEmailIgnoreCase("legacy@example.com")).thenReturn(Optional.of(user));
+        when(authProps.resetPasswordMailEnabled()).thenReturn(true);
+        when(mailProps.enabled()).thenReturn(true);
+        when(authProps.resetTokenTtlSeconds()).thenReturn(7200);
+        when(pofilProps.webUrl()).thenReturn("https://pofil.cz");
+
+        service.forgotPassword("legacy@example.com");
+
+        verify(mailService).send(eq("legacy@example.com"), any(), anyString(), anyString());
+    }
+
     // ─── confirmUser regression ───────────────────────────────────────────────
 
     @Test

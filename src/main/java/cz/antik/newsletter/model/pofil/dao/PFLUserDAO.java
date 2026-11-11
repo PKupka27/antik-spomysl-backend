@@ -81,4 +81,20 @@ public class PFLUserDAO {
      */
     @JsonIgnore
     private Long tokenVersion;
+
+    /**
+     * True when SES has reported a hard bounce or complaint for this address.
+     * Never cleared automatically — requires manual intervention.
+     * Null/false means the address is considered deliverable.
+     */
+    private Boolean emailBounced;
+
+    /** Epoch-second timestamp of when the bounce or complaint was first recorded. */
+    private Long emailBouncedAt;
+
+    /**
+     * Category of the bounce event: {@code "hard"} or {@code "complaint"}.
+     * Null when {@code emailBounced} is false/null.
+     */
+    private String emailBounceType;
 }
