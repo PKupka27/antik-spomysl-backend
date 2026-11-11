@@ -39,6 +39,7 @@ public class PFLAuthRateLimitFilter extends OncePerRequestFilter {
     private static final int  FORGOT_PASSWORD_MAX     = 3;
 
     private static final String LOGIN_PATH          = "/pofil/auth/login";
+    private static final String REGISTER_PATH       = "/pofil/auth/register";
     private static final String FORGOT_PASS_PATH    = "/pofil/auth/forgot-password";
 
     private final ConcurrentHashMap<String, Deque<Long>> loginWindow        = new ConcurrentHashMap<>();
@@ -59,7 +60,7 @@ public class PFLAuthRateLimitFilter extends OncePerRequestFilter {
         }
 
         String path = normalisePath(request);
-        boolean isLogin        = LOGIN_PATH.equals(path);
+        boolean isLogin        = LOGIN_PATH.equals(path) || REGISTER_PATH.equals(path);
         boolean isForgotPass   = FORGOT_PASSWORD_WINDOW_MS > 0 && FORGOT_PASS_PATH.equals(path);
 
         if (!isLogin && !isForgotPass) {

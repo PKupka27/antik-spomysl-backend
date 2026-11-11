@@ -1,6 +1,7 @@
 package cz.antik.newsletter.service.pofil;
 
 import cz.antik.newsletter.model.pofil.dto.PFLMeResponse;
+import cz.antik.newsletter.model.pofil.dto.PFLRegisterRequest;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -46,4 +47,16 @@ public interface PFLAuthService {
      * @throws PFLAuthException if the token is invalid or expired
      */
     void resetPassword(String token, String newRawPassword);
+
+    /**
+     * Registers a new customer. On success: saves the user, sets an httpOnly auth cookie
+     * (auto-login), and optionally sends a welcome email.
+     *
+     * <p>When the email already exists the same neutral response is returned (no cookie is set)
+     * and a password-reset email is sent to the existing account — this prevents leaking whether
+     * the address is registered (account enumeration).
+     *
+     * <p>Honeypot: if {@code req.getWebsite()} is non-blank the request is silently discarded.
+     */
+    void register(PFLRegisterRequest req, HttpServletResponse response);
 }

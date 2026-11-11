@@ -13,6 +13,7 @@ import java.util.Map;
 import cz.antik.newsletter.model.pofil.dto.PFLForgotPasswordRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLLoginRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLMeResponse;
+import cz.antik.newsletter.model.pofil.dto.PFLRegisterRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLResetPasswordRequest;
 import cz.antik.newsletter.service.pofil.PFLAuthService;
 
@@ -26,6 +27,25 @@ import lombok.RequiredArgsConstructor;
 public class PFLAuthController {
 
     private final PFLAuthService authService;
+
+    /**
+     * Registration: creates a new customer account, sets an httpOnly {@code pofil_auth} cookie
+     * (auto-login), and optionally sends a welcome email.
+     *
+     * <p>Always returns the same neutral 200 response regardless of whether the email already
+     * exists. When it does exist, a password-reset email is sent to that address instead —
+     * this prevents account enumeration. Rate-limited: 5 attempts per minute per IP.
+     */
+    @PostMapping("/register")
+    public ResponseEntity<Map<String, String>> register(
+        @Valid @RequestBody PFLRegisterRequest req,
+        HttpServletResponse response
+    ) {
+        authService.register(req, response);
+        return ResponseEntity.ok(Map.of(
+            "message", "Pokud je zadaný e-mail dostupný, brzy obdržíte potvrzení."
+        ));
+    }
 
     /**
      * Login: validates credentials and sets an httpOnly {@code pofil_auth} cookie.

@@ -43,5 +43,11 @@ public record AppPofilAuthProperties(
     /**
      * Reset-token TTL in seconds. Default: 2 hours.
      */
-    @DefaultValue("7200") int resetTokenTtlSeconds
+    @DefaultValue("7200") int resetTokenTtlSeconds,
+    /**
+     * When true (default), a welcome email is sent to newly registered customers.
+     * Requires {@code pofil.mail.enabled=true} to actually send.
+     * Override via env {@code POFIL_AUTH_REGISTER_MAIL_ENABLED=false}.
+     */
+    @DefaultValue("true") boolean registerMailEnabled
 ) {}
