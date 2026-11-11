@@ -71,6 +71,14 @@ app:
       confirm-users: false       # legacy; keep false
       announce-new-site: false   # set true (+ profile pofil-mailing) to trigger announcement run
       dry-run: true              # default ON — only counts recipients, never sends
+    announcement:
+      # Path to a file containing one integer user ID per line to exclude from the announcement.
+      # Lines starting with '#' and blank lines are ignored.
+      # Set via env: POFIL_ANNOUNCEMENT_EXCLUDE_IDS_FILE=/path/to/file
+      exclude-ids-file: ${POFIL_ANNOUNCEMENT_EXCLUDE_IDS_FILE:}
+      # Comma-separated integer user IDs to exclude (alternative/supplement to the file).
+      # Set via env: POFIL_ANNOUNCEMENT_EXCLUDE_IDS=12,34,567
+      exclude-ids: ${POFIL_ANNOUNCEMENT_EXCLUDE_IDS:}
     vat-rate: 0.21   # fraction, e.g. 0.21 = 21 %; used only when vat-payer=true
     vat-payer: false # set true if seller is a VAT payer
   email:

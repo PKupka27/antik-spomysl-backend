@@ -2,6 +2,7 @@ package cz.antik.newsletter.runner.pofil;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -13,13 +14,15 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import cz.antik.newsletter.configuration.AppEmailProperties;
 import cz.antik.newsletter.configuration.AppPofilMailingProperties;
@@ -44,20 +47,21 @@ import lombok.RequiredArgsConstructor;
  *   <li>{@code pofil.mail.enabled=true}</li>
  * </ul>
  *
- * <p><strong>Eligible recipients:</strong> users who have {@code announcementSentAt} not set,
- * have an e-mail address, have a password set, and whose {@code lastLoginAt} timestamp
- * (format "DD.MM.YYYY HH:MM:SS") falls within the last two years.
- * Users with {@code lastLoginAt} null or "Nepřihlášen" are excluded.
+ * <p><strong>Eligible recipients:</strong> all users who have {@code announcementSentAt} not set
+ * and have a valid e-mail address. Users without a password or login history are included.
+ * Users in the exclude-ids list are skipped.
+ *
+ * <p><strong>Exclude IDs:</strong> set either {@code pofil.announcement.exclude-ids-file}
+ * (path to a file, one Integer ID per line, {@code #} comments supported) or
+ * {@code pofil.announcement.exclude-ids} (comma-separated inline list). Both are merged.
  *
  * <p><strong>Safety guard:</strong> if {@code app.pofil.web-url} contains "localhost" and
- * profile "local" is NOT active, the run is refused to prevent accidentally hitting a local
- * URL in a production deployment.
+ * profile "local" is NOT active, the run is refused.
  *
  * <p><strong>Rate limit:</strong> ≤ 10 emails/second (100 ms sleep between sends).
  *
  * <p>The legacy confirm-users flag ({@code app.pofil.mailing.confirm-users}) and the
- * {@code /pofil/users/confirm/{token}} endpoint are kept for backward compatibility
- * but are no longer linked from anywhere.
+ * {@code /pofil/users/confirm/{token}} endpoint are kept for backward compatibility.
  */
 @Component
 @Profile("pofil-mailing")
@@ -68,10 +72,6 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
     private static final String CONTENT_TYPE = "text/html; charset=utf-8";
     private static final String ANNOUNCEMENT_SUBJECT =
             "Nový web pofil.cz \u2013 přihlaste se se svým dosavadním heslem";
-
-    private static final DateTimeFormatter LAST_LOGIN_FMT =
-            DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
-    private static final ZoneId PRAGUE = ZoneId.of("Europe/Prague");
 
     private static final String EMAIL_TEMPLATE = """
         <!DOCTYPE html>
@@ -133,6 +133,16 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
     @SuppressWarnings("unused")
     private final PFLUserRepository userRepository;
 
+    /** Path to a file containing one integer user ID per line to exclude. */
+    @Value("${pofil.announcement.exclude-ids-file:}")
+    private String excludeIdsFile;
+
+    /** Comma-separated integer user IDs to exclude (alternative to file). */
+    @Value("${pofil.announcement.exclude-ids:}")
+    private String excludeIdsInline;
+
+    // ─────────────────────────────────────────────────────────────────────────
+
     @Override
     public void run(ApplicationArguments args) throws Exception {
         if (!mailingProperties.announceNewSite()) {
@@ -151,20 +161,19 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
             }
         }
 
-        // Query: announcementSentAt not set + e-mail present + password set
-        List<PFLUserDAO> candidates = mongoTemplate.find(
-            new Query(Criteria.where("announcementSentAt").exists(false)
-                .and("email").exists(true).ne(null)
-                .and("password").exists(true).ne(null)),
+        Set<Integer> excludedIds = loadExcludeIds(excludeIdsFile, excludeIdsInline);
+
+        // Fetch all users that have an e-mail; further filtering done in filterCandidates()
+        List<PFLUserDAO> allWithEmail = mongoTemplate.find(
+            new Query(Criteria.where("email").exists(true).ne(null)),
             PFLUserDAO.class);
 
-        // Filter: lastLoginAt within the last 2 years (format "DD.MM.YYYY HH:MM:SS")
-        List<PFLUserDAO> eligible = candidates.stream()
-            .filter(u -> isActiveWithinTwoYears(u.getLastLoginAt()))
-            .toList();
+        FilterResult result = filterCandidates(allWithEmail, excludedIds);
 
-        logger.info("PFLUserConfirmationRunner: candidates={}, eligible (active ≤2 years)={}",
-            candidates.size(), eligible.size());
+        logger.info("PFLUserConfirmationRunner stats — total: {}, excluded by ID: {}, " +
+            "already sent: {}, invalid email: {}, to send: {}",
+            result.total(), result.excludedById(), result.alreadySent(),
+            result.invalidEmail(), result.eligible().size());
 
         if (mailingProperties.dryRun()) {
             logger.info("PFLUserConfirmationRunner: dry-run=true — no emails sent. " +
@@ -181,6 +190,7 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
         String forgotUrl = webUrl + "/zapomenute-heslo";
         int sent = 0;
         int failed = 0;
+        List<PFLUserDAO> eligible = result.eligible();
 
         for (PFLUserDAO user : eligible) {
             try {
@@ -196,31 +206,114 @@ public class PFLUserConfirmationRunner implements ApplicationRunner {
                 Thread.sleep(100); // ≤ 10 emails/second
             } catch (Exception e) {
                 failed++;
-                logger.error("PFLUserConfirmationRunner: send failed (total failed={}): {}", failed, e.getMessage());
+                logger.error("PFLUserConfirmationRunner: send failed for user {} (total failed={}): {}",
+                    user.getId(), failed, e.getMessage());
             }
         }
 
         logger.info("PFLUserConfirmationRunner: finished — sent={}, failed={}", sent, failed);
     }
 
+    // ─── filter logic (package-private for unit tests) ───────────────────────
+
+    /**
+     * Immutable result of the user-filter pass.
+     * Exposed package-private so unit tests can call {@link #filterCandidates} directly.
+     */
+    record FilterResult(
+        int total,
+        int excludedById,
+        int alreadySent,
+        int invalidEmail,
+        List<PFLUserDAO> eligible
+    ) {}
+
+    /**
+     * Applies all in-memory filters and returns a {@link FilterResult}.
+     * Order of precedence: exclude-id check → already-sent check → email validation.
+     */
+    static FilterResult filterCandidates(List<PFLUserDAO> all, Set<Integer> excludedIds) {
+        int excludedById = 0, alreadySent = 0, invalidEmail = 0;
+        List<PFLUserDAO> eligible = new ArrayList<>();
+
+        for (PFLUserDAO u : all) {
+            if (excludedIds.contains(u.getId())) {
+                excludedById++;
+                continue;
+            }
+            if (u.getAnnouncementSentAt() != null) {
+                alreadySent++;
+                continue;
+            }
+            if (!isValidEmail(u.getEmail())) {
+                logger.debug("PFLUserConfirmationRunner: user {} — invalid email, skipping", u.getId());
+                invalidEmail++;
+                continue;
+            }
+            eligible.add(u);
+        }
+
+        return new FilterResult(all.size(), excludedById, alreadySent, invalidEmail, eligible);
+    }
+
+    /**
+     * Minimal e-mail sanity check: non-blank, contains {@literal @}, and the domain part
+     * contains a dot. Does NOT perform RFC-5321 full validation — just rejects obvious junk.
+     */
+    static boolean isValidEmail(String email) {
+        if (email == null || email.isBlank()) return false;
+        String trimmed = email.trim();
+        int at = trimmed.indexOf('@');
+        if (at < 1) return false;                   // local part must be non-empty
+        String domain = trimmed.substring(at + 1);
+        return domain.contains(".") && domain.length() > 2;
+    }
+
     // ─── helpers ─────────────────────────────────────────────────────────────
 
     /**
-     * Returns true when {@code lastLoginAt} represents a timestamp within the last 730 days.
-     * Returns false for null, blank, "Nepřihlášen", or any unparseable value.
+     * Loads the set of excluded user IDs from the optional file and/or inline config.
+     * File format: one integer ID per line; lines starting with {@code #} and blank lines ignored.
      */
-    private static boolean isActiveWithinTwoYears(String lastLoginAt) {
-        if (lastLoginAt == null || lastLoginAt.isBlank()) return false;
-        if (lastLoginAt.startsWith("Nep")) return false; // "Nepřihlášen" prefix
-        try {
-            LocalDateTime dt = LocalDateTime.parse(lastLoginAt.trim(), LAST_LOGIN_FMT);
-            Instant loginInstant = dt.atZone(PRAGUE).toInstant();
-            Instant twoYearsAgo = Instant.now().minus(730, ChronoUnit.DAYS);
-            return loginInstant.isAfter(twoYearsAgo);
-        } catch (Exception e) {
-            logger.debug("PFLUserConfirmationRunner: could not parse lastLoginAt '{}', excluding", lastLoginAt);
-            return false;
+    private Set<Integer> loadExcludeIds(String filePath, String inline) {
+        Set<Integer> ids = new HashSet<>();
+
+        if (inline != null && !inline.isBlank()) {
+            for (String token : inline.split(",")) {
+                String t = token.trim();
+                if (t.isEmpty()) continue;
+                try {
+                    ids.add(Integer.parseInt(t));
+                } catch (NumberFormatException e) {
+                    logger.warn("PFLUserConfirmationRunner: ignore non-integer exclude-id '{}'", t);
+                }
+            }
         }
+
+        if (filePath != null && !filePath.isBlank()) {
+            Path path = Path.of(filePath);
+            try {
+                Files.readAllLines(path).stream()
+                    .map(String::trim)
+                    .filter(l -> !l.isEmpty() && !l.startsWith("#"))
+                    .forEach(l -> {
+                        try {
+                            ids.add(Integer.parseInt(l));
+                        } catch (NumberFormatException e) {
+                            logger.warn("PFLUserConfirmationRunner: ignore non-integer line '{}' in {}", l, path);
+                        }
+                    });
+                logger.info("PFLUserConfirmationRunner: loaded {} exclude IDs from {}", ids.size(), path);
+            } catch (IOException e) {
+                logger.warn("PFLUserConfirmationRunner: could not read exclude-ids-file '{}': {}",
+                    filePath, e.getMessage());
+            }
+        }
+
+        if (!ids.isEmpty()) {
+            logger.info("PFLUserConfirmationRunner: excluding {} user IDs", ids.size());
+        }
+        return ids;
     }
 
     private void sendAnnouncement(String recipientEmail, String loginUrl, String forgotUrl) throws Exception {
