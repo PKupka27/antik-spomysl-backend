@@ -79,4 +79,13 @@ public class PFLProductServiceImpl implements PFLProductService {
             return dto;
         });
     }
+
+    @Override
+    public PFLProductDTO patchVatIncluded(Integer pofilId, Boolean vatIncluded) {
+        PFLProductDAO dao = productRepository.findByPofilId(pofilId)
+            .orElseThrow(() -> new PFLNotFoundException("Product not found: " + pofilId));
+        dao.setVatIncluded(vatIncluded);
+        productRepository.save(dao);
+        return productMapper.toDTO(dao);
+    }
 }

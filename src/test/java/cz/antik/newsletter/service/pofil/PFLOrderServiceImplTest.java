@@ -301,6 +301,44 @@ class PFLOrderServiceImplTest {
         assertThat(saved.getTotalCzk()).isEqualTo(30L);
     }
 
+    // ─── vatIncluded snapshot ─────────────────────────────────────────────────
+
+    @Test
+    void createOrder_vatIncludedTrue_snapshotsTrue() {
+        stubOrderDefaults();
+        PFLProductDAO product = dbProduct(20, 10.0, 0, 1);
+        product.setVatIncluded(true);
+
+        doReturn(product).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(20, 10.0, 1, 1, 1));
+
+        assertThat(captor.getValue().getItems().get(0).getVatIncluded()).isTrue();
+    }
+
+    @Test
+    void createOrder_vatIncludedNull_snapshotsFalse() {
+        stubOrderDefaults();
+        PFLProductDAO product = dbProduct(21, 10.0, 0, 1);
+        product.setVatIncluded(null);
+
+        doReturn(product).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(21, 10.0, 1, 1, 1));
+
+        assertThat(captor.getValue().getItems().get(0).getVatIncluded()).isFalse();
+    }
+
     // ─── calculateItemPrice unit tests ───────────────────────────────────────
 
     @Test

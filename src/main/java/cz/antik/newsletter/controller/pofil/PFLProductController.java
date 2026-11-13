@@ -2,7 +2,9 @@ package cz.antik.newsletter.controller.pofil;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -56,5 +58,13 @@ public class PFLProductController {
         return productService.findByPofilId(pofilId)
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PatchMapping("/{pofilId}")
+    public ResponseEntity<PFLProductDTO> patchProduct(
+        @PathVariable Integer pofilId,
+        @RequestBody PFLProductDTO patch
+    ) {
+        return ResponseEntity.ok(productService.patchVatIncluded(pofilId, patch.getVatIncluded()));
     }
 }

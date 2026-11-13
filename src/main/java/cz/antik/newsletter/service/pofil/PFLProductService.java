@@ -11,4 +11,6 @@ public interface PFLProductService {
     PFLProductPageDTO search(PFLProductFilterInput filter);
 
     Optional<PFLProductDTO> findByPofilId(Integer pofilId);
+
+    PFLProductDTO patchVatIncluded(Integer pofilId, Boolean vatIncluded);
 }

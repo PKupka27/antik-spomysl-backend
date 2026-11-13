@@ -17,4 +17,6 @@ public class PFLOrderItemDAO {
     private Double price;
     private String imageFrontUrl;
     private Integer quantity;
+    /** Snapshot of product.vatIncluded at order creation time. null is treated as false. */
+    private Boolean vatIncluded;
 }

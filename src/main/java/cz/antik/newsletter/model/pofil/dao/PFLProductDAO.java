@@ -79,6 +79,8 @@ public class PFLProductDAO {
 
     private Integer stock;
     private Integer discount;
+    /** Whether the price includes VAT. null is treated as false. */
+    private Boolean vatIncluded;
 
     private String adminStatus;
     private Long soldAt;

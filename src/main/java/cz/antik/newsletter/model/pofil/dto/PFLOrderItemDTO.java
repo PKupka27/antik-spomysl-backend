@@ -22,6 +22,8 @@ public class PFLOrderItemDTO {
     private String title;
     private Double price;
     private String imageFrontUrl;
+    /** Snapshot from product — value sent by client is ignored. */
+    private Boolean vatIncluded;
 
     // null is treated as 1 in service; max 1 (unikáty)
     @Positive

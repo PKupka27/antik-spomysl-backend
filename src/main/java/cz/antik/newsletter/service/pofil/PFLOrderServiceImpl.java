@@ -196,6 +196,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                     .price(calculateItemPrice(updated, appPofilProperties.discountsEnabled()))
                     .imageFrontUrl(updated.getImageFrontUrl())
                     .quantity(qty)
+                    .vatIncluded(Boolean.TRUE.equals(updated.getVatIncluded()))
                     .build());
             }
 

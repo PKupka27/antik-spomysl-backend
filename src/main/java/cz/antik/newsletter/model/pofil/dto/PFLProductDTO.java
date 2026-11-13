@@ -45,6 +45,7 @@ public class PFLProductDTO {
 
     private Integer stock;
     private Integer discount;
+    private Boolean vatIncluded;
 
     private String adminStatus;
     private String insertedAt;
