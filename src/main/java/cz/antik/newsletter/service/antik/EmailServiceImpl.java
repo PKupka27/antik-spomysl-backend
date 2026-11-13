@@ -469,8 +469,11 @@ public class EmailServiceImpl implements EmailService {
 
             if (!nonFilteredAdresses.isEmpty()) {
                 try {
+                    nonFilteredMessage.setRecipients(MimeMessage.RecipientType.TO, appEmailProperties.sendNewsletterFrom());
                     nonFilteredMessage.setRecipients(MimeMessage.RecipientType.BCC, nonFilteredAdresses);
-                    nonFilteredMessage.setFrom(appEmailProperties.sendReservationsFrom());
+                    nonFilteredMessage.setFrom(appEmailProperties.sendNewsletterFrom());
+                    nonFilteredMessage.addHeader("List-Unsubscribe",
+                            "<mailto:" + appEmailProperties.sendNewsletterFrom() + "?subject=unsubscribe>");
                     logger.info("Sending newsletter for " + nonFilteredAdresses);
                     emailSender.send(nonFilteredMessage);
                 } catch (MessagingException exception) {
