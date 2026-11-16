@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
+import java.util.Optional;
 
 import cz.antik.newsletter.configuration.AppPofilAuthProperties;
 import cz.antik.newsletter.configuration.AuthEntryPointJwt;
@@ -25,7 +26,9 @@ import cz.antik.newsletter.configuration.JwtProperties;
 import cz.antik.newsletter.configuration.JwtUtils;
 import cz.antik.newsletter.configuration.PFLUserCookieFilter;
 import cz.antik.newsletter.configuration.WebSecurityConfig;
+import cz.antik.newsletter.model.pofil.dao.PFLShippingConfigDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLUserPageDTO;
+import cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository;
 import cz.antik.newsletter.service.UserDetailsServiceImpl;
 import cz.antik.newsletter.service.pofil.PFLOrderEmailService;
 import cz.antik.newsletter.service.pofil.PFLOrderService;
@@ -37,6 +40,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -72,7 +76,8 @@ class PFLSecurityWebMvcTest {
         PFLUserCookieFilter.class,
         PFLUserController.class,
         PFLOrderController.class,
-        PFLArchivedProductController.class
+        PFLArchivedProductController.class,
+        PFLShippingController.class
     })
     static class TestConfig {
         /** Provides the HMAC secret used by JwtUtils without loading application.yml. */
@@ -105,12 +110,14 @@ class PFLSecurityWebMvcTest {
     @MockitoBean cz.antik.newsletter.repository.pofil.PFLArchivedProductRepository archivedRepository;
     @MockitoBean cz.antik.newsletter.repository.pofil.PFLCategoryRepository categoryRepository;
     @MockitoBean cz.antik.newsletter.model.pofil.mappers.PFLArchivedProductMapper archivedMapper;
+    @MockitoBean PFLShippingConfigRepository shippingConfigRepository;
 
     @Autowired FilterChainProxy springSecurityFilterChain;
     @Autowired JwtUtils jwtUtils;
     @Autowired PFLUserController userController;
     @Autowired PFLOrderController orderController;
     @Autowired PFLArchivedProductController archivedController;
+    @Autowired PFLShippingController shippingController;
 
     MockMvc mockMvc;
 
@@ -126,7 +133,7 @@ class PFLSecurityWebMvcTest {
         // Standalone MockMvc with the real security filter chain injected.
         // All /pofil/** rules from WebSecurityConfig are enforced.
         mockMvc = MockMvcBuilders
-            .standaloneSetup(userController, orderController, archivedController)
+            .standaloneSetup(userController, orderController, archivedController, shippingController)
             .setControllerAdvice(new PFLRestControllerAdvice())
             .addFilters(springSecurityFilterChain)
             .build();
@@ -187,6 +194,47 @@ class PFLSecurityWebMvcTest {
     @Test
     void anonymous_listArchivedProducts_returns401() throws Exception {
         mockMvc.perform(get("/pofil/archived-products"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    // ─── GET /pofil/shipping/countries — public ───────────────────────────────
+
+    @Test
+    void anonymous_getShippingCountries_returns200() throws Exception {
+        when(shippingConfigRepository.findById("default")).thenReturn(Optional.empty());
+        mockMvc.perform(get("/pofil/shipping/countries"))
+            .andExpect(status().isOk());
+    }
+
+    // ─── GET /pofil/shipping/config — ADMIN only ──────────────────────────────
+
+    @Test
+    void anonymous_getShippingConfig_returns401() throws Exception {
+        mockMvc.perform(get("/pofil/shipping/config"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void admin_getShippingConfig_returns200() throws Exception {
+        PFLShippingConfigDAO config = PFLShippingConfigDAO.builder()
+            .id("default")
+            .countries(List.of())
+            .updatedAt(0L)
+            .updatedBy("test")
+            .build();
+        when(shippingConfigRepository.findById("default")).thenReturn(Optional.of(config));
+        mockMvc.perform(get("/pofil/shipping/config")
+                .header("Authorization", adminBearerToken()))
+            .andExpect(status().isOk());
+    }
+
+    // ─── PUT /pofil/shipping/config — ADMIN only ──────────────────────────────
+
+    @Test
+    void anonymous_putShippingConfig_returns401() throws Exception {
+        mockMvc.perform(put("/pofil/shipping/config")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"countries\":[]}"))
             .andExpect(status().isUnauthorized());
     }
 }

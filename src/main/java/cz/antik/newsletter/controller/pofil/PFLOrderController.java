@@ -107,8 +107,10 @@ public class PFLOrderController {
     }
 
     @GetMapping("/shipping-options")
-    public ResponseEntity<List<PFLShippingOptionDTO>> getShippingOptions() {
-        return ResponseEntity.ok(orderService.getShippingOptions());
+    public ResponseEntity<List<PFLShippingOptionDTO>> getShippingOptions(
+        @RequestParam(required = false) String country
+    ) {
+        return ResponseEntity.ok(orderService.getShippingOptions(country));
     }
 
     @GetMapping("/payment-options")

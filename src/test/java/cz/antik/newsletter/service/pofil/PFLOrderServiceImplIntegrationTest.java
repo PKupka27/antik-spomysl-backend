@@ -33,8 +33,11 @@ import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
 import cz.antik.newsletter.repository.pofil.PFLProductRepository;
+import cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository;
+import cz.antik.newsletter.runner.pofil.PFLShippingConfigRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -57,6 +60,8 @@ class PFLOrderServiceImplIntegrationTest {
     @Autowired PFLProductRepository productRepository;
     @Autowired PFLOrderRepository orderRepository;
     @Autowired MongoTemplate mongoTemplate;
+    @Autowired PFLShippingConfigRepository shippingConfigRepository;
+    @Autowired PFLShippingConfigRunner shippingConfigRunner;
 
     @BeforeEach
     void setUp() {
@@ -473,6 +478,95 @@ class PFLOrderServiceImplIntegrationTest {
         PFLProductDAO afterCancelB = productRepository.findByPofilId(303).orElseThrow();
         assertThat(afterCancelB.getStock()).isEqualTo(10);
         assertThat(afterCancelB.getReservedOrders()).doesNotContain(orderB.getOrderNumber());
+    }
+
+    // ─── shipping config (Part C) ─────────────────────────────────────────────
+
+    /**
+     * createOrder with billingCountry="ZZ" (not in seeded config) and shippingOptionId=2
+     * → PFLShippingNotAvailableException; product stock must not be touched.
+     */
+    @Test
+    void createOrder_unknownCountryWithNonPickupShipping_throwsShippingNotAvailable() {
+        savedProduct(400, 1);
+        PFLCreateOrderRequest req = PFLCreateOrderRequest.builder()
+            .customerName("Test")
+            .customerEmail("test@test.com")
+            .customerPhone("123456789")
+            .billingStreet("Hlavní 1")
+            .billingCity("Praha")
+            .billingZip("11000")
+            .billingCountry("ZZ")
+            .items(List.of(PFLOrderItemDTO.builder().pofilId(400).quantity(1).build()))
+            .shippingOptionId(2)
+            .paymentOptionId(1)
+            .termsAccepted(true)
+            .build();
+
+        assertThatThrownBy(() -> orderService.createOrder(req))
+            .isInstanceOf(PFLShippingNotAvailableException.class);
+
+        // Stock must be untouched — the exception is thrown before any reservation
+        assertThat(productRepository.findByPofilId(400).get().getStock()).isEqualTo(1);
+    }
+
+    /**
+     * createOrder with billingCountry="ZZ" and shippingOptionId=1 (personal pickup) succeeds.
+     * Method 1 is always free and skips the config lookup entirely.
+     */
+    @Test
+    void createOrder_unknownCountry_personalPickup_succeeds() {
+        savedProduct(401, 1);
+        PFLCreateOrderRequest req = PFLCreateOrderRequest.builder()
+            .customerName("Test")
+            .customerEmail("test@test.com")
+            .customerPhone("123456789")
+            .billingStreet("Hlavní 1")
+            .billingCity("Praha")
+            .billingZip("11000")
+            .billingCountry("ZZ")
+            .items(List.of(PFLOrderItemDTO.builder().pofilId(401).quantity(1).build()))
+            .shippingOptionId(1)
+            .paymentOptionId(1)
+            .termsAccepted(true)
+            .build();
+
+        PFLOrderDTO order = orderService.createOrder(req);
+        assertThat(order.getShippingCost()).isEqualTo(0.0);
+        assertThat(productRepository.findByPofilId(401).get().getStock()).isEqualTo(0);
+    }
+
+    /**
+     * getShippingOptions("DE") returns rates from the seeded config (DE: method2=2.2, method3=4.4).
+     */
+    @Test
+    void getShippingOptions_DE_returnsConfiguredRates() {
+        List<PFLShippingOptionDTO> options = orderService.getShippingOptions("DE");
+        assertThat(options).hasSize(3); // pickup + method 2 + method 3
+        PFLShippingOptionDTO method2 = options.stream()
+            .filter(o -> o.getId() == 2).findFirst().orElseThrow();
+        assertThat(method2.getCost()).isEqualTo(2.2);
+        PFLShippingOptionDTO method3 = options.stream()
+            .filter(o -> o.getId() == 3).findFirst().orElseThrow();
+        assertThat(method3.getCost()).isEqualTo(4.4);
+    }
+
+    /**
+     * PFLShippingConfigRunner is idempotent: running it again when the config already exists
+     * must not modify the document.
+     */
+    @Test
+    void shippingConfigRunner_runTwice_configUnchanged() throws Exception {
+        // Config seeded at startup — 6 countries
+        int originalCount = shippingConfigRepository.findById("default")
+            .map(c -> c.getCountries().size()).orElse(0);
+        assertThat(originalCount).isEqualTo(6);
+
+        shippingConfigRunner.run(null); // no-op second call
+
+        int afterCount = shippingConfigRepository.findById("default")
+            .map(c -> c.getCountries().size()).orElse(0);
+        assertThat(afterCount).isEqualTo(6);
     }
 
     /**

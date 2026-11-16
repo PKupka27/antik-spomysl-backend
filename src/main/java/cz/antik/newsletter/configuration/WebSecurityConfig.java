@@ -113,6 +113,7 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.GET, "/pofil/archived-products/*").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders/shipping-options").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders/payment-options").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/pofil/shipping/countries").permitAll()
                                            .requestMatchers(HttpMethod.POST, "/pofil/orders").permitAll()
                                            // ─── Pofil: auth endpoints ───────────────────────────────────────────
                                            .requestMatchers(HttpMethod.POST, "/pofil/auth/register").permitAll()

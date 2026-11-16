@@ -35,7 +35,17 @@ public interface PFLOrderService {
 
     PFLOrderDTO completeOrder(String orderNumber);
 
-    List<PFLShippingOptionDTO> getShippingOptions();
+    /**
+     * Returns available shipping options for the given ISO country code.
+     * Always includes personal pickup (id=1, cost=0).
+     * Falls back to CZ rates when country is null, blank, or not found in config.
+     */
+    List<PFLShippingOptionDTO> getShippingOptions(String country);
+
+    /** Convenience overload — equivalent to getShippingOptions("CZ"). */
+    default List<PFLShippingOptionDTO> getShippingOptions() {
+        return getShippingOptions("CZ");
+    }
 
     List<PFLPaymentOptionDTO> getPaymentOptions();
 }

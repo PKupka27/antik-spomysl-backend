@@ -107,9 +107,9 @@ class PFLOrderControllerTest {
     }
 
     @Test
-    void createOrder_quantityTwo_returns400() throws Exception {
+    void createOrder_quantity1000_returns400() throws Exception {
         PFLCreateOrderRequest req = validRequest();
-        req.setItems(List.of(PFLOrderItemDTO.builder().pofilId(1).quantity(2).build()));
+        req.setItems(List.of(PFLOrderItemDTO.builder().pofilId(1).quantity(1000).build()));
 
         mockMvc.perform(post("/pofil/orders")
                 .contentType(MediaType.APPLICATION_JSON)

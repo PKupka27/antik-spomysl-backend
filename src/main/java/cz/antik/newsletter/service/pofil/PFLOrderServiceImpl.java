@@ -56,10 +56,11 @@ import static org.springframework.data.mongodb.core.query.Query.query;
 @RequiredArgsConstructor
 public class PFLOrderServiceImpl implements PFLOrderService {
 
-    private static final List<PFLShippingOptionDTO> SHIPPING_OPTIONS = List.of(
-        PFLShippingOptionDTO.builder().id(1).name("Osobní odběr").cost(0.0).build(),
-        PFLShippingOptionDTO.builder().id(2).name("Obyčejné psaní bez pojištění").cost(2.2).build(),
-        PFLShippingOptionDTO.builder().id(3).name("Cenné psaní (doporučeně)").cost(4.4).build()
+    /** Names of shipping methods; method 1 (personal pickup) is always free and always available. */
+    static final Map<Integer, String> SHIPPING_METHODS = Map.of(
+        1, "Osobní odběr",
+        2, "Obyčejné psaní bez pojištění",
+        3, "Cenné psaní (doporučeně)"
     );
 
     private static final List<PFLPaymentOptionDTO> PAYMENT_OPTIONS = List.of(
@@ -93,26 +94,75 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     private final AppPofilProperties appPofilProperties;
     private final ConfigurationService configurationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository shippingConfigRepository;
+
+    private static final java.util.regex.Pattern COUNTRY_CODE_PATTERN =
+        java.util.regex.Pattern.compile("^[A-Z]{2}$");
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
-        // 1. Validate shipping / payment option
-        PFLShippingOptionDTO shipping = SHIPPING_OPTIONS.stream()
-            .filter(s -> s.getId() != null && s.getId().equals(request.getShippingOptionId()))
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("Invalid shippingOptionId: " + request.getShippingOptionId()));
+        // 1. Validate country format
+        if (request.getBillingCountry() == null ||
+                !COUNTRY_CODE_PATTERN.matcher(request.getBillingCountry().trim()).matches()) {
+            throw new IllegalArgumentException("billingCountry must be an ISO 3166-1 alpha-2 code (e.g. CZ)");
+        }
+        if (Boolean.TRUE.equals(request.getDifferentDeliveryAddress())) {
+            if (request.getDeliveryCountry() == null ||
+                    !COUNTRY_CODE_PATTERN.matcher(request.getDeliveryCountry().trim()).matches()) {
+                throw new IllegalArgumentException("deliveryCountry must be an ISO 3166-1 alpha-2 code (e.g. CZ)");
+            }
+        }
+
+        // 2. Resolve shipping country (delivery takes precedence when explicitly set)
+        String shippingCountry = Boolean.TRUE.equals(request.getDifferentDeliveryAddress())
+            ? request.getDeliveryCountry().trim().toUpperCase()
+            : request.getBillingCountry().trim().toUpperCase();
+
+        // 3. Validate shipping / payment option
+        Integer shippingId = request.getShippingOptionId();
+        if (shippingId == null || !SHIPPING_METHODS.containsKey(shippingId)) {
+            throw new IllegalArgumentException("Invalid shippingOptionId: " + shippingId);
+        }
+
+        PFLShippingOptionDTO shipping;
+        if (shippingId == 1) {
+            // Personal pickup: always available, always free
+            shipping = PFLShippingOptionDTO.builder()
+                .id(1).name(SHIPPING_METHODS.get(1)).cost(0.0).build();
+        } else {
+            // Load config and validate country + method availability
+            var config = shippingConfigRepository.findById("default");
+            var countryEntry = config.map(c -> c.getCountries())
+                .filter(java.util.Objects::nonNull)
+                .flatMap(list -> list.stream()
+                    .filter(e -> shippingCountry.equals(e.getCode()) && Boolean.TRUE.equals(e.getEnabled()))
+                    .findFirst());
+            if (countryEntry.isEmpty()) {
+                throw new PFLShippingNotAvailableException(
+                    "Country not available for shipping: " + shippingCountry);
+            }
+            var rates = countryEntry.get().getRates();
+            String methodKey = String.valueOf(shippingId);
+            if (rates == null || !rates.containsKey(methodKey)) {
+                throw new PFLShippingNotAvailableException(
+                    "Shipping method " + shippingId + " not available for country: " + shippingCountry);
+            }
+            double cost = rates.get(methodKey);
+            shipping = PFLShippingOptionDTO.builder()
+                .id(shippingId).name(SHIPPING_METHODS.get(shippingId)).cost(cost).build();
+        }
 
         PFLPaymentOptionDTO payment = PAYMENT_OPTIONS.stream()
             .filter(p -> p.getId() != null && p.getId().equals(request.getPaymentOptionId()))
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Invalid paymentOptionId: " + request.getPaymentOptionId()));
 
-        // 2. null quantity → default 1
+        // 4. null quantity → default 1
         request.getItems().forEach(item -> {
             if (item.getQuantity() == null) item.setQuantity(1);
         });
 
-        // 3. Duplicate pofilId check
+        // 5. Duplicate pofilId check
         Set<Integer> seen = new HashSet<>();
         List<Integer> duplicates = request.getItems().stream()
             .map(PFLOrderItemDTO::getPofilId)
@@ -122,7 +172,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             throw new IllegalArgumentException("Duplicate pofilIds in order: " + duplicates);
         }
 
-        // 4. Delivery address cross-field validation
+        // 6. Delivery address cross-field validation
         if (Boolean.TRUE.equals(request.getDifferentDeliveryAddress())) {
             Map<String, String> deliveryFields = new LinkedHashMap<>();
             deliveryFields.put("deliveryName",    request.getDeliveryName());
@@ -139,7 +189,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             }
         }
 
-        // 5. Generate sequential order number — YYYYNNNNN format, e.g. "202600001"
+        // 7. Generate sequential order number — YYYYNNNNN format, e.g. "202600001"
         // NOTE: The sequence is generated before reservation, so cancelled reservations
         // will create gaps in variableSymbol. This is acceptable (documented intentionally).
         int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
@@ -149,7 +199,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         String accessToken = generateAccessToken();
         long now = Instant.now().getEpochSecond();
 
-        // 6. Atomic reservation — single aggregation-pipeline findAndModify per item.
+        // 8. Atomic reservation — single aggregation-pipeline findAndModify per item.
         //    Stage 1: decrement stock AND set reservedOrderNumber atomically.
         //    Stage 2: conditionally promote adminStatus to SOLD (when new stock == 0).
         //    Compensating rollback on any failure restores only products with our orderNumber.
@@ -207,7 +257,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                     .build());
             }
 
-            // 7. Compute totals and financial metadata
+            // 9. Compute totals and financial metadata
             BigDecimal subtotal = items.stream()
                 .map(i -> BigDecimal.valueOf(i.getPrice()).multiply(BigDecimal.valueOf(i.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
@@ -236,7 +286,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             PFLVatCalculator.Result vatItems = PFLVatCalculator.compute(
                 items, appPofilProperties.vatRate(), exchangeRate);
 
-            // 8. Build order with initial status history entry
+            // 10. Build order with initial status history entry
             PFLOrderDAO dao = PFLOrderDAO.builder()
                 .orderNumber(orderNumber)
                 .variableSymbol(variableSymbol)
@@ -261,6 +311,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .shippingOptionId(shipping.getId())
                 .shippingName(shipping.getName())
                 .shippingCost(shipping.getCost())
+                .shippingCountry(shippingCountry)
                 .paymentOptionId(payment.getId())
                 .paymentName(payment.getName())
                 .subtotal(subtotal.doubleValue())
@@ -499,8 +550,32 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     @Override
-    public List<PFLShippingOptionDTO> getShippingOptions() {
-        return SHIPPING_OPTIONS;
+    public List<PFLShippingOptionDTO> getShippingOptions(String country) {
+        String code = (country != null && !country.isBlank()) ? country.trim().toUpperCase() : "CZ";
+        List<PFLShippingOptionDTO> result = new ArrayList<>();
+        // Personal pickup is always available, always free
+        result.add(PFLShippingOptionDTO.builder().id(1).name(SHIPPING_METHODS.get(1)).cost(0.0).build());
+
+        var config = shippingConfigRepository.findById("default");
+        var countryEntry = config.map(c -> c.getCountries())
+            .filter(java.util.Objects::nonNull)
+            .flatMap(list -> list.stream()
+                .filter(e -> code.equals(e.getCode()) && Boolean.TRUE.equals(e.getEnabled()))
+                .findFirst());
+
+        if (countryEntry.isPresent() && countryEntry.get().getRates() != null) {
+            countryEntry.get().getRates().forEach((methodIdStr, cost) -> {
+                try {
+                    int methodId = Integer.parseInt(methodIdStr);
+                    String name = SHIPPING_METHODS.get(methodId);
+                    if (name != null) {
+                        result.add(PFLShippingOptionDTO.builder().id(methodId).name(name).cost(cost).build());
+                    }
+                } catch (NumberFormatException ignored) {}
+            });
+            result.sort(java.util.Comparator.comparingInt(PFLShippingOptionDTO::getId));
+        }
+        return result;
     }
 
     @Override

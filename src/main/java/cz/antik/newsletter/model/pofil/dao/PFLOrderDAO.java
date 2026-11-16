@@ -61,6 +61,8 @@ public class PFLOrderDAO {
     private Integer shippingOptionId;
     private String shippingName;
     private Double shippingCost;
+    /** ISO 3166-1 alpha-2 country code used to look up the shipping rate (snapshot). */
+    private String shippingCountry;
 
     // Payment
     private Integer paymentOptionId;

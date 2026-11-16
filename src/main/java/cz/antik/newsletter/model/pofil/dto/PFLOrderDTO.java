@@ -41,6 +41,7 @@ public class PFLOrderDTO {
     private Integer shippingOptionId;
     private String shippingName;
     private Double shippingCost;
+    private String shippingCountry;
 
     private Integer paymentOptionId;
     private String paymentName;
