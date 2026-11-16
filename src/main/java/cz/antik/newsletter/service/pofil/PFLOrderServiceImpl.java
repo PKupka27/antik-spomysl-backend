@@ -230,6 +230,12 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 priceIncludesVat = true;
             }
 
+            // VAT-items breakdown: always computed, independent of global vatPayer flag.
+            // Poštovné není zahrnuto — DPH u dopravy smíšené objednávky potvrdí účetní Iva.
+            // TODO: add shipping VAT when accountant confirms the applicable rate.
+            PFLVatCalculator.Result vatItems = PFLVatCalculator.compute(
+                items, appPofilProperties.vatRate(), exchangeRate);
+
             // 8. Build order with initial status history entry
             PFLOrderDAO dao = PFLOrderDAO.builder()
                 .orderNumber(orderNumber)
@@ -265,6 +271,13 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .vatRate(vatRateVal)
                 .vatAmount(vatAmountVal)
                 .priceIncludesVat(priceIncludesVat)
+                .vatItemsRate(vatItems.rate())
+                .vatItemsGross(vatItems.grossEur())
+                .vatItemsVat(vatItems.vatEur())
+                .vatItemsBase(vatItems.baseEur())
+                .vatItemsGrossCzk(vatItems.grossCzk())
+                .vatItemsVatCzk(vatItems.vatCzk())
+                .vatItemsBaseCzk(vatItems.baseCzk())
                 .note(request.getNote())
                 .termsAcceptedAt(now)
                 .createdAt(now)

@@ -88,6 +88,22 @@ public class PFLOrderDAO {
     /** True when prices already include VAT (vatPayer mode). */
     private Boolean priceIncludesVat;
 
+    // ── VAT-included items breakdown (snapshot; independent of global vatPayer flag) ──
+    /** VAT rate used for vatIncluded items (always app.pofil.vat-rate, e.g. 0.21). */
+    private Double vatItemsRate;
+    /** Gross EUR sum of items with vatIncluded=true (Σ price×qty), scale 2. */
+    private Double vatItemsGross;
+    /** VAT EUR extracted from vatItemsGross (gross × rate / (1+rate)), scale 2. */
+    private Double vatItemsVat;
+    /** Tax base EUR (vatItemsGross − vatItemsVat), scale 2. */
+    private Double vatItemsBase;
+    /** Gross CZK (round(vatItemsGross × exchangeRateEurCzk)). */
+    private Long vatItemsGrossCzk;
+    /** VAT CZK (round(vatItemsGrossCzk × rate / (1+rate))). */
+    private Long vatItemsVatCzk;
+    /** Tax base CZK (vatItemsGrossCzk − vatItemsVatCzk). */
+    private Long vatItemsBaseCzk;
+
     private String note;
 
     private String trackingNumber;

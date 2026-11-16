@@ -54,6 +54,15 @@ public class PFLOrderDTO {
     private Double vatAmount;
     private Boolean priceIncludesVat;
 
+    // VAT-included items breakdown (see PFLOrderDAO for field semantics)
+    private Double vatItemsRate;
+    private Double vatItemsGross;
+    private Double vatItemsVat;
+    private Double vatItemsBase;
+    private Long vatItemsGrossCzk;
+    private Long vatItemsVatCzk;
+    private Long vatItemsBaseCzk;
+
     private String note;
 
     private String trackingNumber;

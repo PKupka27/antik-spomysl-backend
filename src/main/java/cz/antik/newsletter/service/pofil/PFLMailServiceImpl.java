@@ -136,8 +136,19 @@ public class PFLMailServiceImpl implements PFLMailService {
           .append("<tr><td style='padding:2px 12px 2px 0;'><strong>Celkem:</strong></td>")
           .append("<td style='text-align:right;'><strong>")
           .append(fmtTotal(order))
-          .append("</strong></td></tr>")
-          .append("</table>");
+          .append("</strong></td></tr>");
+        // VAT-included items line (shown only when there are vatIncluded products in the order)
+        if (order.getVatItemsVat() != null && order.getVatItemsVat() > 0) {
+            sb.append("<tr><td colspan='2' style='padding:4px 0 2px;font-size:12px;color:#666;'>")
+              .append("z toho zboží s DPH\u00a021\u00a0%: ")
+              .append(fmtAmount(order.getVatItemsGross(), order))
+              .append(" (základ\u00a0")
+              .append(fmtAmount(order.getVatItemsBase(), order))
+              .append(", DPH\u00a0")
+              .append(fmtAmount(order.getVatItemsVat(), order))
+              .append(")</td></tr>");
+        }
+        sb.append("</table>");
 
         // Billing address
         sb.append("<p style='margin:16px 0 4px;font-size:13px;'><strong>Fakturační adresa:</strong><br>")
