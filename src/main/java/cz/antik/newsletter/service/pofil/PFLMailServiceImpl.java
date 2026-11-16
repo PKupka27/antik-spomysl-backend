@@ -106,21 +106,26 @@ public class PFLMailServiceImpl implements PFLMailService {
         sb.append("<tr style='background:#f5f0eb;'>")
           .append("<th style='text-align:left;padding:6px 8px;border:1px solid #e0d8cc;'>Ident</th>")
           .append("<th style='text-align:left;padding:6px 8px;border:1px solid #e0d8cc;'>Název</th>")
+          .append("<th style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>Ks</th>")
           .append("<th style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>Cena</th>")
           .append("</tr>");
+        int totalQty = 0;
         if (order.getItems() != null) {
             for (PFLOrderItemDAO item : order.getItems()) {
                 int qty = item.getQuantity() != null ? item.getQuantity() : 1;
+                totalQty += qty;
                 double lineTotal = (item.getPrice() != null ? item.getPrice() : 0.0) * qty;
                 sb.append("<tr>")
                   .append("<td style='padding:6px 8px;border:1px solid #e0d8cc;'>").append(item.getIdent()).append("</td>")
                   .append("<td style='padding:6px 8px;border:1px solid #e0d8cc;'>").append(esc(item.getTitle())).append("</td>")
+                  .append("<td style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>").append(qty).append("</td>")
                   .append("<td style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>")
                   .append(fmtAmount(lineTotal, order)).append("</td>")
                   .append("</tr>");
             }
         }
         sb.append("</table>");
+        sb.append("<p style='font-size:13px;margin:4px 0 12px;'>Celkem kusů:\u00a0").append(totalQty).append("</p>");
 
         // Shipping and total
         sb.append("<table style='font-size:13px;'>")

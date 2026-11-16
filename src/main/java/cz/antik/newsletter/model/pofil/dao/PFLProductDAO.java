@@ -87,5 +87,10 @@ public class PFLProductDAO {
     private String soldOrderNumber;
     /** Set atomically during reservation; cleared when order is cancelled or reservation rolled back. */
     private String reservedOrderNumber;
+    /**
+     * List of order numbers that have reserved stock from this product (supports qty > 1 / multiple reservations).
+     * Legacy products may have only {@link #reservedOrderNumber} set — both fields are checked during restore.
+     */
+    private List<String> reservedOrders;
     private Long insertedAt;
 }

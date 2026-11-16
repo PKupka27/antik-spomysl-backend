@@ -37,6 +37,7 @@ public class PFLRestControllerAdvice {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("error", "PRODUCTS_UNAVAILABLE");
         body.put("pofilIds", ex.getUnavailablePofilIds());
+        body.put("availableStock", ex.getAvailableStock());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 

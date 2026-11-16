@@ -99,6 +99,22 @@ class PFLOrderServiceImplIntegrationTest {
             .build();
     }
 
+    private PFLCreateOrderRequest orderRequestQty(int pofilId, int qty) {
+        return PFLCreateOrderRequest.builder()
+            .customerName("Test")
+            .customerEmail("test@test.com")
+            .customerPhone("123456789")
+            .billingStreet("Hlavní 1")
+            .billingCity("Praha")
+            .billingZip("11000")
+            .billingCountry("CZ")
+            .items(List.of(PFLOrderItemDTO.builder().pofilId(pofilId).quantity(qty).build()))
+            .shippingOptionId(1)
+            .paymentOptionId(1)
+            .termsAccepted(true)
+            .build();
+    }
+
     // ─── existing tests ──────────────────────────────────────────────────────
 
     /**
@@ -392,5 +408,110 @@ class PFLOrderServiceImplIntegrationTest {
     void nonExistentOrder_updateStatus_throwsPFLNotFoundException() {
         assertThatThrownBy(() -> orderService.updateStatus("NONEXISTENT", "CONFIRMED", null))
             .isInstanceOf(PFLNotFoundException.class);
+    }
+
+    // ─── multiple quantity (Part A) ───────────────────────────────────────────
+
+    /** qty=3 on stock=5 → stock=2, FOR_SALE. */
+    @Test
+    void multiQty_partialStock_remainsForSale() {
+        savedProduct(300, 5);
+        PFLOrderDTO order = orderService.createOrder(orderRequestQty(300, 3));
+        assertThat(order.getItems().get(0).getQuantity()).isEqualTo(3);
+        PFLProductDAO p = productRepository.findByPofilId(300).orElseThrow();
+        assertThat(p.getStock()).isEqualTo(2);
+        assertThat(p.getAdminStatus()).isEqualTo("FOR_SALE");
+    }
+
+    /** qty=5 on stock=5 → stock=0, SOLD. */
+    @Test
+    void multiQty_exactStock_becomesSold() {
+        savedProduct(301, 5);
+        orderService.createOrder(orderRequestQty(301, 5));
+        PFLProductDAO p = productRepository.findByPofilId(301).orElseThrow();
+        assertThat(p.getStock()).isEqualTo(0);
+        assertThat(p.getAdminStatus()).isEqualTo("SOLD");
+    }
+
+    /** qty=6 on stock=5 → 409 with availableStock. */
+    @Test
+    void multiQty_exceedsStock_409_withAvailableStock() {
+        savedProduct(302, 5);
+        assertThatThrownBy(() -> orderService.createOrder(orderRequestQty(302, 6)))
+            .isInstanceOf(PFLOrderValidationException.class)
+            .satisfies(e -> {
+                PFLOrderValidationException ex = (PFLOrderValidationException) e;
+                assertThat(ex.getUnavailablePofilIds()).containsExactly(302);
+                assertThat(ex.getAvailableStock()).containsEntry(302, 5);
+            });
+        // stock unchanged
+        assertThat(productRepository.findByPofilId(302).get().getStock()).isEqualTo(5);
+    }
+
+    /**
+     * Two orders on the same product (stock=10): A takes qty=2, B takes qty=1.
+     * Cancel A → stock 9 (reservedOrders no longer contains A's number).
+     * Cancel B → stock 10 (reservedOrders empty).
+     */
+    @Test
+    void multiQty_twoOrders_cancelEachRestoresCorrectQty() {
+        savedProduct(303, 10);
+
+        PFLOrderDTO orderA = orderService.createOrder(orderRequestQty(303, 2));
+        PFLOrderDTO orderB = orderService.createOrder(orderRequestQty(303, 1));
+        assertThat(productRepository.findByPofilId(303).get().getStock()).isEqualTo(7);
+
+        // Cancel A → stock should go from 7 to 9
+        orderService.updateStatus(orderA.getOrderNumber(), "CANCELLED", null);
+        PFLProductDAO afterCancelA = productRepository.findByPofilId(303).orElseThrow();
+        assertThat(afterCancelA.getStock()).isEqualTo(9);
+        assertThat(afterCancelA.getAdminStatus()).isEqualTo("FOR_SALE");
+        assertThat(afterCancelA.getReservedOrders()).doesNotContain(orderA.getOrderNumber());
+
+        // Cancel B → stock should go from 9 to 10
+        orderService.updateStatus(orderB.getOrderNumber(), "CANCELLED", null);
+        PFLProductDAO afterCancelB = productRepository.findByPofilId(303).orElseThrow();
+        assertThat(afterCancelB.getStock()).isEqualTo(10);
+        assertThat(afterCancelB.getReservedOrders()).doesNotContain(orderB.getOrderNumber());
+    }
+
+    /**
+     * Legacy product: has only reservedOrderNumber (no reservedOrders list) — simulates old data.
+     * Cancellation must still restore stock.
+     */
+    @Test
+    void legacyProduct_onlyReservedOrderNumber_cancelRestoresStock() {
+        // Create product manually with legacy reservedOrderNumber
+        PFLProductDAO legacy = new PFLProductDAO();
+        legacy.setPofilId(304);
+        legacy.setIdent(3040);
+        legacy.setTitle("Legacy");
+        legacy.setPrice(10.0);
+        legacy.setDiscount(0);
+        legacy.setStock(0);
+        legacy.setAdminStatus("SOLD");
+        legacy.setImageFrontUrl("http://img/304");
+        productRepository.save(legacy);
+
+        // Manually create order and set legacy reservedOrderNumber
+        PFLOrderDTO order = orderService.createOrder(orderRequest(304));
+        // After createOrder the product has both reservedOrders AND reservedOrderNumber.
+        // Simulate legacy by removing reservedOrders and keeping only reservedOrderNumber.
+        mongoTemplate.updateFirst(
+            org.springframework.data.mongodb.core.query.Query.query(
+                org.springframework.data.mongodb.core.query.Criteria.where("pofilId").is(304)),
+            new org.springframework.data.mongodb.core.query.Update()
+                .unset("reservedOrders"),
+            PFLProductDAO.class);
+
+        int stockBefore = productRepository.findByPofilId(304).get().getStock(); // 0 (SOLD)
+
+        // Cancel → should restore stock via legacy reservedOrderNumber guard
+        orderService.updateStatus(order.getOrderNumber(), "CANCELLED", null);
+
+        PFLProductDAO restored = productRepository.findByPofilId(304).orElseThrow();
+        assertThat(restored.getStock()).isEqualTo(stockBefore + 1);
+        assertThat(restored.getAdminStatus()).isEqualTo("FOR_SALE");
+        assertThat(restored.getReservedOrderNumber()).isNull();
     }
 }

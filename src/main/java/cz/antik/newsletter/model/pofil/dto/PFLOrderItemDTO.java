@@ -25,8 +25,8 @@ public class PFLOrderItemDTO {
     /** Snapshot from product — value sent by client is ignored. */
     private Boolean vatIncluded;
 
-    // null is treated as 1 in service; max 1 (unikáty)
+    // null is treated as 1 in service; stock guards the upper limit
     @Positive
-    @Max(1)
+    @Max(999)
     private Integer quantity;
 }

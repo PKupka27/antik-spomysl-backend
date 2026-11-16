@@ -167,6 +167,9 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 // Aggregation pipeline update — two $set stages so stage 2 sees the new stock value
                 AggregationOperation stage1 = ctx -> new Document("$set", new Document()
                     .append("stock", new Document("$subtract", List.of("$stock", qty)))
+                    .append("reservedOrders", new Document("$concatArrays", List.of(
+                        new Document("$ifNull", List.of("$reservedOrders", List.of())),
+                        List.of(orderNumber))))
                     .append("reservedOrderNumber", orderNumber));
 
                 AggregationOperation stage2 = ctx -> new Document("$set", new Document()
@@ -184,7 +187,11 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                     PFLProductDAO.class);
 
                 if (updated == null) {
-                    throw new PFLOrderValidationException(List.of(itemDTO.getPofilId()));
+                    PFLProductDAO current = mongoTemplate.findOne(
+                        query(where("pofilId").is(itemDTO.getPofilId())), PFLProductDAO.class);
+                    int available = (current != null && current.getStock() != null) ? current.getStock() : 0;
+                    throw new PFLOrderValidationException(
+                        List.of(itemDTO.getPofilId()), Map.of(itemDTO.getPofilId(), available));
                 }
 
                 reservedSoFar.add(itemDTO);
@@ -381,49 +388,61 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     /**
-     * Compensating rollback: restores stock for every item that was reserved under this orderNumber.
-     * The query uses orderNumber as the guard so we only touch products that belong to this reservation.
+     * Compensating rollback: restores stock for every item reserved under this orderNumber.
+     * Guard covers new reservedOrders list, legacy reservedOrderNumber scalar, and soldOrderNumber.
+     * Two-step update: (1) standard Update for stock/status/pull; (2) aggregation Update for
+     * conditional reservedOrderNumber unset (only when it matches this orderNumber).
      */
     private void rollbackReservations(List<PFLOrderItemDTO> reservedItems, String orderNumber) {
         for (PFLOrderItemDTO item : reservedItems) {
             if (item.getPofilId() == null || item.getQuantity() == null) continue;
-            mongoTemplate.updateFirst(
-                query(where("pofilId").is(item.getPofilId())
-                    .orOperator(
-                        where("reservedOrderNumber").is(orderNumber),
-                        where("soldOrderNumber").is(orderNumber))),
-                new Update()
-                    .inc("stock", item.getQuantity())
-                    .set("adminStatus", "FOR_SALE")
-                    .unset("soldAt")
-                    .unset("soldOrderNumber")
-                    .unset("reservedOrderNumber"),
-                PFLProductDAO.class);
+            restoreProductStock(item.getPofilId(), item.getQuantity(), orderNumber);
         }
     }
 
     /**
      * Restores stock when an order is CANCELLED.
-     * The guard (soldOrderNumber or reservedOrderNumber == orderNumber) ensures we do NOT
-     * accidentally restore a product that was reassigned to a different order by an admin.
+     * Guard covers new reservedOrders list, legacy reservedOrderNumber scalar, and soldOrderNumber.
      */
     private void restoreStockForOrder(PFLOrderDAO order, String orderNumber) {
         if (order.getItems() == null) return;
         for (PFLOrderItemDAO item : order.getItems()) {
             if (item.getPofilId() == null || item.getQuantity() == null) continue;
-            mongoTemplate.updateFirst(
-                query(where("pofilId").is(item.getPofilId())
-                    .orOperator(
-                        where("reservedOrderNumber").is(orderNumber),
-                        where("soldOrderNumber").is(orderNumber))),
-                new Update()
-                    .inc("stock", item.getQuantity())
-                    .set("adminStatus", "FOR_SALE")
-                    .unset("soldAt")
-                    .unset("soldOrderNumber")
-                    .unset("reservedOrderNumber"),
-                PFLProductDAO.class);
+            restoreProductStock(item.getPofilId(), item.getQuantity(), orderNumber);
         }
+    }
+
+    /**
+     * Two-step stock restore for a single product:
+     * Step 1 — standard update: inc stock, set FOR_SALE, unset sold fields, pull from reservedOrders.
+     * Step 2 — aggregation pipeline: conditionally unset reservedOrderNumber only if it equals orderNumber.
+     */
+    private void restoreProductStock(int pofilId, int qty, String orderNumber) {
+        Query guard = query(where("pofilId").is(pofilId)
+            .orOperator(
+                where("reservedOrders").is(orderNumber),
+                where("reservedOrderNumber").is(orderNumber),
+                where("soldOrderNumber").is(orderNumber)));
+
+        mongoTemplate.updateFirst(guard,
+            new Update()
+                .inc("stock", qty)
+                .set("adminStatus", "FOR_SALE")
+                .unset("soldAt")
+                .unset("soldOrderNumber")
+                .pull("reservedOrders", orderNumber),
+            PFLProductDAO.class);
+
+        // Conditionally unset reservedOrderNumber only when it equals this orderNumber
+        AggregationOperation unsetReserved = ctx -> new Document("$set", new Document()
+            .append("reservedOrderNumber", new Document("$cond", List.of(
+                new Document("$eq", List.of("$reservedOrderNumber", orderNumber)),
+                "$$REMOVE",
+                "$reservedOrderNumber"))));
+        mongoTemplate.updateFirst(
+            query(where("pofilId").is(pofilId)),
+            AggregationUpdate.from(List.<AggregationOperation>of(unsetReserved)),
+            PFLProductDAO.class);
     }
 
     /**

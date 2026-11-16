@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -363,5 +364,76 @@ class PFLOrderServiceImplTest {
         p.setPrice(10.0);
         p.setDiscount(0);
         assertThat(PFLOrderServiceImpl.calculateItemPrice(p, true)).isEqualTo(10.00);
+    }
+
+    // ─── multiple quantity (Part A) ───────────────────────────────────────────
+
+    /**
+     * qty=3 on a product with stock=5: order saved, item.quantity=3, subtotal=price×3.
+     */
+    @Test
+    void createOrder_qty3_stock5_accepted() {
+        stubOrderDefaults();
+        PFLProductDAO returned = dbProduct(30, 10.0, 0, 2); // stock after decrement (5-3=2)
+        returned.setAdminStatus("FOR_SALE");
+
+        doReturn(returned).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(30, 10.0, 3, 1, 1));
+
+        PFLOrderDAO saved = captor.getValue();
+        assertThat(saved.getItems().get(0).getQuantity()).isEqualTo(3);
+        assertThat(saved.getSubtotal()).isEqualTo(30.00);
+    }
+
+    /**
+     * qty exceeds stock: 409 thrown with availableStock map.
+     */
+    @Test
+    void createOrder_qtyExceedsStock_throwsWith_availableStock() {
+        stubCounter();
+        // findAndModify returns null (not enough stock)
+        doReturn(null).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+        // findOne (fetch current stock) returns product with stock=5
+        PFLProductDAO current = dbProduct(31, 10.0, 0, 5);
+        doReturn(current).when(mongoTemplate)
+            .findOne(any(Query.class), eq(PFLProductDAO.class));
+
+        assertThatThrownBy(() -> service.createOrder(request(31, 10.0, 6, 1, 1)))
+            .isInstanceOf(PFLOrderValidationException.class)
+            .satisfies(e -> {
+                PFLOrderValidationException ex = (PFLOrderValidationException) e;
+                assertThat(ex.getUnavailablePofilIds()).containsExactly(31);
+                assertThat(ex.getAvailableStock()).containsEntry(31, 5);
+            });
+
+        verifyNoInteractions(orderRepository);
+    }
+
+    /**
+     * availableStock in exception response: existing test still passes (unavailablePofilIds present).
+     */
+    @Test
+    void createOrder_unavailableProduct_availableStockZeroWhenNotFound() {
+        stubCounter();
+        doReturn(null).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+        // findOne returns null (product doesn't exist at all)
+        doReturn(null).when(mongoTemplate)
+            .findOne(any(Query.class), eq(PFLProductDAO.class));
+
+        assertThatThrownBy(() -> service.createOrder(request(999, 1.0, 1, 1, 1)))
+            .isInstanceOf(PFLOrderValidationException.class)
+            .satisfies(e -> {
+                PFLOrderValidationException ex = (PFLOrderValidationException) e;
+                assertThat(ex.getUnavailablePofilIds()).containsExactly(999);
+                assertThat(ex.getAvailableStock()).containsEntry(999, 0);
+            });
     }
 }
