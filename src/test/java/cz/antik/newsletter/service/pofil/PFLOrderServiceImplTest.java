@@ -43,6 +43,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -67,8 +68,7 @@ class PFLOrderServiceImplTest {
         // → old order-number format YYYYNNNNN is used in all tests that do not override this.
         lenient().when(clock.instant()).thenReturn(Instant.parse("2026-06-01T10:00:00Z"));
         lenient().when(clock.getZone()).thenReturn(ZoneId.of("Europe/Prague"));
-        // Order-number format config: prefix=9, new format from 2027
-        lenient().when(appPofilProperties.orderNumberPrefix()).thenReturn(9);
+        // Order-number format config: new format from 2027
         lenient().when(appPofilProperties.orderNumberNewFormatFromYear()).thenReturn(2027);
     }
 
@@ -565,5 +565,59 @@ class PFLOrderServiceImplTest {
         List<PFLPaymentOptionDTO> opts = service.getPaymentOptions(3);
         assertThat(opts).hasSize(1);
         assertThat(opts.get(0).getId()).isEqualTo(1);
+    }
+
+    // ─── year boundary 2026 → 2027 ───────────────────────────────────────────
+
+    /**
+     * On 2026-12-31T23:59:59 CET the old format is used (counter "order-2026", starts with "2026").
+     * On 2027-01-01T00:00:00 CET the new format kicks in (counter "order-2027", = "102700001").
+     * variableSymbol must equal orderNumber in both cases.
+     */
+    @Test
+    void createOrder_yearBoundary_2026and2027() {
+        // 2026-12-31T23:59:59 CET = 2026-12-31T22:59:59Z
+        // 2027-01-01T00:00:00 CET = 2026-12-31T23:00:00Z
+        Instant instant2026 = Instant.parse("2026-12-31T22:59:59Z");
+        Instant instant2027 = Instant.parse("2026-12-31T23:00:00Z");
+
+        stubOrderDefaults();
+        PFLProductDAO product = dbProduct(80, 10.0, 0, 1);
+        doReturn(product).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class),
+                    any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        ArgumentCaptor<PFLOrderDAO> orderCaptor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(orderCaptor.capture())).thenReturn(new PFLOrderDAO());
+
+        // ── 2026 ──────────────────────────────────────────────────────────────────
+        when(clock.instant()).thenReturn(instant2026);
+        service.createOrder(request(80, 10.0, 1, 1, 1));
+
+        // ── 2027 ──────────────────────────────────────────────────────────────────
+        when(clock.instant()).thenReturn(instant2027);
+        service.createOrder(request(80, 10.0, 1, 1, 1));
+
+        List<PFLOrderDAO> allSaved = orderCaptor.getAllValues();
+        assertThat(allSaved).hasSize(2);
+
+        PFLOrderDAO dao2026 = allSaved.get(0);
+        assertThat(dao2026.getOrderNumber()).startsWith("2026");
+        assertThat(dao2026.getVariableSymbol()).isEqualTo(dao2026.getOrderNumber());
+
+        PFLOrderDAO dao2027 = allSaved.get(1);
+        assertThat(dao2027.getOrderNumber()).isEqualTo("102700001");
+        assertThat(dao2027.getVariableSymbol()).isEqualTo("102700001");
+
+        // Verify counter keys: "order-2026" then "order-2027"
+        ArgumentCaptor<Query> counterCaptor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate, times(2)).findAndModify(
+            counterCaptor.capture(), any(AggregationUpdate.class),
+            any(FindAndModifyOptions.class), eq(PFLCounterDAO.class));
+        assertThat(counterCaptor.getAllValues().get(0).getQueryObject().getString("_id"))
+            .isEqualTo("order-2026");
+        assertThat(counterCaptor.getAllValues().get(1).getQueryObject().getString("_id"))
+            .isEqualTo("order-2027");
     }
 }

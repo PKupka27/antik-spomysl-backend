@@ -12,8 +12,6 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.PostConstruct;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
@@ -111,15 +109,6 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     private final ApplicationEventPublisher eventPublisher;
     private final cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository shippingConfigRepository;
     private final Clock clock;
-
-    @PostConstruct
-    void validateOrderNumberPrefix() {
-        int prefix = appPofilProperties.orderNumberPrefix();
-        if (prefix < 1 || prefix > 9 || prefix == 2) {
-            throw new IllegalStateException(
-                "app.pofil.order-number-prefix must be 1–9 and ≠ 2, got: " + prefix);
-        }
-    }
 
     private static final java.util.regex.Pattern COUNTRY_CODE_PATTERN =
         java.util.regex.Pattern.compile("^[A-Z]{2}$");
@@ -221,19 +210,18 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         }
 
         // 7. Generate sequential order number.
-        // year < orderNumberNewFormatFromYear → YYYYNNNNN (e.g. "202600001")
-        // year ≥ orderNumberNewFormatFromYear → PYYNNNNN  (e.g. "92700001")
+        // year < orderNumberNewFormatFromYear → YYYYNNNNN do 2026 (e.g. "202600001")
+        // year ≥ orderNumberNewFormatFromYear → 1027NNNNN od 2027 (e.g. "102700001")
         // NOTE: The sequence is generated before reservation, so cancelled reservations
         // will create gaps in variableSymbol. This is acceptable (documented intentionally).
         int year = ZonedDateTime.now(clock).getYear();
         long seq = nextOrderSeq(year);
         String orderNumber = PFLOrderNumbers.format(
             year, seq,
-            appPofilProperties.orderNumberPrefix(),
             appPofilProperties.orderNumberNewFormatFromYear());
         String variableSymbol = orderNumber; // all digits, ≤10 chars
         String accessToken = generateAccessToken();
-        long now = Instant.now().getEpochSecond();
+        long now = Instant.now(clock).getEpochSecond();
 
         // 8. Atomic reservation — single aggregation-pipeline findAndModify per item.
         //    Stage 1: decrement stock AND set reservedOrderNumber atomically.
@@ -398,7 +386,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             throw new IllegalStateException("Invalid status transition: " + current + " -> " + status);
         }
 
-        long now = Instant.now().getEpochSecond();
+        long now = Instant.now(clock).getEpochSecond();
         PFLStatusHistoryEntry entry = PFLStatusHistoryEntry.builder()
             .status(status).at(now).by(currentUsername()).note(note).build();
 

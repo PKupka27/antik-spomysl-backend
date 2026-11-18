@@ -62,8 +62,8 @@ class PFLOrderServiceImplIntegrationTest {
 
     /** Fixed 2026 instant — 1 June 2026 noon Prague time (year=2026 in Europe/Prague). */
     private static final Instant INSTANT_2026 = Instant.parse("2026-06-01T10:00:00Z");
-    /** Fixed 2027 instant — 1 January 2027 00:00:01 Prague time (year=2027). */
-    private static final Instant INSTANT_2027 = Instant.parse("2026-12-31T23:00:01Z"); // 00:00:01 CET
+    /** Fixed 2027 instant — 1 January 2027 00:00:00 Prague time (year=2027). */
+    private static final Instant INSTANT_2027 = Instant.parse("2026-12-31T23:00:00Z"); // 00:00:00 CET
     /** Fixed 31 Dec 2026 23:59:59 Prague time — still year 2026. */
     private static final Instant INSTANT_2026_LAST_SECOND = Instant.parse("2026-12-31T22:59:59Z"); // 23:59:59 CET
     private static final ZoneId PRAGUE = ZoneId.of("Europe/Prague");
@@ -644,11 +644,11 @@ class PFLOrderServiceImplIntegrationTest {
         assertThat(orderIn2026.getOrderNumber()).matches("\\d{9}"); // 4-digit year + 5-digit seq
         assertThat(orderIn2026.getVariableSymbol()).isEqualTo(orderIn2026.getOrderNumber());
 
-        // 1 Jan 2027 00:00:01 CET → year 2027 → new format 9YYNNNNN
+        // 1 Jan 2027 00:00:00 CET → year 2027 → new format 1027NNNNN
         when(clock.instant()).thenReturn(INSTANT_2027);
         PFLOrderDTO orderIn2027 = orderService.createOrder(orderRequest(500));
-        assertThat(orderIn2027.getOrderNumber()).isEqualTo("92700001");
-        assertThat(orderIn2027.getVariableSymbol()).isEqualTo("92700001");
+        assertThat(orderIn2027.getOrderNumber()).isEqualTo("102700001");
+        assertThat(orderIn2027.getVariableSymbol()).isEqualTo("102700001");
 
         // Verify counter order-2027 was initialised to 1
         cz.antik.newsletter.model.pofil.dao.PFLCounterDAO counter2027 = mongoTemplate.findById(
@@ -703,17 +703,17 @@ class PFLOrderServiceImplIntegrationTest {
         assertThat(successCount.get()).isEqualTo(n);
         assertThat(orderNumbers).hasSize(n); // all unique
 
-        // Every number must be digits-only, ≤ 10 chars, start with "9" (not "20" or "0")
+        // Every number must be digits-only, ≤ 10 chars, start with "1027" (not "20" or "0")
         orderNumbers.forEach(num -> {
             assertThat(num).matches("\\d+");
             assertThat(num).hasSizeLessThanOrEqualTo(10);
-            assertThat(num).startsWith("9");
+            assertThat(num).startsWith("1027");
         });
 
-        // Seq values extracted: "927NNNNN" → seq is last 5 chars (1..50, all distinct)
+        // Seq values extracted: "1027NNNNN" → seq is last 5 chars (1..50, all distinct)
         Set<Long> expectedSeqs = IntStream.rangeClosed(1, n).mapToObj(Long::valueOf).collect(Collectors.toSet());
         Set<Long> actualSeqs = orderNumbers.stream()
-            .map(num -> Long.parseLong(num.substring(3))) // skip "927"
+            .map(num -> Long.parseLong(num.substring(4))) // skip "1027"
             .collect(Collectors.toSet());
         assertThat(actualSeqs).isEqualTo(expectedSeqs);
     }
@@ -742,11 +742,11 @@ class PFLOrderServiceImplIntegrationTest {
         // Reset clock to 2026 (doesn't affect query tests)
         when(clock.instant()).thenReturn(INSTANT_2026);
 
-        // q="927" → only the 2027 order
-        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO result927 =
-            orderService.getOrders(0, 30, null, "927");
-        assertThat(result927.getTotal()).isEqualTo(1);
-        assertThat(result927.getItems().get(0).getOrderNumber()).isEqualTo(o2027.getOrderNumber());
+        // q="1027" → only the 2027 order
+        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO result1027 =
+            orderService.getOrders(0, 30, null, "1027");
+        assertThat(result1027.getTotal()).isEqualTo(1);
+        assertThat(result1027.getItems().get(0).getOrderNumber()).isEqualTo(o2027.getOrderNumber());
 
         // q="2026000" → both 2026 orders (their numbers start with "2026000")
         cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO result2026 =
