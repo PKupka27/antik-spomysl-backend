@@ -45,10 +45,12 @@ public class PFLOrderController {
     public ResponseEntity<PFLOrderPageDTO> getOrders(
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "30") int size,
-        @RequestParam(required = false) String status
+        @RequestParam(required = false) String status,
+        @RequestParam(required = false) String q
     ) {
         PFLPageParams.validate(page, size);
-        return ResponseEntity.ok(orderService.getOrders(page, size, status));
+        PFLPageParams.validateQuery(q);
+        return ResponseEntity.ok(orderService.getOrders(page, size, status, q));
     }
 
     @GetMapping("/{orderNumber}")

@@ -214,6 +214,14 @@ class PFLPaginationValidationTest {
     }
 
     @Test
+    void orders_queryTooLong_returns400() throws Exception {
+        String longQuery = "c".repeat(101);
+        orderMvc.perform(get("/pofil/orders").param("q", longQuery))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
     void products_queryAtMaxLength_returns200() throws Exception {
         when(productService.search(any())).thenReturn(new PFLProductPageDTO());
         String maxQuery = "q".repeat(100);

@@ -13,7 +13,12 @@ public interface PFLOrderService {
 
     PFLOrderDTO createOrder(PFLCreateOrderRequest request);
 
-    PFLOrderPageDTO getOrders(int page, int size, String status);
+    PFLOrderPageDTO getOrders(int page, int size, String status, String q);
+
+    /** Convenience overload — no text search. */
+    default PFLOrderPageDTO getOrders(int page, int size, String status) {
+        return getOrders(page, size, status, null);
+    }
 
     Optional<PFLOrderDTO> getOrderByNumber(String orderNumber);
 

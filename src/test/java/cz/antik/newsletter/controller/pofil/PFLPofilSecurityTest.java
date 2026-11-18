@@ -76,7 +76,7 @@ class PFLPofilSecurityTest {
 
     @Test
     void admin_getOrderList_returns200() throws Exception {
-        when(orderService.getOrders(anyInt(), anyInt(), any()))
+        when(orderService.getOrders(anyInt(), anyInt(), any(), any()))
             .thenReturn(PFLOrderPageDTO.builder().items(List.of()).total(0L).build());
 
         orderMvc.perform(get("/pofil/orders"))
