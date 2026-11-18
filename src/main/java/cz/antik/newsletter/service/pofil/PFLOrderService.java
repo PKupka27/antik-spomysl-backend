@@ -47,5 +47,14 @@ public interface PFLOrderService {
         return getShippingOptions("CZ");
     }
 
-    List<PFLPaymentOptionDTO> getPaymentOptions();
+    /**
+     * Returns all payment options. When {@code shippingOptionId} is provided, only options
+     * compatible with that shipping method are returned (backward-compatible: null = return all).
+     */
+    List<PFLPaymentOptionDTO> getPaymentOptions(Integer shippingOptionId);
+
+    /** Convenience overload — returns all payment options regardless of shipping. */
+    default List<PFLPaymentOptionDTO> getPaymentOptions() {
+        return getPaymentOptions(null);
+    }
 }

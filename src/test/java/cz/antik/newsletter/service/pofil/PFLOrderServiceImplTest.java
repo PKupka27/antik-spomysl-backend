@@ -27,6 +27,7 @@ import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLPaymentOptionDTO;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
 import cz.antik.newsletter.service.antik.ConfigurationService;
@@ -435,5 +436,116 @@ class PFLOrderServiceImplTest {
                 assertThat(ex.getUnavailablePofilIds()).containsExactly(999);
                 assertThat(ex.getAvailableStock()).containsEntry(999, 0);
             });
+    }
+
+    // ─── platba hotově (pay=2) ────────────────────────────────────────────────
+
+    /**
+     * pay=2 (Hotově při osobním odběru) + ship=1 (Osobní odběr) → objednávka vznikne,
+     * paymentName = "Hotově při osobním odběru".
+     */
+    @Test
+    void createOrder_pay2_ship1_succeeds_paymentNameIsCash() {
+        stubOrderDefaults();
+        PFLProductDAO product = dbProduct(50, 10.0, 0, 1);
+
+        doReturn(product).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(50, 10.0, 1, 1, 2));
+
+        PFLOrderDAO saved = captor.getValue();
+        assertThat(saved.getPaymentOptionId()).isEqualTo(2);
+        assertThat(saved.getPaymentName()).isEqualTo("Hotově při osobním odběru");
+        assertThat(saved.getShippingOptionId()).isEqualTo(1);
+    }
+
+    /**
+     * pay=2, ship=2 → PFLPaymentNotAvailableException; counter not consumed, no order saved.
+     */
+    @Test
+    void createOrder_pay2_ship2_throwsPaymentNotAvailable_noCounter() {
+        // No counter stub — counter must NOT be called
+        assertThatThrownBy(() -> service.createOrder(request(51, 10.0, 1, 2, 2)))
+            .isInstanceOf(PFLPaymentNotAvailableException.class);
+
+        verifyNoInteractions(orderRepository);
+        // mongoTemplate must NOT be called at all (no counter, no reservation)
+        verifyNoInteractions(mongoTemplate);
+    }
+
+    /**
+     * pay=2, ship=3 → PFLPaymentNotAvailableException; no counter, no stock change.
+     */
+    @Test
+    void createOrder_pay2_ship3_throwsPaymentNotAvailable() {
+        assertThatThrownBy(() -> service.createOrder(request(52, 10.0, 1, 3, 2)))
+            .isInstanceOf(PFLPaymentNotAvailableException.class);
+
+        verifyNoInteractions(orderRepository);
+        verifyNoInteractions(mongoTemplate);
+    }
+
+    // ─── isPaymentAllowed ─────────────────────────────────────────────────────
+
+    @Test
+    void isPaymentAllowed_pay1_anyShipping_isAllowed() {
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 1)).isTrue();
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 2)).isTrue();
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 3)).isTrue();
+    }
+
+    @Test
+    void isPaymentAllowed_pay2_ship1_isAllowed() {
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(2, 1)).isTrue();
+    }
+
+    @Test
+    void isPaymentAllowed_pay2_ship2_notAllowed() {
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(2, 2)).isFalse();
+    }
+
+    @Test
+    void isPaymentAllowed_pay2_ship3_notAllowed() {
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(2, 3)).isFalse();
+    }
+
+    @Test
+    void isPaymentAllowed_unknownPayment_notAllowed() {
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(99, 1)).isFalse();
+    }
+
+    // ─── getPaymentOptions ────────────────────────────────────────────────────
+
+    @Test
+    void getPaymentOptions_noShipping_returnsBoth() {
+        List<PFLPaymentOptionDTO> opts = service.getPaymentOptions();
+        assertThat(opts).hasSize(2);
+        assertThat(opts).extracting(PFLPaymentOptionDTO::getId).containsExactly(1, 2);
+    }
+
+    @Test
+    void getPaymentOptions_shippingId1_returnsBoth() {
+        List<PFLPaymentOptionDTO> opts = service.getPaymentOptions(1);
+        assertThat(opts).hasSize(2);
+        assertThat(opts).extracting(PFLPaymentOptionDTO::getId).containsExactlyInAnyOrder(1, 2);
+    }
+
+    @Test
+    void getPaymentOptions_shippingId2_returnsOnlyBankTransfer() {
+        List<PFLPaymentOptionDTO> opts = service.getPaymentOptions(2);
+        assertThat(opts).hasSize(1);
+        assertThat(opts.get(0).getId()).isEqualTo(1);
+    }
+
+    @Test
+    void getPaymentOptions_shippingId3_returnsOnlyBankTransfer() {
+        List<PFLPaymentOptionDTO> opts = service.getPaymentOptions(3);
+        assertThat(opts).hasSize(1);
+        assertThat(opts.get(0).getId()).isEqualTo(1);
     }
 }
