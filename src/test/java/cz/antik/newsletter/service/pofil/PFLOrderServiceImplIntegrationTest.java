@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -12,6 +13,8 @@ import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
@@ -41,6 +44,7 @@ import cz.antik.newsletter.runner.pofil.PFLShippingConfigRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
 /**
  * Integration tests for PFLOrderServiceImpl using real MongoDB via Testcontainers.
@@ -48,13 +52,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @SpringBootTest
 @ActiveProfiles("test")
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @Tag("integration")
 class PFLOrderServiceImplIntegrationTest {
 
     @Container
     @ServiceConnection
     static MongoDBContainer mongoDBContainer = new MongoDBContainer("mongo:7");
+
+    /** Fixed 2026 instant — 1 June 2026 noon Prague time (year=2026 in Europe/Prague). */
+    private static final Instant INSTANT_2026 = Instant.parse("2026-06-01T10:00:00Z");
+    /** Fixed 2027 instant — 1 January 2027 00:00:01 Prague time (year=2027). */
+    private static final Instant INSTANT_2027 = Instant.parse("2026-12-31T23:00:01Z"); // 00:00:01 CET
+    /** Fixed 31 Dec 2026 23:59:59 Prague time — still year 2026. */
+    private static final Instant INSTANT_2026_LAST_SECOND = Instant.parse("2026-12-31T22:59:59Z"); // 23:59:59 CET
+    private static final ZoneId PRAGUE = ZoneId.of("Europe/Prague");
+
+    @MockitoBean
+    Clock clock;
 
     @Autowired PFLOrderService orderService;
     @Autowired PFLProductRepository productRepository;
@@ -68,6 +83,9 @@ class PFLOrderServiceImplIntegrationTest {
         mongoTemplate.dropCollection(PFLProductDAO.class);
         mongoTemplate.dropCollection(PFLOrderDAO.class);
         mongoTemplate.dropCollection(PFLCounterDAO.class);
+        // Default: stable 2026 clock so existing tests continue to use old number format
+        when(clock.instant()).thenReturn(INSTANT_2026);
+        when(clock.getZone()).thenReturn(PRAGUE);
     }
 
     // ─── helpers ────────────────────────────────────────────────────────────
@@ -236,16 +254,14 @@ class PFLOrderServiceImplIntegrationTest {
         savedProduct(11, 1);
         savedProduct(12, 1);
 
-        int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
-        String prefix = String.valueOf(year);
-
+        // Clock is mocked to 2026-06-01 → old format YYYYNNNNN
         PFLOrderDTO o1 = orderService.createOrder(orderRequest(10));
         PFLOrderDTO o2 = orderService.createOrder(orderRequest(11));
         PFLOrderDTO o3 = orderService.createOrder(orderRequest(12));
 
-        assertThat(o1.getOrderNumber()).isEqualTo(prefix + "00001");
-        assertThat(o2.getOrderNumber()).isEqualTo(prefix + "00002");
-        assertThat(o3.getOrderNumber()).isEqualTo(prefix + "00003");
+        assertThat(o1.getOrderNumber()).isEqualTo("202600001");
+        assertThat(o2.getOrderNumber()).isEqualTo("202600002");
+        assertThat(o3.getOrderNumber()).isEqualTo("202600003");
 
         assertThat(o1.getVariableSymbol()).matches("\\d+").isEqualTo(o1.getOrderNumber());
         assertThat(o2.getVariableSymbol()).matches("\\d+").isEqualTo(o2.getOrderNumber());
@@ -301,12 +317,12 @@ class PFLOrderServiceImplIntegrationTest {
             assertThat(num).hasSizeLessThanOrEqualTo(10);
         });
 
-        int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
+        // Clock is mocked to 2026 → old format "2026NNNNN": year prefix is 4 digits
         Set<Long> expectedSeqs = IntStream.rangeClosed(1, n)
             .mapToObj(Long::valueOf)
             .collect(Collectors.toSet());
         Set<Long> actualSeqs = orderNumbers.stream()
-            .map(num -> Long.parseLong(num.substring(4)))
+            .map(num -> Long.parseLong(num.substring(4))) // skip "2026" prefix
             .collect(Collectors.toSet());
         assertThat(actualSeqs).isEqualTo(expectedSeqs);
     }
@@ -607,5 +623,172 @@ class PFLOrderServiceImplIntegrationTest {
         assertThat(restored.getStock()).isEqualTo(stockBefore + 1);
         assertThat(restored.getAdminStatus()).isEqualTo("FOR_SALE");
         assertThat(restored.getReservedOrderNumber()).isNull();
+    }
+
+    // ─── year-boundary & new format (feat/cisla-objednavek-2027) ─────────────────
+
+    /**
+     * On 31 Dec 2026 23:59:59 CET the old format is still used (year = 2026).
+     * On 1 Jan 2027 00:00:00 CET the new format kicks in (year = 2027).
+     * Counter order-2027 is freshly initialised to 1 on the first order.
+     */
+    @Test
+    void yearBoundary_lastSecondOf2026_usesOldFormat_firstSecondOf2027_usesNewFormat() {
+        savedProduct(500, 2);
+
+        // 31 Dec 2026 23:59:59 CET → year 2026 → old format
+        when(clock.instant()).thenReturn(INSTANT_2026_LAST_SECOND);
+        when(clock.getZone()).thenReturn(PRAGUE);
+        PFLOrderDTO orderIn2026 = orderService.createOrder(orderRequest(500));
+        assertThat(orderIn2026.getOrderNumber()).startsWith("2026");
+        assertThat(orderIn2026.getOrderNumber()).matches("\\d{9}"); // 4-digit year + 5-digit seq
+        assertThat(orderIn2026.getVariableSymbol()).isEqualTo(orderIn2026.getOrderNumber());
+
+        // 1 Jan 2027 00:00:01 CET → year 2027 → new format 9YYNNNNN
+        when(clock.instant()).thenReturn(INSTANT_2027);
+        PFLOrderDTO orderIn2027 = orderService.createOrder(orderRequest(500));
+        assertThat(orderIn2027.getOrderNumber()).isEqualTo("92700001");
+        assertThat(orderIn2027.getVariableSymbol()).isEqualTo("92700001");
+
+        // Verify counter order-2027 was initialised to 1
+        cz.antik.newsletter.model.pofil.dao.PFLCounterDAO counter2027 = mongoTemplate.findById(
+            "order-2027", cz.antik.newsletter.model.pofil.dao.PFLCounterDAO.class);
+        assertThat(counter2027).isNotNull();
+        assertThat(counter2027.getSeq()).isEqualTo(1L);
+    }
+
+    /**
+     * 50 concurrent orders in year 2027 must all receive unique seq values 1..50
+     * and all order numbers must be unique and in the new format.
+     */
+    @Test
+    @Tag("integration")
+    void concurrentOrders_50_year2027_uniqueNewFormatNumbers() throws InterruptedException {
+        int n = 50;
+        for (int i = 600; i < 600 + n; i++) {
+            savedProduct(i, 1);
+        }
+
+        // Switch to 2027
+        when(clock.instant()).thenReturn(INSTANT_2027);
+
+        Set<String> orderNumbers = ConcurrentHashMap.newKeySet();
+        AtomicInteger successCount = new AtomicInteger(0);
+        CountDownLatch startLatch = new CountDownLatch(1);
+        CountDownLatch doneLatch  = new CountDownLatch(n);
+
+        ExecutorService executor = Executors.newFixedThreadPool(n);
+        for (int i = 600; i < 600 + n; i++) {
+            final int pofilId = i;
+            executor.submit(() -> {
+                try {
+                    startLatch.await();
+                    PFLOrderDTO order = orderService.createOrder(orderRequest(pofilId));
+                    orderNumbers.add(order.getOrderNumber());
+                    successCount.incrementAndGet();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception ignored) {
+                    // unexpected — counted below
+                } finally {
+                    doneLatch.countDown();
+                }
+            });
+        }
+
+        startLatch.countDown();
+        doneLatch.await(30, TimeUnit.SECONDS);
+        executor.shutdown();
+
+        assertThat(successCount.get()).isEqualTo(n);
+        assertThat(orderNumbers).hasSize(n); // all unique
+
+        // Every number must be digits-only, ≤ 10 chars, start with "9" (not "20" or "0")
+        orderNumbers.forEach(num -> {
+            assertThat(num).matches("\\d+");
+            assertThat(num).hasSizeLessThanOrEqualTo(10);
+            assertThat(num).startsWith("9");
+        });
+
+        // Seq values extracted: "927NNNNN" → seq is last 5 chars (1..50, all distinct)
+        Set<Long> expectedSeqs = IntStream.rangeClosed(1, n).mapToObj(Long::valueOf).collect(Collectors.toSet());
+        Set<Long> actualSeqs = orderNumbers.stream()
+            .map(num -> Long.parseLong(num.substring(3))) // skip "927"
+            .collect(Collectors.toSet());
+        assertThat(actualSeqs).isEqualTo(expectedSeqs);
+    }
+
+    // ─── getOrders search (q parameter) ──────────────────────────────────────────
+
+    /**
+     * q=digits → prefix search on orderNumber.
+     * q=text   → case-insensitive search in customerName and customerEmail.
+     * Combining q with status filter works correctly.
+     */
+    @Test
+    void getOrders_q_searchByOrderNumber_andByName() {
+        savedProduct(700, 3);
+        savedProduct(701, 1);
+        savedProduct(702, 1);
+
+        // Create two 2026 orders (clock already set to 2026 in setUp)
+        PFLOrderDTO o2026a = orderService.createOrder(orderRequestCustomer(700, "Novák Jan", "jan@example.com"));
+        PFLOrderDTO o2026b = orderService.createOrder(orderRequestCustomer(700, "Nováková Eva", "eva@example.com"));
+
+        // Create one 2027 order
+        when(clock.instant()).thenReturn(INSTANT_2027);
+        PFLOrderDTO o2027 = orderService.createOrder(orderRequestCustomer(701, "Jiří Pospíšil", "jiri@example.com"));
+
+        // Reset clock to 2026 (doesn't affect query tests)
+        when(clock.instant()).thenReturn(INSTANT_2026);
+
+        // q="927" → only the 2027 order
+        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO result927 =
+            orderService.getOrders(0, 30, null, "927");
+        assertThat(result927.getTotal()).isEqualTo(1);
+        assertThat(result927.getItems().get(0).getOrderNumber()).isEqualTo(o2027.getOrderNumber());
+
+        // q="2026000" → both 2026 orders (their numbers start with "2026000")
+        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO result2026 =
+            orderService.getOrders(0, 30, null, "2026000");
+        assertThat(result2026.getTotal()).isEqualTo(2);
+
+        // q="novák" → case-insensitive match on customerName → 2 results
+        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO resultNovak =
+            orderService.getOrders(0, 30, null, "novák");
+        assertThat(resultNovak.getTotal()).isEqualTo(2);
+
+        // q="pospíšil" → 1 result
+        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO resultPospisil =
+            orderService.getOrders(0, 30, null, "pospíšil");
+        assertThat(resultPospisil.getTotal()).isEqualTo(1);
+
+        // q="xyz" → 0 results
+        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO resultXyz =
+            orderService.getOrders(0, 30, null, "xyz");
+        assertThat(resultXyz.getTotal()).isEqualTo(0);
+
+        // No q → all 3 orders
+        cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO resultAll =
+            orderService.getOrders(0, 30, null, null);
+        assertThat(resultAll.getTotal()).isEqualTo(3);
+    }
+
+    // ─── helper: order request with custom customer fields ────────────────────────
+
+    private PFLCreateOrderRequest orderRequestCustomer(int pofilId, String name, String email) {
+        return PFLCreateOrderRequest.builder()
+            .customerName(name)
+            .customerEmail(email)
+            .customerPhone("123456789")
+            .billingStreet("Hlavní 1")
+            .billingCity("Praha")
+            .billingZip("11000")
+            .billingCountry("CZ")
+            .items(List.of(PFLOrderItemDTO.builder().pofilId(pofilId).quantity(1).build()))
+            .shippingOptionId(1)
+            .paymentOptionId(1)
+            .termsAccepted(true)
+            .build();
     }
 }

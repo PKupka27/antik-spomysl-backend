@@ -1,5 +1,6 @@
 package cz.antik.newsletter.service.pofil;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -13,6 +14,9 @@ import org.springframework.data.mongodb.core.aggregation.AggregationUpdate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +42,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -51,8 +56,21 @@ class PFLOrderServiceImplTest {
     @Mock AppPofilProperties appPofilProperties;
     @Mock ConfigurationService configurationService;
     @Mock ApplicationEventPublisher eventPublisher;
+    @Mock cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository shippingConfigRepository;
+    @Mock Clock clock;
 
     @InjectMocks PFLOrderServiceImpl service;
+
+    @BeforeEach
+    void setUpDefaults() {
+        // Provide a stable 2026 timestamp so ZonedDateTime.now(clock) returns year 2026
+        // → old order-number format YYYYNNNNN is used in all tests that do not override this.
+        lenient().when(clock.instant()).thenReturn(Instant.parse("2026-06-01T10:00:00Z"));
+        lenient().when(clock.getZone()).thenReturn(ZoneId.of("Europe/Prague"));
+        // Order-number format config: prefix=9, new format from 2027
+        lenient().when(appPofilProperties.orderNumberPrefix()).thenReturn(9);
+        lenient().when(appPofilProperties.orderNumberNewFormatFromYear()).thenReturn(2027);
+    }
 
     /** Stubs the counter (needed whenever createOrder is called). */
     private void stubCounter() {

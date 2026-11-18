@@ -2,8 +2,7 @@ package cz.antik.newsletter.service.pofil;
 
 import org.bson.Document;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
@@ -13,11 +12,13 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
+import jakarta.annotation.PostConstruct;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.configuration.AppPofilProperties;
@@ -108,6 +110,16 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     private final ConfigurationService configurationService;
     private final ApplicationEventPublisher eventPublisher;
     private final cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository shippingConfigRepository;
+    private final Clock clock;
+
+    @PostConstruct
+    void validateOrderNumberPrefix() {
+        int prefix = appPofilProperties.orderNumberPrefix();
+        if (prefix < 1 || prefix > 9 || prefix == 2) {
+            throw new IllegalStateException(
+                "app.pofil.order-number-prefix must be 1–9 and ≠ 2, got: " + prefix);
+        }
+    }
 
     private static final java.util.regex.Pattern COUNTRY_CODE_PATTERN =
         java.util.regex.Pattern.compile("^[A-Z]{2}$");
@@ -208,12 +220,17 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             }
         }
 
-        // 7. Generate sequential order number — YYYYNNNNN format, e.g. "202600001"
+        // 7. Generate sequential order number.
+        // year < orderNumberNewFormatFromYear → YYYYNNNNN (e.g. "202600001")
+        // year ≥ orderNumberNewFormatFromYear → PYYNNNNN  (e.g. "92700001")
         // NOTE: The sequence is generated before reservation, so cancelled reservations
         // will create gaps in variableSymbol. This is acceptable (documented intentionally).
-        int year = ZonedDateTime.now(ZoneId.of("Europe/Prague")).getYear();
+        int year = ZonedDateTime.now(clock).getYear();
         long seq = nextOrderSeq(year);
-        String orderNumber = String.format("%d%05d", year, seq);
+        String orderNumber = PFLOrderNumbers.format(
+            year, seq,
+            appPofilProperties.orderNumberPrefix(),
+            appPofilProperties.orderNumberNewFormatFromYear());
         String variableSymbol = orderNumber; // all digits, ≤10 chars
         String accessToken = generateAccessToken();
         long now = Instant.now().getEpochSecond();
@@ -546,19 +563,45 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     // ─── other endpoints ──────────────────────────────────────────────────────
 
     @Override
-    public PFLOrderPageDTO getOrders(int page, int size, String status) {
-        PageRequest pageable = PageRequest.of(page, size);
-        Page<PFLOrderDAO> result = (status != null && !status.isBlank())
-            ? orderRepository.findByStatusOrderByCreatedAtDesc(status, pageable)
-            : orderRepository.findAllByOrderByCreatedAtDesc(pageable);
+    public PFLOrderPageDTO getOrders(int page, int size, String status, String q) {
+        List<Criteria> andList = new ArrayList<>();
 
-        List<PFLOrderDTO> orderItems = result.getContent().stream()
+        if (status != null && !status.isBlank()) {
+            andList.add(where("status").is(status));
+        }
+
+        if (q != null && !q.isBlank()) {
+            String trimmed = q.trim();
+            if (trimmed.matches("\\d{1,10}")) {
+                // Digit-only: match orderNumber starting with q (anchored prefix search)
+                andList.add(where("orderNumber").regex("^" + Pattern.quote(trimmed)));
+            } else {
+                // Text: case-insensitive match in customerName or customerEmail
+                String escaped = Pattern.quote(trimmed);
+                andList.add(new Criteria().orOperator(
+                    where("customerName").regex(escaped, "i"),
+                    where("customerEmail").regex(escaped, "i")
+                ));
+            }
+        }
+
+        Criteria finalCriteria = andList.isEmpty()
+            ? new Criteria()
+            : new Criteria().andOperator(andList.toArray(new Criteria[0]));
+
+        Sort sort = Sort.by(Sort.Direction.DESC, "createdAt");
+        long total = mongoTemplate.count(query(finalCriteria), PFLOrderDAO.class);
+
+        Query pagedQuery = query(finalCriteria).with(sort).skip((long) page * size).limit(size);
+        List<PFLOrderDAO> orders = mongoTemplate.find(pagedQuery, PFLOrderDAO.class);
+
+        List<PFLOrderDTO> orderItems = orders.stream()
             .map(orderMapper::toDTO)
             .collect(Collectors.toList());
 
         return PFLOrderPageDTO.builder()
             .items(orderItems)
-            .total(result.getTotalElements())
+            .total(total)
             .build();
     }
 

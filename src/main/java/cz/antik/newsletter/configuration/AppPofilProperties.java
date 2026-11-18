@@ -25,5 +25,17 @@ public record AppPofilProperties(
      * When false (default), product discounts are ignored and items are priced at their
      * base price. Set to true only after the discount system is fully implemented.
      */
-    @DefaultValue("false") boolean discountsEnabled
+    @DefaultValue("false") boolean discountsEnabled,
+    /**
+     * Leading digit of the new order-number format used from {@link #orderNumberNewFormatFromYear} onwards.
+     * Must be 1–9 and must NOT be 2 (2 would collide with the Shoptet "20…" series).
+     * Default: 9 → first order of 2027 = 92700001.
+     */
+    @DefaultValue("9") int orderNumberPrefix,
+    /**
+     * First calendar year that uses the new order-number format {@code PYYNNNNN}.
+     * Orders created before this year continue to use the old {@code YYYYNNNNN} format.
+     * Default: 2027.
+     */
+    @DefaultValue("2027") int orderNumberNewFormatFromYear
 ) {}
