@@ -15,6 +15,7 @@ import java.util.UUID;
 import cz.antik.newsletter.service.pofil.PFLAuthException;
 import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import cz.antik.newsletter.service.pofil.PFLOrderValidationException;
+import cz.antik.newsletter.service.pofil.PFLPaymentNotAvailableException;
 import cz.antik.newsletter.service.pofil.PFLShippingNotAvailableException;
 
 @RestControllerAdvice(basePackages = "cz.antik.newsletter.controller.pofil")
@@ -55,6 +56,11 @@ public class PFLRestControllerAdvice {
     @ExceptionHandler(PFLShippingNotAvailableException.class)
     public ResponseEntity<Map<String, String>> handleShippingNotAvailable(PFLShippingNotAvailableException ex) {
         return ResponseEntity.badRequest().body(Map.of("error", "SHIPPING_NOT_AVAILABLE"));
+    }
+
+    @ExceptionHandler(PFLPaymentNotAvailableException.class)
+    public ResponseEntity<Map<String, String>> handlePaymentNotAvailable(PFLPaymentNotAvailableException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", "PAYMENT_NOT_AVAILABLE"));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

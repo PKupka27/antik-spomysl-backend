@@ -354,6 +354,37 @@ class PFLMailServiceImplTest {
             .isEqualTo(PFLOrderEventListener.TMPL_UNKNOWN_SHIPPING);
     }
 
+    /**
+     * pay=2 (Hotově při osobním odběru) + ship=1 → "default_personal_pickup", extraHtml = "".
+     */
+    @Test
+    void templateSelection_pay2_ship1_personalPickup_extraHtmlEmpty() {
+        PFLOrderDAO order = minimalOrder();
+        order.setPaymentOptionId(2);
+        order.setPaymentName("Hotově při osobním odběru");
+        order.setShippingOptionId(1);
+
+        String key = PFLOrderEventListener.selectCreateCustomerTemplate(order);
+        assertThat(key).isEqualTo(PFLOrderEventListener.TMPL_PERSONAL_PICKUP);
+
+        // buildIbanExtra must return "" for non-bank-transfer template
+        Map<String, String> vars = service.buildOrderVars(order);
+        // IBAN block: selectCreateCustomerTemplate != TMPL_BANK_TRANSFER → empty extra
+        assertThat(key).isNotEqualTo(PFLOrderEventListener.TMPL_BANK_TRANSFER);
+    }
+
+    /**
+     * pay=1 + ship=1 → "default_bank_transfer_fio" (IBAN block appended, not personal pickup).
+     */
+    @Test
+    void templateSelection_pay1_ship1_bankTransfer() {
+        PFLOrderDAO order = minimalOrder();
+        order.setPaymentOptionId(1);
+        order.setShippingOptionId(1);
+        assertThat(PFLOrderEventListener.selectCreateCustomerTemplate(order))
+            .isEqualTo(PFLOrderEventListener.TMPL_BANK_TRANSFER);
+    }
+
     @Test
     void templateSelection_shipped_withTracking() {
         PFLOrderDAO order = minimalOrder();

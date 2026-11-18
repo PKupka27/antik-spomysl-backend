@@ -21,10 +21,10 @@ import lombok.RequiredArgsConstructor;
  *
  * <h3>Template selection rules (createOrder)</h3>
  * <pre>
- *   paymentOptionId == 1  → "default_bank_transfer_fio"  (+ "default_iban" appended)
- *   shippingOptionId == 1 → "default_personal_pickup"
- *   else                  → "default_unknown_shipping"
- *   shop always           → "shop_new_order"
+ *   paymentOptionId == 1               → "default_bank_transfer_fio"  (+ "default_iban" appended)
+ *   paymentOptionId != 1 AND shippingOptionId == 1 → "default_personal_pickup"  (extraHtml = "")
+ *   else                               → "default_unknown_shipping"
+ *   shop always                        → "shop_new_order"
  * </pre>
  *
  * <h3>Template selection rules (updateStatus)</h3>

@@ -114,7 +114,9 @@ public class PFLOrderController {
     }
 
     @GetMapping("/payment-options")
-    public ResponseEntity<List<PFLPaymentOptionDTO>> getPaymentOptions() {
-        return ResponseEntity.ok(orderService.getPaymentOptions());
+    public ResponseEntity<List<PFLPaymentOptionDTO>> getPaymentOptions(
+        @RequestParam(required = false) Integer shippingOptionId
+    ) {
+        return ResponseEntity.ok(orderService.getPaymentOptions(shippingOptionId));
     }
 }

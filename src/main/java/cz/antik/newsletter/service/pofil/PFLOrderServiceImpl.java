@@ -64,8 +64,21 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     );
 
     private static final List<PFLPaymentOptionDTO> PAYMENT_OPTIONS = List.of(
-        PFLPaymentOptionDTO.builder().id(1).name("Bankovním převodem").build()
+        PFLPaymentOptionDTO.builder().id(1).name("Bankovním převodem").bankTransfer(true).shippingOptionIds(null).build(),
+        PFLPaymentOptionDTO.builder().id(2).name("Hotově při osobním odběru").bankTransfer(false).shippingOptionIds(List.of(1)).build()
     );
+
+    /**
+     * Returns true when the given payment option is allowed for the given shipping method.
+     * A payment option with {@code shippingOptionIds == null} is compatible with all shipping methods.
+     */
+    static boolean isPaymentAllowed(int paymentId, int shippingId) {
+        return PAYMENT_OPTIONS.stream()
+            .filter(p -> p.getId() == paymentId)
+            .findFirst()
+            .map(p -> p.getShippingOptionIds() == null || p.getShippingOptionIds().contains(shippingId))
+            .orElse(false);
+    }
 
     /**
      * Allowed state transitions:
@@ -124,6 +137,17 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             throw new IllegalArgumentException("Invalid shippingOptionId: " + shippingId);
         }
 
+        // Resolve and validate payment before any DB/repo access (avoids wasted I/O on incompatible combos)
+        PFLPaymentOptionDTO payment = PAYMENT_OPTIONS.stream()
+            .filter(p -> p.getId() != null && p.getId().equals(request.getPaymentOptionId()))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Invalid paymentOptionId: " + request.getPaymentOptionId()));
+
+        if (!isPaymentAllowed(payment.getId(), shippingId)) {
+            throw new PFLPaymentNotAvailableException(
+                "Payment " + payment.getId() + " not allowed for shipping " + shippingId);
+        }
+
         PFLShippingOptionDTO shipping;
         if (shippingId == 1) {
             // Personal pickup: always available, always free
@@ -151,11 +175,6 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             shipping = PFLShippingOptionDTO.builder()
                 .id(shippingId).name(SHIPPING_METHODS.get(shippingId)).cost(cost).build();
         }
-
-        PFLPaymentOptionDTO payment = PAYMENT_OPTIONS.stream()
-            .filter(p -> p.getId() != null && p.getId().equals(request.getPaymentOptionId()))
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("Invalid paymentOptionId: " + request.getPaymentOptionId()));
 
         // 4. null quantity → default 1
         request.getItems().forEach(item -> {
@@ -579,8 +598,13 @@ public class PFLOrderServiceImpl implements PFLOrderService {
     }
 
     @Override
-    public List<PFLPaymentOptionDTO> getPaymentOptions() {
-        return PAYMENT_OPTIONS;
+    public List<PFLPaymentOptionDTO> getPaymentOptions(Integer shippingOptionId) {
+        if (shippingOptionId == null) {
+            return PAYMENT_OPTIONS;
+        }
+        return PAYMENT_OPTIONS.stream()
+            .filter(p -> isPaymentAllowed(p.getId(), shippingOptionId))
+            .collect(Collectors.toList());
     }
 
     /** Username of the logged-in admin (JWT principal) for status history; null when anonymous. */
