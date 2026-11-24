@@ -31,7 +31,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import cz.antik.newsletter.configuration.AppPofilProperties;
-import cz.antik.newsletter.model.antik.ConfigurationDTO;
 import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.service.pofil.event.PFLOrderCreatedEvent;
@@ -45,7 +44,6 @@ import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderPageDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLPaymentOptionDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
-import cz.antik.newsletter.service.antik.ConfigurationService;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
 import lombok.RequiredArgsConstructor;
@@ -111,14 +109,12 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         "CANCELLED",  Set.of()
     );
 
-    private static final String EUR_CZK_KEY = "EUR_CZK";
-    private static final double EUR_CZK_DEFAULT = 27.0;
 
     private final PFLOrderRepository orderRepository;
     private final MongoTemplate mongoTemplate;
     private final PFLOrderMapper orderMapper;
     private final AppPofilProperties appPofilProperties;
-    private final ConfigurationService configurationService;
+    private final PFLExchangeRateService exchangeRateService;
     private final ApplicationEventPublisher eventPublisher;
     private final cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository shippingConfigRepository;
     private final Clock clock;
@@ -304,7 +300,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             BigDecimal total = subtotal.add(BigDecimal.valueOf(shipping.getCost()))
                 .setScale(2, RoundingMode.HALF_UP);
 
-            double exchangeRate = parseExchangeRate(configurationService.findByKey(EUR_CZK_KEY), EUR_CZK_DEFAULT);
+            double exchangeRate = exchangeRateService.eurCzk();
             long totalCzk = Math.round(total.doubleValue() * exchangeRate);
 
             double vatRateVal = 0.0;
@@ -446,12 +442,6 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         byte[] bytes = new byte[24];
         new SecureRandom().nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    private static double parseExchangeRate(ConfigurationDTO dto, double defaultValue) {
-        if (dto == null || dto.getValue() == null) return defaultValue;
-        try { return Double.parseDouble(dto.getValue()); }
-        catch (NumberFormatException e) { return defaultValue; }
     }
 
     /**

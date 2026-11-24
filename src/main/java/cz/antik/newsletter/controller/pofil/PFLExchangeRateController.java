@@ -1,5 +1,6 @@
 package cz.antik.newsletter.controller.pofil;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,8 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import cz.antik.newsletter.model.antik.ConfigurationDTO;
-import cz.antik.newsletter.service.antik.ConfigurationService;
+import cz.antik.newsletter.service.pofil.PFLExchangeRateService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -17,37 +17,24 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PFLExchangeRateController {
 
-    private final ConfigurationService configurationService;
+    private final PFLExchangeRateService exchangeRateService;
 
     @GetMapping
-    public Map<String, Double> getExchangeRates() {
-        return Map.of(
-            "eurCzk", parseRate(configurationService.findByKey("EUR_CZK"), 27.0),
-            "eurUsd", parseRate(configurationService.findByKey("EUR_USD"), 1.30)
-        );
+    public Map<String, Object> getExchangeRates() {
+        return toBody(exchangeRateService.current());
     }
 
     @PutMapping
-    public Map<String, Double> saveExchangeRates(@RequestBody Map<String, Double> rates) {
-        if (rates.containsKey("eurCzk")) {
-            configurationService.saveConfiguration(
-                new ConfigurationDTO(null, "EUR_CZK", String.valueOf(rates.get("eurCzk")))
-            );
-        }
-        if (rates.containsKey("eurUsd")) {
-            configurationService.saveConfiguration(
-                new ConfigurationDTO(null, "EUR_USD", String.valueOf(rates.get("eurUsd")))
-            );
-        }
-        return getExchangeRates();
+    public Map<String, Object> saveExchangeRates(@RequestBody Map<String, Double> rates) {
+        return toBody(exchangeRateService.save(rates.get("eurCzk"), rates.get("eurUsd")));
     }
 
-    private double parseRate(ConfigurationDTO dto, double defaultValue) {
-        if (dto == null || dto.getValue() == null) return defaultValue;
-        try {
-            return Double.parseDouble(dto.getValue());
-        } catch (NumberFormatException e) {
-            return defaultValue;
-        }
+    private static Map<String, Object> toBody(PFLExchangeRateService.Rates r) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("eurCzk", r.eurCzk());
+        body.put("eurUsd", r.eurUsd());
+        body.put("eurCzkDefault", r.eurCzkDefault());
+        body.put("eurUsdDefault", r.eurUsdDefault());
+        return body;
     }
 }

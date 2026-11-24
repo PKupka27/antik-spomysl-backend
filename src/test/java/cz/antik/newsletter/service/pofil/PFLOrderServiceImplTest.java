@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import cz.antik.newsletter.configuration.AppPofilProperties;
-import cz.antik.newsletter.model.antik.ConfigurationDTO;
 import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
@@ -39,7 +38,6 @@ import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
 import cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository;
-import cz.antik.newsletter.service.antik.ConfigurationService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -60,7 +58,7 @@ class PFLOrderServiceImplTest {
     @Mock MongoTemplate mongoTemplate;
     @Mock PFLOrderMapper orderMapper;
     @Mock AppPofilProperties appPofilProperties;
-    @Mock ConfigurationService configurationService;
+    @Mock PFLExchangeRateService exchangeRateService;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock PFLShippingConfigRepository shippingConfigRepository;
     @Mock Clock clock;
@@ -89,8 +87,7 @@ class PFLOrderServiceImplTest {
     /** Stubs counter + exchange rate + VAT config + discounts=false for full order saves. */
     private void stubOrderDefaults() {
         stubCounter();
-        when(configurationService.findByKey("EUR_CZK"))
-            .thenReturn(new ConfigurationDTO(null, "EUR_CZK", "25.0"));
+        when(exchangeRateService.eurCzk()).thenReturn(25.0);
         when(appPofilProperties.vatPayer()).thenReturn(false);
         when(appPofilProperties.discountsEnabled()).thenReturn(false);
     }
