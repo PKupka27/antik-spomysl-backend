@@ -22,6 +22,8 @@ import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
 import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import cz.antik.newsletter.service.pofil.PFLOrderEmailService;
 import cz.antik.newsletter.service.pofil.PFLOrderService;
+import cz.antik.newsletter.service.pofil.PFLPaymentNotAvailableException;
+import cz.antik.newsletter.service.pofil.PFLShippingNotAvailableException;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -159,6 +161,34 @@ class PFLOrderControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(validRequest())))
             .andExpect(status().isCreated());
+    }
+
+    @Test
+    void createOrder_paymentNotAvailable_returns400WithDetail_noMessageField() throws Exception {
+        when(orderService.createOrder(any())).thenThrow(new PFLPaymentNotAvailableException(
+            "Osobní odběr lze zaplatit pouze hotově při převzetí."));
+
+        mockMvc.perform(post("/pofil/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(validRequest())))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("PAYMENT_NOT_AVAILABLE"))
+            .andExpect(jsonPath("$.detail").value("Osobní odběr lze zaplatit pouze hotově při převzetí."))
+            .andExpect(jsonPath("$.message").doesNotExist());
+    }
+
+    @Test
+    void createOrder_shippingNotAvailable_returns400WithDetail() throws Exception {
+        when(orderService.createOrder(any())).thenThrow(new PFLShippingNotAvailableException(
+            "Cenné psaní posíláme jen v rámci České republiky."));
+
+        mockMvc.perform(post("/pofil/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(validRequest())))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("SHIPPING_NOT_AVAILABLE"))
+            .andExpect(jsonPath("$.detail").value("Cenné psaní posíláme jen v rámci České republiky."))
+            .andExpect(jsonPath("$.message").doesNotExist());
     }
 
     // ─── getOrder (public, token-protected) ───────────────────────────────────

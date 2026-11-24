@@ -29,9 +29,10 @@ import lombok.RequiredArgsConstructor;
  *
  * <h3>Template selection rules (updateStatus)</h3>
  * <pre>
+ *   SHIPPED + shippingOptionId==1  → "manual_ready_for_pickup"
  *   SHIPPED + trackingNumber       → "manual_parcel_tracking"
- *   SHIPPED + shippingOptionId==3  → "manual_shipped_cp"
- *   SHIPPED else                   → "manual_registered_mail_note"
+ *   SHIPPED else (2/3/5 bez tracking) → "manual_shipped_cp"
+ *   ("manual_registered_mail_note" se automaticky nevybírá, zůstává jen pro ruční odeslání)
  *   CANCELLED                      → "manual_order_cancelled" (customer + cc shop)
  *   all other statuses             → no email
  * </pre>
@@ -58,9 +59,12 @@ public class PFLOrderEventListener {
 
     /** SHIPPED + trackingNumber present. */
     public static final String TMPL_PARCEL_TRACKING = "manual_parcel_tracking";
-    /** SHIPPED + shippingOptionId=3 (cenné psaní). */
+    /** SHIPPED by post (2/3/5) without tracking — generic „objednávka byla dnes odeslána“. */
     public static final String TMPL_SHIPPED_CP      = "manual_shipped_cp";
-    /** SHIPPED fallback. */
+    /**
+     * Legacy note „pohlednice byly odeslané jako cenné psaní“. No longer selected automatically;
+     * kept for compatibility / manual sending only.
+     */
     public static final String TMPL_REGISTERED_MAIL = "manual_registered_mail_note";
     /** SHIPPED + shippingOptionId=1 (osobní odběr) → „připraveno k vyzvednutí“. */
     public static final String TMPL_READY_FOR_PICKUP = "manual_ready_for_pickup";
@@ -133,8 +137,8 @@ public class PFLOrderEventListener {
                 }
                 boolean hasTracking = order.getTrackingNumber() != null && !order.getTrackingNumber().isBlank();
                 if (hasTracking) yield Optional.of(TMPL_PARCEL_TRACKING);
-                boolean isCenneP = order.getShippingOptionId() != null && order.getShippingOptionId() == 3;
-                yield Optional.of(isCenneP ? TMPL_SHIPPED_CP : TMPL_REGISTERED_MAIL);
+                // Postal methods (2/3/5) without tracking → generic "shipped today" text
+                yield Optional.of(TMPL_SHIPPED_CP);
             }
             case "CANCELLED" -> Optional.of(TMPL_ORDER_CANCELLED);
             default -> Optional.empty();

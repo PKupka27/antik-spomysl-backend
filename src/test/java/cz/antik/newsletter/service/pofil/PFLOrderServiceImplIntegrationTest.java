@@ -117,7 +117,7 @@ class PFLOrderServiceImplIntegrationTest {
             .billingCountry("CZ")
             .items(items)
             .shippingOptionId(1)
-            .paymentOptionId(1)
+            .paymentOptionId(2)
             .termsAccepted(true)
             .build();
     }
@@ -133,7 +133,7 @@ class PFLOrderServiceImplIntegrationTest {
             .billingCountry("CZ")
             .items(List.of(PFLOrderItemDTO.builder().pofilId(pofilId).quantity(qty).build()))
             .shippingOptionId(1)
-            .paymentOptionId(1)
+            .paymentOptionId(2)
             .termsAccepted(true)
             .build();
     }
@@ -543,7 +543,7 @@ class PFLOrderServiceImplIntegrationTest {
             .billingCountry("ZZ")
             .items(List.of(PFLOrderItemDTO.builder().pofilId(401).quantity(1).build()))
             .shippingOptionId(1)
-            .paymentOptionId(1)
+            .paymentOptionId(2)
             .termsAccepted(true)
             .build();
 
@@ -787,7 +787,7 @@ class PFLOrderServiceImplIntegrationTest {
             .billingCountry("CZ")
             .items(List.of(PFLOrderItemDTO.builder().pofilId(pofilId).quantity(1).build()))
             .shippingOptionId(1)
-            .paymentOptionId(1)
+            .paymentOptionId(2)
             .termsAccepted(true)
             .build();
     }

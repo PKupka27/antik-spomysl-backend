@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -56,17 +57,29 @@ import static org.springframework.data.mongodb.core.query.Query.query;
 @RequiredArgsConstructor
 public class PFLOrderServiceImpl implements PFLOrderService {
 
-    /** Names of shipping methods; method 1 (personal pickup) is always free and always available. */
-    static final Map<Integer, String> SHIPPING_METHODS = Map.of(
-        1, "Osobní odběr",
-        2, "Obyčejné psaní bez pojištění",
-        3, "Cenné psaní (doporučeně)"
+    /**
+     * Payment options. Bank transfer only for postal methods (not personal pickup);
+     * cash only on personal pickup. {@code shippingOptionIds == null} would mean "all methods".
+     */
+    private static final List<PFLPaymentOptionDTO> PAYMENT_OPTIONS = List.of(
+        PFLPaymentOptionDTO.builder().id(1).name("Bankovním převodem").bankTransfer(true)
+            .shippingOptionIds(List.copyOf(new TreeSet<>(PFLShippingMethods.POSTAL))).build(),
+        PFLPaymentOptionDTO.builder().id(2).name("Hotově při osobním odběru").bankTransfer(false)
+            .shippingOptionIds(List.of(PFLShippingMethods.PERSONAL_PICKUP)).build()
     );
 
-    private static final List<PFLPaymentOptionDTO> PAYMENT_OPTIONS = List.of(
-        PFLPaymentOptionDTO.builder().id(1).name("Bankovním převodem").bankTransfer(true).shippingOptionIds(null).build(),
-        PFLPaymentOptionDTO.builder().id(2).name("Hotově při osobním odběru").bankTransfer(false).shippingOptionIds(List.of(1)).build()
-    );
+    static final String MSG_PICKUP_CASH_ONLY = "Osobní odběr lze zaplatit pouze hotově při převzetí.";
+    static final String MSG_CASH_PICKUP_ONLY = "Platba hotově je možná jen při osobním odběru.";
+    static final String MSG_PAYMENT_NOT_AVAILABLE = "Zvolený způsob platby není pro tuto dopravu dostupný.";
+    static final String MSG_VALUABLE_DOMESTIC_ONLY = "Cenné psaní posíláme jen v rámci České republiky.";
+    static final String MSG_SHIPPING_NOT_AVAILABLE = "Pro zvolenou zemi tento způsob dopravy nenabízíme.";
+
+    /** Human-readable (Czech) reason why the payment/shipping combination is rejected. */
+    static String paymentNotAvailableMessage(int paymentId, int shippingId) {
+        if (shippingId == PFLShippingMethods.PERSONAL_PICKUP && paymentId == 1) return MSG_PICKUP_CASH_ONLY;
+        if (paymentId == 2 && shippingId != PFLShippingMethods.PERSONAL_PICKUP) return MSG_CASH_PICKUP_ONLY;
+        return MSG_PAYMENT_NOT_AVAILABLE;
+    }
 
     /**
      * Returns true when the given payment option is allowed for the given shipping method.
@@ -134,7 +147,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
         // 3. Validate shipping / payment option
         Integer shippingId = request.getShippingOptionId();
-        if (shippingId == null || !SHIPPING_METHODS.containsKey(shippingId)) {
+        if (!PFLShippingMethods.isKnown(shippingId)) {
             throw new IllegalArgumentException("Invalid shippingOptionId: " + shippingId);
         }
 
@@ -145,15 +158,19 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             .orElseThrow(() -> new IllegalArgumentException("Invalid paymentOptionId: " + request.getPaymentOptionId()));
 
         if (!isPaymentAllowed(payment.getId(), shippingId)) {
-            throw new PFLPaymentNotAvailableException(
-                "Payment " + payment.getId() + " not allowed for shipping " + shippingId);
+            throw new PFLPaymentNotAvailableException(paymentNotAvailableMessage(payment.getId(), shippingId));
+        }
+
+        // Domestic-only methods (cenné psaní) are rejected abroad even when config still holds a rate
+        if (!PFLShippingMethods.isAllowedForCountry(shippingId, shippingCountry)) {
+            throw new PFLShippingNotAvailableException(MSG_VALUABLE_DOMESTIC_ONLY);
         }
 
         PFLShippingOptionDTO shipping;
-        if (shippingId == 1) {
+        if (shippingId == PFLShippingMethods.PERSONAL_PICKUP) {
             // Personal pickup: always available, always free
             shipping = PFLShippingOptionDTO.builder()
-                .id(1).name(SHIPPING_METHODS.get(1)).cost(0.0).build();
+                .id(shippingId).name(PFLShippingMethods.NAMES.get(shippingId)).cost(0.0).build();
         } else {
             // Load config and validate country + method availability
             var config = shippingConfigRepository.findById("default");
@@ -163,18 +180,16 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                     .filter(e -> shippingCountry.equals(e.getCode()) && Boolean.TRUE.equals(e.getEnabled()))
                     .findFirst());
             if (countryEntry.isEmpty()) {
-                throw new PFLShippingNotAvailableException(
-                    "Country not available for shipping: " + shippingCountry);
+                throw new PFLShippingNotAvailableException(MSG_SHIPPING_NOT_AVAILABLE);
             }
             var rates = countryEntry.get().getRates();
             String methodKey = String.valueOf(shippingId);
-            if (rates == null || !rates.containsKey(methodKey)) {
-                throw new PFLShippingNotAvailableException(
-                    "Shipping method " + shippingId + " not available for country: " + shippingCountry);
+            if (rates == null || rates.get(methodKey) == null) {
+                throw new PFLShippingNotAvailableException(MSG_SHIPPING_NOT_AVAILABLE);
             }
             double cost = rates.get(methodKey);
             shipping = PFLShippingOptionDTO.builder()
-                .id(shippingId).name(SHIPPING_METHODS.get(shippingId)).cost(cost).build();
+                .id(shippingId).name(PFLShippingMethods.NAMES.get(shippingId)).cost(cost).build();
         }
 
         // 4. null quantity → default 1
@@ -601,10 +616,8 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
     @Override
     public List<PFLShippingOptionDTO> getShippingOptions(String country) {
-        String code = (country != null && !country.isBlank()) ? country.trim().toUpperCase() : "CZ";
-        List<PFLShippingOptionDTO> result = new ArrayList<>();
-        // Personal pickup is always available, always free
-        result.add(PFLShippingOptionDTO.builder().id(1).name(SHIPPING_METHODS.get(1)).cost(0.0).build());
+        String code = (country != null && !country.isBlank())
+            ? country.trim().toUpperCase() : PFLShippingMethods.DOMESTIC_COUNTRY;
 
         var config = shippingConfigRepository.findById("default");
         var countryEntry = config.map(c -> c.getCountries())
@@ -613,19 +626,8 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .filter(e -> code.equals(e.getCode()) && Boolean.TRUE.equals(e.getEnabled()))
                 .findFirst());
 
-        if (countryEntry.isPresent() && countryEntry.get().getRates() != null) {
-            countryEntry.get().getRates().forEach((methodIdStr, cost) -> {
-                try {
-                    int methodId = Integer.parseInt(methodIdStr);
-                    String name = SHIPPING_METHODS.get(methodId);
-                    if (name != null) {
-                        result.add(PFLShippingOptionDTO.builder().id(methodId).name(name).cost(cost).build());
-                    }
-                } catch (NumberFormatException ignored) {}
-            });
-            result.sort(java.util.Comparator.comparingInt(PFLShippingOptionDTO::getId));
-        }
-        return result;
+        // Personal pickup is always included; postal methods only with a rate and allowed for the country
+        return PFLShippingMethods.buildMethods(countryEntry.orElse(null));
     }
 
     @Override

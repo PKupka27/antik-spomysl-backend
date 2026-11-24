@@ -407,8 +407,36 @@ class PFLMailServiceImplTest {
         PFLOrderDAO order = minimalOrder();
         order.setTrackingNumber(null);
         order.setShippingOptionId(2);
+        // manual_registered_mail_note („odeslané jako cenné psaní“) se už automaticky nevybírá
         assertThat(PFLOrderEventListener.selectStatusTemplate(order, "SHIPPED"))
-            .contains(PFLOrderEventListener.TMPL_REGISTERED_MAIL);
+            .contains(PFLOrderEventListener.TMPL_SHIPPED_CP);
+    }
+
+    @Test
+    void templateSelection_shipped_shippingOption5_noTracking() {
+        PFLOrderDAO order = minimalOrder();
+        order.setTrackingNumber(null);
+        order.setShippingOptionId(5);
+        assertThat(PFLOrderEventListener.selectStatusTemplate(order, "SHIPPED"))
+            .contains(PFLOrderEventListener.TMPL_SHIPPED_CP);
+    }
+
+    @Test
+    void templateSelection_shipped_shippingOption5_withTracking() {
+        PFLOrderDAO order = minimalOrder();
+        order.setTrackingNumber("RR123456789CZ");
+        order.setShippingOptionId(5);
+        assertThat(PFLOrderEventListener.selectStatusTemplate(order, "SHIPPED"))
+            .contains(PFLOrderEventListener.TMPL_PARCEL_TRACKING);
+    }
+
+    @Test
+    void templateSelection_create_pay1_ship5_bankTransfer() {
+        PFLOrderDAO order = minimalOrder();
+        order.setPaymentOptionId(1);
+        order.setShippingOptionId(5);
+        assertThat(PFLOrderEventListener.selectCreateCustomerTemplate(order))
+            .isEqualTo(PFLOrderEventListener.TMPL_BANK_TRANSFER);
     }
 
     @Test

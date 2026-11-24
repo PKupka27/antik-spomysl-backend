@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,12 +29,16 @@ import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderItemDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLShippingConfigDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLShippingCountryEntry;
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLPaymentOptionDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 import cz.antik.newsletter.model.pofil.mappers.PFLOrderMapper;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
+import cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,7 +62,7 @@ class PFLOrderServiceImplTest {
     @Mock AppPofilProperties appPofilProperties;
     @Mock ConfigurationService configurationService;
     @Mock ApplicationEventPublisher eventPublisher;
-    @Mock cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository shippingConfigRepository;
+    @Mock PFLShippingConfigRepository shippingConfigRepository;
     @Mock Clock clock;
 
     @InjectMocks PFLOrderServiceImpl service;
@@ -127,7 +132,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(1, 0.01, 1, 1, 1));
+        service.createOrder(request(1, 0.01, 1, 1, 2));
 
         PFLOrderDAO saved = captor.getValue();
         assertThat(saved.getItems().get(0).getPrice()).isEqualTo(12.50);
@@ -150,7 +155,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(2, 5.0, 1, 1, 1));
+        service.createOrder(request(2, 5.0, 1, 1, 2));
 
         assertThat(captor.getValue().getItems().get(0).getPrice()).isEqualTo(10.00); // full price
     }
@@ -171,7 +176,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(2, 5.0, 1, 1, 1));
+        service.createOrder(request(2, 5.0, 1, 1, 2));
 
         assertThat(captor.getValue().getItems().get(0).getPrice()).isEqualTo(8.00);
     }
@@ -182,7 +187,7 @@ class PFLOrderServiceImplTest {
         doReturn(null).when(mongoTemplate)
             .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
 
-        assertThatThrownBy(() -> service.createOrder(request(999, 1.0, 1, 1, 1)))
+        assertThatThrownBy(() -> service.createOrder(request(999, 1.0, 1, 1, 2)))
             .isInstanceOf(PFLOrderValidationException.class)
             .satisfies(e -> assertThat(((PFLOrderValidationException) e).getUnavailablePofilIds())
                 .containsExactly(999));
@@ -286,7 +291,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(10, 0, 1, 1, 1));
+        service.createOrder(request(10, 0, 1, 1, 2));
 
         PFLOrderDAO saved = captor.getValue();
         assertThat(saved.getCurrency()).isEqualTo("EUR");
@@ -312,7 +317,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(11, 0, 1, 1, 1));
+        service.createOrder(request(11, 0, 1, 1, 2));
 
         PFLOrderDAO saved = captor.getValue();
         assertThat(saved.getPriceIncludesVat()).isTrue();
@@ -336,7 +341,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(20, 10.0, 1, 1, 1));
+        service.createOrder(request(20, 10.0, 1, 1, 2));
 
         assertThat(captor.getValue().getItems().get(0).getVatIncluded()).isTrue();
     }
@@ -354,7 +359,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(21, 10.0, 1, 1, 1));
+        service.createOrder(request(21, 10.0, 1, 1, 2));
 
         assertThat(captor.getValue().getItems().get(0).getVatIncluded()).isFalse();
     }
@@ -403,7 +408,7 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(30, 10.0, 3, 1, 1));
+        service.createOrder(request(30, 10.0, 3, 1, 2));
 
         PFLOrderDAO saved = captor.getValue();
         assertThat(saved.getItems().get(0).getQuantity()).isEqualTo(3);
@@ -424,7 +429,7 @@ class PFLOrderServiceImplTest {
         doReturn(current).when(mongoTemplate)
             .findOne(any(Query.class), eq(PFLProductDAO.class));
 
-        assertThatThrownBy(() -> service.createOrder(request(31, 10.0, 6, 1, 1)))
+        assertThatThrownBy(() -> service.createOrder(request(31, 10.0, 6, 1, 2)))
             .isInstanceOf(PFLOrderValidationException.class)
             .satisfies(e -> {
                 PFLOrderValidationException ex = (PFLOrderValidationException) e;
@@ -447,7 +452,7 @@ class PFLOrderServiceImplTest {
         doReturn(null).when(mongoTemplate)
             .findOne(any(Query.class), eq(PFLProductDAO.class));
 
-        assertThatThrownBy(() -> service.createOrder(request(999, 1.0, 1, 1, 1)))
+        assertThatThrownBy(() -> service.createOrder(request(999, 1.0, 1, 1, 2)))
             .isInstanceOf(PFLOrderValidationException.class)
             .satisfies(e -> {
                 PFLOrderValidationException ex = (PFLOrderValidationException) e;
@@ -512,9 +517,17 @@ class PFLOrderServiceImplTest {
 
     @Test
     void isPaymentAllowed_pay1_anyShipping_isAllowed() {
-        assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 1)).isTrue();
+        // Bank transfer only for postal methods; personal pickup is cash only
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 1)).isFalse();
         assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 2)).isTrue();
         assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 3)).isTrue();
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 5)).isTrue();
+    }
+
+    @Test
+    void isPaymentAllowed_pay1_ship4_notAllowedYet() {
+        // 4 = Balíkovna, reserved — not in POSTAL yet
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(1, 4)).isFalse();
     }
 
     @Test
@@ -533,8 +546,125 @@ class PFLOrderServiceImplTest {
     }
 
     @Test
+    void isPaymentAllowed_pay2_ship5_notAllowed() {
+        assertThat(PFLOrderServiceImpl.isPaymentAllowed(2, 5)).isFalse();
+    }
+
+    @Test
     void isPaymentAllowed_unknownPayment_notAllowed() {
         assertThat(PFLOrderServiceImpl.isPaymentAllowed(99, 1)).isFalse();
+    }
+
+    // ─── payment / shipping combos in createOrder ─────────────────────────────
+
+    @Test
+    void createOrder_pay1_ship1_throwsPaymentNotAvailable_noCounter() {
+        assertThatThrownBy(() -> service.createOrder(request(53, 10.0, 1, 1, 1)))
+            .isInstanceOf(PFLPaymentNotAvailableException.class)
+            .hasMessage("Osobní odběr lze zaplatit pouze hotově při převzetí.");
+
+        verifyNoInteractions(orderRepository, mongoTemplate, shippingConfigRepository);
+    }
+
+    @Test
+    void createOrder_pay2_ship5_messageSaysCashOnlyOnPickup() {
+        assertThatThrownBy(() -> service.createOrder(request(54, 10.0, 1, 5, 2)))
+            .isInstanceOf(PFLPaymentNotAvailableException.class)
+            .hasMessage("Platba hotově je možná jen při osobním odběru.");
+
+        verifyNoInteractions(orderRepository, mongoTemplate);
+    }
+
+    @Test
+    void createOrder_ship5_usesRateFromConfig_andSnapshotsName() {
+        stubOrderDefaults();
+        stubShippingConfig(country("CZ", Map.of("2", 2.0, "3", 4.0, "5", 5.5)));
+        doReturn(dbProduct(60, 10.0, 0, 1)).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+
+        service.createOrder(request(60, 10.0, 1, 5, 1));
+
+        PFLOrderDAO saved = captor.getValue();
+        assertThat(saved.getShippingOptionId()).isEqualTo(5);
+        assertThat(saved.getShippingName()).isEqualTo("Doporučené psaní");
+        assertThat(saved.getShippingCost()).isEqualTo(5.5);
+        assertThat(saved.getSubtotal()).isEqualTo(10.0);
+        assertThat(saved.getTotal()).isEqualTo(15.5);
+        assertThat(saved.getPaymentOptionId()).isEqualTo(1);
+    }
+
+    @Test
+    void createOrder_ship5_countryWithoutRate_throwsShippingNotAvailable() {
+        stubShippingConfig(country("CZ", Map.of("2", 2.0, "3", 4.0)));
+
+        assertThatThrownBy(() -> service.createOrder(request(61, 10.0, 1, 5, 1)))
+            .isInstanceOf(PFLShippingNotAvailableException.class);
+
+        verifyNoInteractions(orderRepository, mongoTemplate);
+    }
+
+    @Test
+    void createOrder_ship3_foreignCountry_throwsShippingNotAvailable_evenWithRate() {
+        PFLCreateOrderRequest req = request(62, 10.0, 1, 3, 1);
+        req.setBillingCountry("DE");
+
+        assertThatThrownBy(() -> service.createOrder(req))
+            .isInstanceOf(PFLShippingNotAvailableException.class)
+            .hasMessage("Cenné psaní posíláme jen v rámci České republiky.");
+
+        // rejected before config load, counter, stock reservation and save
+        verifyNoInteractions(orderRepository, mongoTemplate, shippingConfigRepository);
+    }
+
+    @Test
+    void createOrder_ship5_foreignCountry_usesForeignRate() {
+        stubOrderDefaults();
+        stubShippingConfig(country("DE", Map.of("2", 10.0, "3", 20.0, "5", 12.0)));
+        doReturn(dbProduct(63, 10.0, 0, 1)).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+        PFLCreateOrderRequest req = request(63, 10.0, 1, 5, 1);
+        req.setBillingCountry("DE");
+
+        service.createOrder(req);
+
+        assertThat(captor.getValue().getShippingCost()).isEqualTo(12.0);
+        assertThat(captor.getValue().getShippingCountry()).isEqualTo("DE");
+    }
+
+    // ─── getShippingOptions ───────────────────────────────────────────────────
+
+    @Test
+    void getShippingOptions_includes5_onlyWhenRateExists() {
+        stubShippingConfig(country("CZ", Map.of("2", 2.0, "3", 4.0)));
+        assertThat(service.getShippingOptions("CZ")).extracting(PFLShippingOptionDTO::getId)
+            .containsExactly(1, 2, 3);
+
+        stubShippingConfig(country("CZ", Map.of("2", 2.0, "3", 4.0, "5", 5.5)));
+        List<PFLShippingOptionDTO> opts = service.getShippingOptions("CZ");
+        assertThat(opts).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 3, 5);
+        assertThat(opts.get(3).getName()).isEqualTo("Doporučené psaní");
+        assertThat(opts.get(3).getCost()).isEqualTo(5.5);
+    }
+
+    @Test
+    void getShippingOptions_DE_withRate3_doesNotReturn3() {
+        stubShippingConfig(country("DE", Map.of("2", 10.0, "3", 20.0, "5", 12.0)));
+        assertThat(service.getShippingOptions("DE")).extracting(PFLShippingOptionDTO::getId)
+            .containsExactly(1, 2, 5);
+    }
+
+    @Test
+    void getShippingOptions_CZ_returns3() {
+        stubShippingConfig(country("CZ", Map.of("3", 4.0)));
+        List<PFLShippingOptionDTO> opts = service.getShippingOptions("CZ");
+        assertThat(opts).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 3);
+        assertThat(opts.get(1).getName()).isEqualTo("Cenné psaní");
     }
 
     // ─── getPaymentOptions ────────────────────────────────────────────────────
@@ -544,27 +674,40 @@ class PFLOrderServiceImplTest {
         List<PFLPaymentOptionDTO> opts = service.getPaymentOptions();
         assertThat(opts).hasSize(2);
         assertThat(opts).extracting(PFLPaymentOptionDTO::getId).containsExactly(1, 2);
+        assertThat(opts.get(0).getShippingOptionIds()).containsExactly(2, 3, 5);
+        assertThat(opts.get(1).getShippingOptionIds()).containsExactly(1);
     }
 
     @Test
-    void getPaymentOptions_shippingId1_returnsBoth() {
-        List<PFLPaymentOptionDTO> opts = service.getPaymentOptions(1);
-        assertThat(opts).hasSize(2);
-        assertThat(opts).extracting(PFLPaymentOptionDTO::getId).containsExactlyInAnyOrder(1, 2);
+    void getPaymentOptions_ship1_returnsOnlyCash() {
+        assertThat(service.getPaymentOptions(1)).extracting(PFLPaymentOptionDTO::getId).containsExactly(2);
     }
 
     @Test
     void getPaymentOptions_shippingId2_returnsOnlyBankTransfer() {
-        List<PFLPaymentOptionDTO> opts = service.getPaymentOptions(2);
-        assertThat(opts).hasSize(1);
-        assertThat(opts.get(0).getId()).isEqualTo(1);
+        assertThat(service.getPaymentOptions(2)).extracting(PFLPaymentOptionDTO::getId).containsExactly(1);
     }
 
     @Test
     void getPaymentOptions_shippingId3_returnsOnlyBankTransfer() {
-        List<PFLPaymentOptionDTO> opts = service.getPaymentOptions(3);
-        assertThat(opts).hasSize(1);
-        assertThat(opts.get(0).getId()).isEqualTo(1);
+        assertThat(service.getPaymentOptions(3)).extracting(PFLPaymentOptionDTO::getId).containsExactly(1);
+    }
+
+    @Test
+    void getPaymentOptions_ship5_returnsOnlyTransfer() {
+        assertThat(service.getPaymentOptions(5)).extracting(PFLPaymentOptionDTO::getId).containsExactly(1);
+    }
+
+    // ─── helpers ──────────────────────────────────────────────────────────────
+
+    private static PFLShippingCountryEntry country(String code, Map<String, Double> rates) {
+        return PFLShippingCountryEntry.builder()
+            .code(code).name(code).enabled(true).sortOrder(1).rates(new HashMap<>(rates)).build();
+    }
+
+    private void stubShippingConfig(PFLShippingCountryEntry... countries) {
+        when(shippingConfigRepository.findById("default")).thenReturn(Optional.of(
+            PFLShippingConfigDAO.builder().id("default").countries(List.of(countries)).build()));
     }
 
     // ─── year boundary 2026 → 2027 ───────────────────────────────────────────
@@ -593,11 +736,11 @@ class PFLOrderServiceImplTest {
 
         // ── 2026 ──────────────────────────────────────────────────────────────────
         when(clock.instant()).thenReturn(instant2026);
-        service.createOrder(request(80, 10.0, 1, 1, 1));
+        service.createOrder(request(80, 10.0, 1, 1, 2));
 
         // ── 2027 ──────────────────────────────────────────────────────────────────
         when(clock.instant()).thenReturn(instant2027);
-        service.createOrder(request(80, 10.0, 1, 1, 1));
+        service.createOrder(request(80, 10.0, 1, 1, 2));
 
         List<PFLOrderDAO> allSaved = orderCaptor.getAllValues();
         assertThat(allSaved).hasSize(2);

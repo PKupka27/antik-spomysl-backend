@@ -1,0 +1,114 @@
+package cz.antik.newsletter.controller.pofil;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import cz.antik.newsletter.model.pofil.dao.PFLShippingConfigDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLShippingCountryEntry;
+import cz.antik.newsletter.model.pofil.dto.PFLShippingCountryDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
+import cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class PFLShippingControllerTest {
+
+    @Mock PFLShippingConfigRepository configRepository;
+
+    @InjectMocks PFLShippingController controller;
+
+    private static PFLShippingCountryEntry country(String code, int sortOrder, Map<String, Double> rates) {
+        return PFLShippingCountryEntry.builder()
+            .code(code).name(code).enabled(true).sortOrder(sortOrder).rates(new HashMap<>(rates)).build();
+    }
+
+    private static PFLShippingConfigDAO config(PFLShippingCountryEntry... countries) {
+        return PFLShippingConfigDAO.builder().id("default").countries(List.of(countries)).build();
+    }
+
+    @Test
+    void countries_returnsPickupPlusRates_sortedById_andSkips3Abroad() {
+        when(configRepository.findById("default")).thenReturn(Optional.of(config(
+            country("CZ", 1, Map.of("5", 5.5, "3", 4.0, "2", 2.0)),
+            country("DE", 2, Map.of("2", 10.0, "3", 20.0)),
+            country("SK", 3, Map.of("2", 8.0, "5", 9.0))
+        )));
+
+        List<PFLShippingCountryDTO> result = controller.getCountries().getBody();
+
+        assertThat(result).extracting(PFLShippingCountryDTO::getCode).containsExactly("CZ", "DE", "SK");
+        assertThat(result.get(0).getMethods())
+            .extracting(PFLShippingOptionDTO::getId, PFLShippingOptionDTO::getName, PFLShippingOptionDTO::getCost)
+            .containsExactly(
+                tuple(1, "Osobní odběr", 0.0),
+                tuple(2, "Obyčejné psaní bez pojištění", 2.0),
+                tuple(3, "Cenné psaní", 4.0),
+                tuple(5, "Doporučené psaní", 5.5));
+        // DE: "3" is in rates but domestic-only; no "5" rate → not offered
+        assertThat(result.get(1).getMethods()).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2);
+        assertThat(result.get(2).getMethods()).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 5);
+    }
+
+    @Test
+    void putConfig_unknownMethodKey_throwsIllegalArgument() {
+        PFLShippingConfigDAO req = config(country("CZ", 1, Map.of("2", 2.0, "7", 1.0)));
+
+        assertThatThrownBy(() -> controller.updateConfig(req, null))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("Unknown shipping method id: 7");
+        verify(configRepository, never()).save(any());
+    }
+
+    @Test
+    void putConfig_reservedBalikovnaKey_throwsIllegalArgument() {
+        PFLShippingConfigDAO req = config(country("CZ", 1, Map.of("4", 3.0)));
+
+        assertThatThrownBy(() -> controller.updateConfig(req, null))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void putConfig_with5_saves() {
+        when(configRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        PFLShippingConfigDAO req = config(country("CZ", 1, Map.of("2", 2.0, "3", 4.0, "5", 5.5)));
+
+        PFLShippingConfigDAO saved = controller.updateConfig(req, null).getBody();
+
+        assertThat(saved.getCountries().get(0).getRates()).containsOnly(
+            Map.entry("2", 2.0), Map.entry("3", 4.0), Map.entry("5", 5.5));
+    }
+
+    @Test
+    void putConfig_foreign3_silentlyRemoved_CZ3_kept() {
+        ArgumentCaptor<PFLShippingConfigDAO> captor = ArgumentCaptor.forClass(PFLShippingConfigDAO.class);
+        when(configRepository.save(captor.capture())).thenAnswer(inv -> inv.getArgument(0));
+        PFLShippingConfigDAO req = config(
+            country("CZ", 1, Map.of("2", 2.0, "3", 4.0)),
+            country("DE", 2, Map.of("2", 10.0, "3", 20.0, "5", 12.0)));
+
+        PFLShippingConfigDAO returned = controller.updateConfig(req, null).getBody();
+
+        PFLShippingConfigDAO saved = captor.getValue();
+        assertThat(saved.getCountries().get(0).getRates()).containsOnly(
+            Map.entry("2", 2.0), Map.entry("3", 4.0));
+        assertThat(saved.getCountries().get(1).getRates()).containsOnly(
+            Map.entry("2", 10.0), Map.entry("5", 12.0));
+        assertThat(returned.getCountries().get(1).getRates()).doesNotContainKey("3");
+    }
+}

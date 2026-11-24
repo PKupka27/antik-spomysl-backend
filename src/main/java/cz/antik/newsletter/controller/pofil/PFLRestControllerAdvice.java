@@ -55,12 +55,26 @@ public class PFLRestControllerAdvice {
 
     @ExceptionHandler(PFLShippingNotAvailableException.class)
     public ResponseEntity<Map<String, String>> handleShippingNotAvailable(PFLShippingNotAvailableException ex) {
-        return ResponseEntity.badRequest().body(Map.of("error", "SHIPPING_NOT_AVAILABLE"));
+        return ResponseEntity.badRequest().body(errorWithDetail("SHIPPING_NOT_AVAILABLE",
+            ex.getMessage(), DEFAULT_SHIPPING_DETAIL));
     }
 
+    // NB: the human text goes to "detail", never "message" — the old FE reads body.message ?? body.error
+    // and branches on the PAYMENT_NOT_AVAILABLE / SHIPPING_NOT_AVAILABLE code.
     @ExceptionHandler(PFLPaymentNotAvailableException.class)
     public ResponseEntity<Map<String, String>> handlePaymentNotAvailable(PFLPaymentNotAvailableException ex) {
-        return ResponseEntity.badRequest().body(Map.of("error", "PAYMENT_NOT_AVAILABLE"));
+        return ResponseEntity.badRequest().body(errorWithDetail("PAYMENT_NOT_AVAILABLE",
+            ex.getMessage(), DEFAULT_PAYMENT_DETAIL));
+    }
+
+    static final String DEFAULT_SHIPPING_DETAIL = "Pro zvolenou zemi tento způsob dopravy nenabízíme.";
+    static final String DEFAULT_PAYMENT_DETAIL = "Zvolený způsob platby není pro tuto dopravu dostupný.";
+
+    private static Map<String, String> errorWithDetail(String error, String detail, String fallback) {
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("error", error);
+        body.put("detail", detail != null && !detail.isBlank() ? detail : fallback);
+        return body;
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
