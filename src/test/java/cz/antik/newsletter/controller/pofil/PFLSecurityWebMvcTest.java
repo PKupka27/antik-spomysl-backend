@@ -77,6 +77,7 @@ class PFLSecurityWebMvcTest {
         PFLUserController.class,
         PFLOrderController.class,
         PFLArchivedProductController.class,
+        PFLSoldProductController.class,
         PFLShippingController.class
     })
     static class TestConfig {
@@ -111,6 +112,7 @@ class PFLSecurityWebMvcTest {
     @MockitoBean cz.antik.newsletter.repository.pofil.PFLCategoryRepository categoryRepository;
     @MockitoBean cz.antik.newsletter.model.pofil.mappers.PFLArchivedProductMapper archivedMapper;
     @MockitoBean PFLShippingConfigRepository shippingConfigRepository;
+    @MockitoBean cz.antik.newsletter.repository.pofil.PFLSoldProductRepository soldRepository;
 
     @Autowired FilterChainProxy springSecurityFilterChain;
     @Autowired JwtUtils jwtUtils;
@@ -118,6 +120,7 @@ class PFLSecurityWebMvcTest {
     @Autowired PFLOrderController orderController;
     @Autowired PFLArchivedProductController archivedController;
     @Autowired PFLShippingController shippingController;
+    @Autowired PFLSoldProductController soldController;
 
     MockMvc mockMvc;
 
@@ -133,7 +136,7 @@ class PFLSecurityWebMvcTest {
         // Standalone MockMvc with the real security filter chain injected.
         // All /pofil/** rules from WebSecurityConfig are enforced.
         mockMvc = MockMvcBuilders
-            .standaloneSetup(userController, orderController, archivedController, shippingController)
+            .standaloneSetup(userController, orderController, archivedController, shippingController, soldController)
             .setControllerAdvice(new PFLRestControllerAdvice())
             .addFilters(springSecurityFilterChain)
             .build();
@@ -195,6 +198,26 @@ class PFLSecurityWebMvcTest {
     void anonymous_listArchivedProducts_returns401() throws Exception {
         mockMvc.perform(get("/pofil/archived-products"))
             .andExpect(status().isUnauthorized());
+    }
+
+    // ─── GET /pofil/sold-products — ADMIN only ───────────────────────────────
+
+    @Test
+    void anonymous_listSoldProducts_returns401() throws Exception {
+        mockMvc.perform(get("/pofil/sold-products"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/pofil/sold-products").param("query", "321115"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void admin_listSoldProducts_returns200() throws Exception {
+        when(soldRepository.search(any(), any()))
+            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/pofil/sold-products")
+                .header("Authorization", adminBearerToken()))
+            .andExpect(status().isOk());
     }
 
     // ─── GET /pofil/shipping/countries — public ───────────────────────────────
