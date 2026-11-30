@@ -2,6 +2,7 @@ package cz.antik.newsletter.controller.pofil;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,7 +44,7 @@ public class PFLShippingController {
      * (domestic-only methods are omitted outside CZ).
      */
     @GetMapping("/countries")
-    public ResponseEntity<List<PFLShippingCountryDTO>> getCountries() {
+    public ResponseEntity<List<PFLShippingCountryDTO>> getCountries(HttpServletRequest request) {
         PFLShippingConfigDAO config = configRepository.findById("default")
             .orElse(PFLShippingConfigDAO.builder().countries(List.of()).build());
 
@@ -58,7 +59,9 @@ public class PFLShippingController {
                 .build())
             .collect(Collectors.toList());
 
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok()
+            .cacheControl(PFLCacheHeaders.publicCache(request, PFLCacheHeaders.CONFIG_BROWSER, PFLCacheHeaders.CONFIG_CDN))
+            .body(result);
     }
 
     /** Admin endpoint: returns the full shipping configuration document. */

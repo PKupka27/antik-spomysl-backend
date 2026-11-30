@@ -1,5 +1,6 @@
 package cz.antik.newsletter.controller.pofil;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -110,15 +111,21 @@ public class PFLOrderController {
 
     @GetMapping("/shipping-options")
     public ResponseEntity<List<PFLShippingOptionDTO>> getShippingOptions(
-        @RequestParam(required = false) String country
+        @RequestParam(required = false) String country,
+        HttpServletRequest request
     ) {
-        return ResponseEntity.ok(orderService.getShippingOptions(country));
+        return ResponseEntity.ok()
+            .cacheControl(PFLCacheHeaders.publicCache(request, PFLCacheHeaders.CONFIG_BROWSER, PFLCacheHeaders.CONFIG_CDN))
+            .body(orderService.getShippingOptions(country));
     }
 
     @GetMapping("/payment-options")
     public ResponseEntity<List<PFLPaymentOptionDTO>> getPaymentOptions(
-        @RequestParam(required = false) Integer shippingOptionId
+        @RequestParam(required = false) Integer shippingOptionId,
+        HttpServletRequest request
     ) {
-        return ResponseEntity.ok(orderService.getPaymentOptions(shippingOptionId));
+        return ResponseEntity.ok()
+            .cacheControl(PFLCacheHeaders.publicCache(request, PFLCacheHeaders.CONFIG_BROWSER, PFLCacheHeaders.CONFIG_CDN))
+            .body(orderService.getPaymentOptions(shippingOptionId));
     }
 }

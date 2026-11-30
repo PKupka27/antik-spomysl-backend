@@ -1,5 +1,7 @@
 package cz.antik.newsletter.controller.pofil;
 
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,39 +22,48 @@ public class PFLCategoryController {
 
     private final PFLCategoryService categoryService;
 
+    private static CacheControl cache(HttpServletRequest request) {
+        return PFLCacheHeaders.publicCache(request, PFLCacheHeaders.CATEGORY_BROWSER, PFLCacheHeaders.CATEGORY_CDN);
+    }
+
+    private static <T> ResponseEntity<T> ok(HttpServletRequest request, T body) {
+        return ResponseEntity.ok().cacheControl(cache(request)).body(body);
+    }
+
     @GetMapping
     public ResponseEntity<List<PFLCategoryDTO>> getCategories(
-        @RequestParam(required = false) Integer parentId
+        @RequestParam(required = false) Integer parentId,
+        HttpServletRequest request
     ) {
-        return ResponseEntity.ok(categoryService.findByParentId(parentId));
+        return ok(request, categoryService.findByParentId(parentId));
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<PFLCategoryDTO>> getAllCategories() {
-        return ResponseEntity.ok(categoryService.findAll());
+    public ResponseEntity<List<PFLCategoryDTO>> getAllCategories(HttpServletRequest request) {
+        return ok(request, categoryService.findAll());
     }
 
     @GetMapping("/by-slug/{slug}")
-    public ResponseEntity<PFLCategoryDTO> getCategoryBySlug(@PathVariable String slug) {
+    public ResponseEntity<PFLCategoryDTO> getCategoryBySlug(@PathVariable String slug, HttpServletRequest request) {
         return categoryService.findBySlug(slug)
-            .map(ResponseEntity::ok)
+            .map(dto -> ok(request, dto))
             .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PFLCategoryDTO> getCategoryById(@PathVariable Integer id) {
+    public ResponseEntity<PFLCategoryDTO> getCategoryById(@PathVariable Integer id, HttpServletRequest request) {
         return categoryService.findById(id)
-            .map(ResponseEntity::ok)
+            .map(dto -> ok(request, dto))
             .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{id}/path")
-    public ResponseEntity<List<PFLCategoryDTO>> getCategoryPath(@PathVariable Integer id) {
-        return ResponseEntity.ok(categoryService.findAncestors(id));
+    public ResponseEntity<List<PFLCategoryDTO>> getCategoryPath(@PathVariable Integer id, HttpServletRequest request) {
+        return ok(request, categoryService.findAncestors(id));
     }
 
     @GetMapping("/by-slug/{slug}/all")
-    public ResponseEntity<List<PFLCategoryDTO>> getAllCategoriesBySlug(@PathVariable String slug) {
-        return ResponseEntity.ok(categoryService.findAllBySlug(slug));
+    public ResponseEntity<List<PFLCategoryDTO>> getAllCategoriesBySlug(@PathVariable String slug, HttpServletRequest request) {
+        return ok(request, categoryService.findAllBySlug(slug));
     }
 }

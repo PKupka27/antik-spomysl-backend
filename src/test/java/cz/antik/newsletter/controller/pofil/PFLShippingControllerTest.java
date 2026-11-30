@@ -50,7 +50,7 @@ class PFLShippingControllerTest {
             country("SK", 3, Map.of("2", 8.0, "5", 9.0))
         )));
 
-        List<PFLShippingCountryDTO> result = controller.getCountries().getBody();
+        List<PFLShippingCountryDTO> result = controller.getCountries(new org.springframework.mock.web.MockHttpServletRequest()).getBody();
 
         assertThat(result).extracting(PFLShippingCountryDTO::getCode).containsExactly("CZ", "DE", "SK");
         assertThat(result.get(0).getMethods())

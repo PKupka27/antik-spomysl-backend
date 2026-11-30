@@ -1,6 +1,9 @@
 package cz.antik.newsletter.controller.pofil;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
+
+import java.time.Duration;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,7 +36,8 @@ public class PFLProductController {
         @RequestParam(required = false) Double priceMin,
         @RequestParam(required = false) Double priceMax,
         @RequestParam(required = false) String condition,
-        @RequestParam(required = false) String era
+        @RequestParam(required = false) String era,
+        HttpServletRequest request
     ) {
         PFLPageParams.validate(page, size);
         PFLPageParams.validateQuery(query);
@@ -50,13 +54,19 @@ public class PFLProductController {
         filter.setCondition(condition);
         filter.setEra(era);
 
-        return ResponseEntity.ok(productService.search(filter));
+        // Výpisy: novinky a prodané kusy → krátká cache.
+        return ResponseEntity.ok()
+            .cacheControl(PFLCacheHeaders.publicCache(request, Duration.ofMinutes(1), Duration.ofMinutes(5)))
+            .body(productService.search(filter));
     }
 
     @GetMapping("/{pofilId}")
-    public ResponseEntity<PFLProductDTO> getProduct(@PathVariable Integer pofilId) {
+    public ResponseEntity<PFLProductDTO> getProduct(@PathVariable Integer pofilId, HttpServletRequest request) {
+        // Detail: prohlížeč necachuje, CDN max. 60 s (AddToCartButton si živý stav ověřuje zvlášť).
         return productService.findByPofilId(pofilId)
-            .map(ResponseEntity::ok)
+            .map(dto -> ResponseEntity.ok()
+                .cacheControl(PFLCacheHeaders.publicCache(request, Duration.ZERO, Duration.ofSeconds(60)))
+                .body(dto))
             .orElse(ResponseEntity.notFound().build());
     }
 

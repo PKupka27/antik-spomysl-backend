@@ -3,6 +3,8 @@ package cz.antik.newsletter.controller.pofil;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,8 +22,11 @@ public class PFLExchangeRateController {
     private final PFLExchangeRateService exchangeRateService;
 
     @GetMapping
-    public Map<String, Object> getExchangeRates() {
-        return toBody(exchangeRateService.current());
+    public ResponseEntity<Map<String, Object>> getExchangeRates(HttpServletRequest request) {
+        // Kurz se mění ručně v adminu; po uložení se na CDN projeví do 10 min.
+        return ResponseEntity.ok()
+            .cacheControl(PFLCacheHeaders.publicCache(request, PFLCacheHeaders.CONFIG_BROWSER, PFLCacheHeaders.CONFIG_CDN))
+            .body(toBody(exchangeRateService.current()));
     }
 
     @PutMapping

@@ -4,7 +4,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
+
+import java.time.Duration;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -85,7 +88,8 @@ public class PFLArchivedProductController {
     }
 
     @GetMapping("/{pofilId}")
-    public ResponseEntity<PFLArchivedProductDTO> getProduct(@PathVariable Integer pofilId) {
+    public ResponseEntity<PFLArchivedProductDTO> getProduct(@PathVariable Integer pofilId, HttpServletRequest request) {
+        // Prodané kusy se nemění → dlouhá cache.
         return repository.findByPofilId(pofilId)
             .map(dao -> {
                 PFLArchivedProductDTO dto = mapper.toDTO(dao);
@@ -93,7 +97,9 @@ public class PFLArchivedProductController {
                     categoryRepository.findById(dao.getCategoryId())
                         .ifPresent(cat -> dto.setCategoryName(cat.getNameCs()));
                 }
-                return ResponseEntity.ok(dto);
+                return ResponseEntity.ok()
+                    .cacheControl(PFLCacheHeaders.publicCache(request, Duration.ofHours(1), Duration.ofDays(1)))
+                    .body(dto);
             })
             .orElse(ResponseEntity.notFound().build());
     }
