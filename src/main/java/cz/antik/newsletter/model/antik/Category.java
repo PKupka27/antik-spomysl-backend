@@ -22,6 +22,10 @@ public class Category {
     private String titleDe;
     private String titleFr;
     private String className;
+    /** Pořadí kořenové kategorie (1…n). U podkategorií se nepoužívá – ty se řadí podle českého title. */
+    private Integer order;
+    private String iconUrl;
+    private String iconHoverUrl;
 
     @DBRef
     private List<Category> subcategories = new ArrayList<>();
