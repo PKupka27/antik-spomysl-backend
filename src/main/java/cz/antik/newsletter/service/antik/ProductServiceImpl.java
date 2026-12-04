@@ -55,7 +55,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public Page<Product> search(ProductFilterRequest filter, Pageable pageable, Sort sort) {
         filter.setLoggedIn(isLoggedIn());
-        filter.setFromAdmin(isAdmin());   // hodnotu z těla požadavku ignorovat
+        // tělo požadavku smí oprávnění jen snížit (web posílá false), zvýšit jen role ADMIN
+        filter.setFromAdmin(isAdmin() && filter.isFromAdmin());
         Page<ProductDAO> page = productRepository.search(filter, pageable, sort);
         return page.map(this::convertEntityToDTO);
     }
