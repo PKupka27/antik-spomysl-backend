@@ -7,7 +7,7 @@ import org.mapstruct.MappingTarget;
 import cz.antik.newsletter.model.antik.Reservation;
 import cz.antik.newsletter.model.antik.ReservationDAO;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = ImageAltMapper.class)
 public interface ReservationMapper {
     Reservation toDTO(ReservationDAO dao);
     ReservationDAO toDAO(Reservation dto);

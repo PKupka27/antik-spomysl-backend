@@ -3,6 +3,7 @@ package cz.antik.newsletter.model.antik;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.common.Dimension;
@@ -61,6 +62,38 @@ public class Product {
     private String additionalInfoDe;
     private String additionalInfoFr;
     private List<String> keywords;
+
+    // --- SEO (fáze B); keywords výše zůstávají štítky pro web a filtry ---
+    private String seoTitle;
+    private String seoTitleEn;
+    private String seoTitleDe;
+    private String seoTitleFr;
+    private String seoDescription;
+    private String seoDescriptionEn;
+    private String seoDescriptionDe;
+    private String seoDescriptionFr;
+    private List<String> seoKeywords;
+    private List<String> seoKeywordsEn;
+    private List<String> seoKeywordsDe;
+    private List<String> seoKeywordsFr;
+    private String aiSummary;
+    private String aiSummaryEn;
+    private String aiSummaryDe;
+    private String aiSummaryFr;
+    private List<SeoFaqItem> seoFaq;
+    private List<SeoFaqItem> seoFaqEn;
+    private List<SeoFaqItem> seoFaqDe;
+    private List<SeoFaqItem> seoFaqFr;
+    private SeoAttributes seoAttributes;
+    private SeoAttributes seoAttributesEn;
+    private SeoAttributes seoAttributesDe;
+    private SeoAttributes seoAttributesFr;
+    private Map<String, String> imageAlts;
+    private Map<String, String> imageAltsEn;
+    private Map<String, String> imageAltsDe;
+    private Map<String, String> imageAltsFr;
+    private SeoSource seoSource;
+    private Instant seoUpdatedAt;
 
     @Override
     public boolean equals(Object o) {

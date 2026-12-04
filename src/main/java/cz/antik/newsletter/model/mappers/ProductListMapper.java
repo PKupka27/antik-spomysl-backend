@@ -5,7 +5,7 @@ import org.mapstruct.Mapper;
 import cz.antik.newsletter.model.antik.ProductListDAO;
 import cz.antik.newsletter.model.antik.ProductListDTO;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = ImageAltMapper.class)
 public interface ProductListMapper {
 
     ProductListDTO toDTO(ProductListDAO productListDAO);

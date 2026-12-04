@@ -84,6 +84,38 @@ public class ProductDAO {
     private String additionalInfoFr;
     private List<String> keywords;
 
+    // --- SEO (fáze B); keywords výše zůstávají štítky pro web a filtry ---
+    private String seoTitle;
+    private String seoTitleEn;
+    private String seoTitleDe;
+    private String seoTitleFr;
+    private String seoDescription;
+    private String seoDescriptionEn;
+    private String seoDescriptionDe;
+    private String seoDescriptionFr;
+    private List<String> seoKeywords;
+    private List<String> seoKeywordsEn;
+    private List<String> seoKeywordsDe;
+    private List<String> seoKeywordsFr;
+    private String aiSummary;
+    private String aiSummaryEn;
+    private String aiSummaryDe;
+    private String aiSummaryFr;
+    private List<SeoFaqItem> seoFaq;
+    private List<SeoFaqItem> seoFaqEn;
+    private List<SeoFaqItem> seoFaqDe;
+    private List<SeoFaqItem> seoFaqFr;
+    private SeoAttributes seoAttributes;
+    private SeoAttributes seoAttributesEn;
+    private SeoAttributes seoAttributesDe;
+    private SeoAttributes seoAttributesFr;
+    private List<ImageAlt> imageAlts;
+    private List<ImageAlt> imageAltsEn;
+    private List<ImageAlt> imageAltsDe;
+    private List<ImageAlt> imageAltsFr;
+    private SeoSource seoSource;
+    private Instant seoUpdatedAt;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

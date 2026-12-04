@@ -14,7 +14,10 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import cz.antik.newsletter.exception.ApiException;
 import cz.antik.newsletter.model.ProductPlacement;
@@ -58,7 +61,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> addNewProducts(List<Product> products) {
-        List<ProductDAO> productDAOS = products.stream().map(product -> convertDTOtoEntity(product)).toList();
+        List<ProductDAO> productDAOS = withSeoMerged(products.stream().map(product -> convertDTOtoEntity(product)).toList());
         productRepository.saveAll(productDAOS);
         return products;
     }
@@ -168,14 +171,14 @@ public class ProductServiceImpl implements ProductService {
             if (ProductStatus.DRAFT.equals(product.getStatus())) {
                 product.setPublicated(null);
             }
-            ProductDAO productDAO = productRepository.save(convertDTOtoEntity(product));
+            ProductDAO productDAO = productRepository.save(withSeoMerged(convertDTOtoEntity(product)));
             return convertEntityToDTO(productDAO);
         }
     }
 
     @Override
     public List<Product> saveProducts(List<Product> products) {
-        List<ProductDAO> productDAOs = products.stream().map(this::convertDTOtoEntity).toList();
+        List<ProductDAO> productDAOs = withSeoMerged(products.stream().map(this::convertDTOtoEntity).toList());
         List<Product> productResult = productRepository.saveAll(productDAOs).stream().map(this::convertEntityToDTO).toList();
         return productResult;
     }
@@ -232,7 +235,7 @@ public class ProductServiceImpl implements ProductService {
             return convertDTOtoEntity(product);
         }).toList();
 
-        return productRepository.saveAll(discountedProducts).stream().map(this::convertEntityToDTO).toList();
+        return productRepository.saveAll(withSeoMerged(discountedProducts)).stream().map(this::convertEntityToDTO).toList();
     }
 
     private SoldProduct convertProductToSoldProduct(ProductDAO product) {
@@ -257,6 +260,27 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.toDAO(product);
     }
 
+
+    /**
+     * Update přepisuje celý dokument; SEO pole, která v requestu chybí (null),
+     * se převezmou z uloženého produktu – viz {@link ProductSeoMerger}.
+     */
+    private ProductDAO withSeoMerged(ProductDAO incoming) {
+        ProductDAO existing = incoming.getId() == null ? null
+                              : productRepository.findById(incoming.getId()).orElse(null);
+        ProductSeoMerger.merge(incoming, existing, Instant.now());
+        return incoming;
+    }
+
+    private List<ProductDAO> withSeoMerged(List<ProductDAO> incoming) {
+        List<String> ids = incoming.stream().map(ProductDAO::getId).filter(Objects::nonNull).toList();
+        Map<String, ProductDAO> existingById = ids.isEmpty() ? Map.of()
+            : productRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(ProductDAO::getId, Function.identity(), (a, b) -> a));
+        Instant now = Instant.now();
+        incoming.forEach(p -> ProductSeoMerger.merge(p, p.getId() == null ? null : existingById.get(p.getId()), now));
+        return incoming;
+    }
 
     private boolean isLoggedIn() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
