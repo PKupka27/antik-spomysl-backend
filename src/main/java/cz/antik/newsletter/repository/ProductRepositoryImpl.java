@@ -89,7 +89,22 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
         if (f.getExcludedCustomId() != null) {
             and.add(Criteria.where("customId").ne(f.getExcludedCustomId()));
         }
+        if (f.getKeyword() != null && !f.getKeyword().isBlank()) {
+            // exact (whole element), case-insensitive match of one element of keywords array
+            and.add(Criteria.where("keywords").regex(keywordExactRegex(f.getKeyword()), "i"));
+        }
         return and;
+    }
+
+    /** ^&lt;literal keyword&gt;$ — regex metacharacters escaped, so the match is literal and whole-element. */
+    static String keywordExactRegex(String keyword) {
+        String trimmed = keyword.trim();
+        StringBuilder sb = new StringBuilder(trimmed.length() + 8).append('^');
+        for (char ch : trimmed.toCharArray()) {
+            if ("\\^$.|?*+()[]{}".indexOf(ch) >= 0) sb.append('\\');
+            sb.append(ch);
+        }
+        return sb.append('$').toString();
     }
 
     // ─── Simple query (no fulltext, original behaviour) ───────────────────────

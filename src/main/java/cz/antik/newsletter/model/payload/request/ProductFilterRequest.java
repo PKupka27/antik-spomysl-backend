@@ -25,6 +25,7 @@ public class ProductFilterRequest {
     private String rentalPlacement;
     private String category;
     private String excludedCustomId;
+    private String keyword;                         // exact, case-insensitive match of one element of keywords
     private Integer limit;
 
     // sorting
