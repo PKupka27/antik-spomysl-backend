@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.common.Dimension;
@@ -115,6 +116,10 @@ public class ProductDAO {
     private List<ImageAlt> imageAltsFr;
     private SeoSource seoSource;
     private Instant seoUpdatedAt;
+    /** Kdy job naposledy přeložil česká SEO pole do en/de/fr; řídí server. */
+    private Instant seoTranslatedAt;
+    /** Původ překladu per jazyk (klíče en/de/fr); řídí server. */
+    private Map<String, SeoTranslationSource> seoTranslationSource;
 
     @Override
     public boolean equals(Object o) {

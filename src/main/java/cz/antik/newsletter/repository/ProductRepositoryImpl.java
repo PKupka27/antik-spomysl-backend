@@ -9,18 +9,24 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
 import org.springframework.data.mongodb.core.aggregation.TypedAggregation;
+import org.springframework.data.mongodb.core.query.BasicQuery;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.model.antik.ProductStatus;
+import cz.antik.newsletter.model.antik.SeoLang;
+import cz.antik.newsletter.model.antik.SeoTranslationSource;
 import cz.antik.newsletter.model.payload.request.ProductFilterRequest;
 
 import lombok.RequiredArgsConstructor;
@@ -245,6 +251,55 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
                 .append("as", "kw")
                 .append("cond", regexMatch("$$kw", partial, "i")));
         return new Document("$gt", Arrays.asList(new Document("$size", filterExpr), 0));
+    }
+
+    // ─── SEO translation ──────────────────────────────────────────────────────
+
+    @Override
+    public List<ProductDAO> findPendingSeoTranslation(int limit) {
+        BasicQuery query = new BasicQuery(pendingSeoTranslationFilter(), seoProjection());
+        query.with(Sort.by(Sort.Direction.ASC, "seoUpdatedAt")).limit(limit);
+        return mongoTemplate.find(query, ProductDAO.class);
+    }
+
+    @Override
+    public boolean updateSeoTranslationIfUnchanged(String id, Instant expectedSeoUpdatedAt,
+                                                   Map<String, SeoTranslationSource> expectedSource,
+                                                   Update update) {
+        Criteria c = Criteria.where("_id").is(id).and("seoUpdatedAt").is(expectedSeoUpdatedAt);
+        expectedSource.forEach((lang, src) ->
+            c.and("seoTranslationSource." + lang).is(src == null ? null : src.name()));
+        return mongoTemplate.updateFirst(new Query(c), update, ProductDAO.class).getMatchedCount() > 0;
+    }
+
+    static Document pendingSeoTranslationFilter() {
+        List<Document> hasCzechSeo = List.of(
+            new Document("seoTitle", new Document("$nin", Arrays.asList(null, ""))),
+            new Document("seoDescription", new Document("$nin", Arrays.asList(null, ""))),
+            new Document("aiSummary", new Document("$nin", Arrays.asList(null, ""))),
+            new Document("seoKeywords.0", new Document("$exists", true)),
+            new Document("seoFaq.0", new Document("$exists", true)),
+            new Document("seoAttributes", new Document("$nin", Arrays.asList(null, new Document()))),
+            new Document("imageAlts.0", new Document("$exists", true))
+        );
+        List<Document> needsTranslation = List.of(
+            new Document("seoTranslatedAt", null),
+            new Document("$expr", new Document("$gt", List.of("$seoUpdatedAt", "$seoTranslatedAt")))
+        );
+        return new Document("status", new Document("$ne", ProductStatus.DRAFT.name()))
+            .append("$and", List.of(new Document("$or", hasCzechSeo), new Document("$or", needsTranslation)));
+    }
+
+    private static Document seoProjection() {
+        Document fields = new Document("status", 1)
+            .append("seoUpdatedAt", 1)
+            .append("seoTranslatedAt", 1)
+            .append("seoTranslationSource", 1);
+        SeoLang.CZECH.forEach(f -> fields.append(f.name(), 1));
+        for (SeoLang lang : SeoLang.values()) {
+            lang.fields().forEach(f -> fields.append(f.name(), 1));
+        }
+        return fields;
     }
 
     // ─── Misc helpers ─────────────────────────────────────────────────────────

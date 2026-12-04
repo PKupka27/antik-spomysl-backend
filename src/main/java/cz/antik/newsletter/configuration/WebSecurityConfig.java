@@ -106,7 +106,7 @@ public class WebSecurityConfig {
                                            .requestMatchers("/configurations/**").hasRole("ADMIN")
                                            .requestMatchers("/sold-products/**").hasRole("ADMIN")
                                            .requestMatchers("/upload/**").hasRole("ADMIN")
-//                                           .requestMatchers("/translation/**").hasRole("ADMIN")
+                                           .requestMatchers("/translation/**").hasRole("ADMIN")
                                            // ─── Pofil: public ──────────────────────────────────────────────────
                                            .requestMatchers(HttpMethod.GET, "/pofil/products/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/pofil/categories/**").permitAll()

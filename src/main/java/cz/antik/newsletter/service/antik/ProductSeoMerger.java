@@ -1,12 +1,14 @@
 package cz.antik.newsletter.service.antik;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.function.BiConsumer;
-import java.util.function.Function;
 
 import cz.antik.newsletter.model.antik.ProductDAO;
+import cz.antik.newsletter.model.antik.SeoLang;
+import cz.antik.newsletter.model.antik.SeoTranslationSource;
 
 /**
  * Null-safe sloučení SEO polí produktu při ukládání.
@@ -17,87 +19,66 @@ import cz.antik.newsletter.model.antik.ProductDAO;
  * (převezme se uložená hodnota). Smazání pole se dělá explicitně prázdnou
  * hodnotou ({@code ""}, {@code []}, {@code {}}).</p>
  *
- * <p>{@code seoUpdatedAt} řídí server: nastaví se na „teď“, pokud se změnilo
- * kterékoli obsahové SEO pole; jinak zůstane uložená hodnota. Hodnota poslaná
- * klientem se ignoruje. {@code lastUpdated} dál řeší Spring auditing.</p>
+ * <p>Metadata řídí server, hodnoty od klienta se ignorují:</p>
+ * <ul>
+ *   <li>{@code seoUpdatedAt} = „teď“, pokud se změnilo některé <b>české</b> SEO pole
+ *       (podle něj job pozná, že je potřeba přeložit znovu);</li>
+ *   <li>{@code seoTranslationSource[lang]} = MANUAL, pokud admin změnil některé
+ *       SEO pole daného jazyka (en/de/fr) – job ho pak nepřepíše;</li>
+ *   <li>{@code seoTranslatedAt} se vždy převezme z uloženého produktu (nastavuje jen job).</li>
+ * </ul>
+ * <p>{@code lastUpdated} dál řeší Spring auditing.</p>
  */
 final class ProductSeoMerger {
-
-    private record SeoField<T>(Function<ProductDAO, T> getter, BiConsumer<ProductDAO, T> setter) {
-        boolean isNull(ProductDAO p) {
-            return getter.apply(p) == null;
-        }
-
-        void copy(ProductDAO from, ProductDAO to) {
-            setter.accept(to, getter.apply(from));
-        }
-
-        boolean differs(ProductDAO a, ProductDAO b) {
-            return !Objects.equals(getter.apply(a), getter.apply(b));
-        }
-    }
-
-    /** Obsahová SEO pole – změna kteréhokoli z nich posune seoUpdatedAt. */
-    private static final List<SeoField<?>> CONTENT_FIELDS = List.of(
-        new SeoField<>(ProductDAO::getSeoTitle, ProductDAO::setSeoTitle),
-        new SeoField<>(ProductDAO::getSeoTitleEn, ProductDAO::setSeoTitleEn),
-        new SeoField<>(ProductDAO::getSeoTitleDe, ProductDAO::setSeoTitleDe),
-        new SeoField<>(ProductDAO::getSeoTitleFr, ProductDAO::setSeoTitleFr),
-        new SeoField<>(ProductDAO::getSeoDescription, ProductDAO::setSeoDescription),
-        new SeoField<>(ProductDAO::getSeoDescriptionEn, ProductDAO::setSeoDescriptionEn),
-        new SeoField<>(ProductDAO::getSeoDescriptionDe, ProductDAO::setSeoDescriptionDe),
-        new SeoField<>(ProductDAO::getSeoDescriptionFr, ProductDAO::setSeoDescriptionFr),
-        new SeoField<>(ProductDAO::getSeoKeywords, ProductDAO::setSeoKeywords),
-        new SeoField<>(ProductDAO::getSeoKeywordsEn, ProductDAO::setSeoKeywordsEn),
-        new SeoField<>(ProductDAO::getSeoKeywordsDe, ProductDAO::setSeoKeywordsDe),
-        new SeoField<>(ProductDAO::getSeoKeywordsFr, ProductDAO::setSeoKeywordsFr),
-        new SeoField<>(ProductDAO::getAiSummary, ProductDAO::setAiSummary),
-        new SeoField<>(ProductDAO::getAiSummaryEn, ProductDAO::setAiSummaryEn),
-        new SeoField<>(ProductDAO::getAiSummaryDe, ProductDAO::setAiSummaryDe),
-        new SeoField<>(ProductDAO::getAiSummaryFr, ProductDAO::setAiSummaryFr),
-        new SeoField<>(ProductDAO::getSeoFaq, ProductDAO::setSeoFaq),
-        new SeoField<>(ProductDAO::getSeoFaqEn, ProductDAO::setSeoFaqEn),
-        new SeoField<>(ProductDAO::getSeoFaqDe, ProductDAO::setSeoFaqDe),
-        new SeoField<>(ProductDAO::getSeoFaqFr, ProductDAO::setSeoFaqFr),
-        new SeoField<>(ProductDAO::getSeoAttributes, ProductDAO::setSeoAttributes),
-        new SeoField<>(ProductDAO::getSeoAttributesEn, ProductDAO::setSeoAttributesEn),
-        new SeoField<>(ProductDAO::getSeoAttributesDe, ProductDAO::setSeoAttributesDe),
-        new SeoField<>(ProductDAO::getSeoAttributesFr, ProductDAO::setSeoAttributesFr),
-        new SeoField<>(ProductDAO::getImageAlts, ProductDAO::setImageAlts),
-        new SeoField<>(ProductDAO::getImageAltsEn, ProductDAO::setImageAltsEn),
-        new SeoField<>(ProductDAO::getImageAltsDe, ProductDAO::setImageAltsDe),
-        new SeoField<>(ProductDAO::getImageAltsFr, ProductDAO::setImageAltsFr)
-    );
-
-    /** Metadata – zachovává se při null, ale samo o sobě seoUpdatedAt neposouvá. */
-    private static final SeoField<?> SOURCE_FIELD =
-        new SeoField<>(ProductDAO::getSeoSource, ProductDAO::setSeoSource);
 
     private ProductSeoMerger() {
     }
 
     /**
      * Doplní do {@code incoming} chybějící (null) SEO pole z {@code existing}
-     * a nastaví {@code seoUpdatedAt}. {@code existing} může být null (nový produkt).
+     * a nastaví metadata. {@code existing} může být null (nový produkt).
      */
     static void merge(ProductDAO incoming, ProductDAO existing, Instant now) {
-        if (existing == null) {
-            boolean anySeo = CONTENT_FIELDS.stream().anyMatch(f -> !f.isNull(incoming));
-            incoming.setSeoUpdatedAt(anySeo ? now : null);
-            return;
+        Map<String, SeoTranslationSource> source = new HashMap<>();
+        if (existing != null && existing.getSeoTranslationSource() != null) {
+            source.putAll(existing.getSeoTranslationSource());
         }
 
+        if (existing == null) {
+            boolean anyCzech = SeoLang.CZECH.stream().anyMatch(f -> f.get(incoming) != null);
+            incoming.setSeoUpdatedAt(anyCzech ? now : null);
+            incoming.setSeoTranslatedAt(null);
+            for (SeoLang lang : SeoLang.values()) {
+                if (lang.hasContent(incoming)) {
+                    source.put(lang.key(), SeoTranslationSource.MANUAL);
+                }
+            }
+        } else {
+            boolean czechChanged = mergeFields(SeoLang.CZECH, incoming, existing);
+            for (SeoLang lang : SeoLang.values()) {
+                if (mergeFields(lang.fields(), incoming, existing)) {
+                    source.put(lang.key(), SeoTranslationSource.MANUAL);
+                }
+            }
+            if (incoming.getSeoSource() == null) {
+                incoming.setSeoSource(existing.getSeoSource());
+            }
+            incoming.setSeoUpdatedAt(czechChanged ? now : existing.getSeoUpdatedAt());
+            incoming.setSeoTranslatedAt(existing.getSeoTranslatedAt());
+        }
+        incoming.setSeoTranslationSource(source.isEmpty() ? null : source);
+    }
+
+    /** null pole převezme z existing; vrací true, pokud se některé poslané pole liší. */
+    private static boolean mergeFields(List<SeoLang.Field<?>> fields, ProductDAO incoming, ProductDAO existing) {
         boolean changed = false;
-        for (SeoField<?> f : CONTENT_FIELDS) {
-            if (f.isNull(incoming)) {
+        for (SeoLang.Field<?> f : fields) {
+            if (f.get(incoming) == null) {
                 f.copy(existing, incoming);
-            } else if (f.differs(incoming, existing)) {
+            } else if (!Objects.equals(f.get(incoming), f.get(existing))) {
                 changed = true;
             }
         }
-        if (SOURCE_FIELD.isNull(incoming)) {
-            SOURCE_FIELD.copy(existing, incoming);
-        }
-        incoming.setSeoUpdatedAt(changed ? now : existing.getSeoUpdatedAt());
+        return changed;
     }
 }

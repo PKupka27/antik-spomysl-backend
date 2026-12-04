@@ -27,6 +27,7 @@ import cz.antik.newsletter.model.antik.ProductStatus;
 import cz.antik.newsletter.model.antik.SeoAttributes;
 import cz.antik.newsletter.model.antik.SeoFaqItem;
 import cz.antik.newsletter.model.antik.SeoSource;
+import cz.antik.newsletter.model.antik.SeoTranslationSource;
 import cz.antik.newsletter.model.mappers.ProductMapper;
 import cz.antik.newsletter.model.mappers.SoldProductMapper;
 import cz.antik.newsletter.repository.CurrencyRatesRepository;
@@ -178,25 +179,62 @@ class ProductServiceImplSeoTest {
     }
 
     @Test
-    void update_onlyChangedSeoField_keepsOtherSeoAndProductFields() {
+    void update_onlyChangedCzechSeoField_bumpsSeoUpdatedAt_keepsOtherSeoAndProductFields() {
         Product saved = service.saveProduct(withCsEnSeo(baseProduct()));
         db.get(saved.getId()).setSeoUpdatedAt(Instant.parse("2026-01-01T00:00:00Z"));
 
         Product edit = baseProduct();
         edit.setId(saved.getId());
-        edit.setSeoDescriptionEn("New EN description.");
+        edit.setSeoDescription("Nový český popis.");
         edit.setSeoUpdatedAt(Instant.parse("2000-01-01T00:00:00Z")); // klient nemá co nastavovat
         service.saveProduct(edit);
 
         Product loaded = service.findByCustomId("k01234");
-        assertThat(loaded.getSeoDescriptionEn()).isEqualTo("New EN description.");
-        assertThat(loaded.getSeoDescription()).startsWith("Ručně malovaná");
+        assertThat(loaded.getSeoDescription()).isEqualTo("Nový český popis.");
+        assertThat(loaded.getSeoDescriptionEn()).startsWith("Hand-painted");
         assertThat(loaded.getSeoTitle()).isEqualTo("Secesní váza z českého skla | Antik");
         assertThat(loaded.getSeoUpdatedAt()).isAfter(Instant.parse("2026-01-01T00:00:00Z"));
         assertThat(loaded.getPrice()).isEqualTo(4500.0);
         assertThat(loaded.getStatus()).isEqualTo(ProductStatus.FOR_SALE);
         assertThat(loaded.getPublicated()).isEqualTo(Instant.parse("2026-11-01T10:00:00Z"));
         assertThat(loaded.getKeywords()).containsExactly("váza", "secese");
+    }
+
+    @Test
+    void update_changedTranslation_marksLanguageManual_doesNotBumpSeoUpdatedAt() {
+        Product saved = service.saveProduct(withCsEnSeo(baseProduct()));
+        ProductDAO stored = db.get(saved.getId());
+        stored.setSeoUpdatedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        stored.setSeoTranslatedAt(Instant.parse("2026-01-02T00:00:00Z"));
+        stored.setSeoTranslationSource(new HashMap<>(Map.of(
+            "en", SeoTranslationSource.MACHINE, "de", SeoTranslationSource.MACHINE)));
+
+        Product edit = baseProduct();
+        edit.setId(saved.getId());
+        edit.setSeoDescriptionDe("Neue deutsche Beschreibung.");
+        edit.setSeoTitleEn(stored.getSeoTitleEn()); // beze změny → en zůstává MACHINE
+        // klient nemá co nastavovat
+        edit.setSeoTranslatedAt(Instant.parse("2000-01-01T00:00:00Z"));
+        edit.setSeoTranslationSource(Map.of("fr", SeoTranslationSource.MANUAL));
+        service.saveProduct(edit);
+
+        ProductDAO loaded = db.get(saved.getId());
+        assertThat(loaded.getSeoDescriptionDe()).isEqualTo("Neue deutsche Beschreibung.");
+        assertThat(loaded.getSeoTranslationSource())
+            .containsEntry("de", SeoTranslationSource.MANUAL)
+            .containsEntry("en", SeoTranslationSource.MACHINE)
+            .doesNotContainKey("fr");
+        assertThat(loaded.getSeoUpdatedAt()).isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));
+        assertThat(loaded.getSeoTranslatedAt()).isEqualTo(Instant.parse("2026-01-02T00:00:00Z"));
+    }
+
+    @Test
+    void create_withTranslation_marksThatLanguageManual() {
+        Product saved = service.saveProduct(withCsEnSeo(baseProduct()));
+
+        ProductDAO loaded = db.get(saved.getId());
+        assertThat(loaded.getSeoTranslationSource()).containsOnly(Map.entry("en", SeoTranslationSource.MANUAL));
+        assertThat(loaded.getSeoTranslatedAt()).isNull();
     }
 
     @Test

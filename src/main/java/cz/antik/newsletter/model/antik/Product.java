@@ -94,6 +94,10 @@ public class Product {
     private Map<String, String> imageAltsFr;
     private SeoSource seoSource;
     private Instant seoUpdatedAt;
+    /** Kdy job naposledy přeložil česká SEO pole do en/de/fr; řídí server. */
+    private Instant seoTranslatedAt;
+    /** Původ překladu per jazyk (klíče en/de/fr); řídí server. */
+    private Map<String, SeoTranslationSource> seoTranslationSource;
 
     @Override
     public boolean equals(Object o) {
