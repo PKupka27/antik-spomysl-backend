@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -38,6 +40,14 @@ public class TranslationService {
     static final int SEO_LIMIT_PER_RUN = 100;
     static final int SEO_TITLE_MAX = 60;
     static final int SEO_DESCRIPTION_MAX = 160;
+    /** Kratší zbytek po zkrácení na celou větu se nepovažuje za použitelný meta popis. */
+    static final int SEO_DESCRIPTION_MIN_FIT = 50;
+
+    private static final Pattern SENTENCE_END = Pattern.compile(SeoLang.SENTENCE_END_REGEX);
+    /** Konec věty uvnitř textu: . ! ? (+ uzavírací uvozovka/závorka), mezera a další věta (ne malé písmeno ani číslo – „ca. 1905“). */
+    private static final Pattern INNER_SENTENCE_END = Pattern.compile("[.!?][\"')\\]]?(?=\\s+[^\\p{Ll}\\p{N}\\s])");
+    private static final Pattern BRAND_SUFFIX = Pattern.compile(SeoLang.BRAND_SUFFIX_REGEX,
+        Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private final ChatClient chatClient;
     private final ProductRepository productRepository;
@@ -253,8 +263,8 @@ public class TranslationService {
     /** Hodnota z odpovědi modelu, očištěná a omezená podle zdrojového českého pole. */
     private static Object translatedValue(String field, SeoLangTranslation lt, Object czech) {
         return switch (field) {
-            case "seoTitle" -> truncate(lt.seoTitle(), SEO_TITLE_MAX);
-            case "seoDescription" -> truncate(lt.seoDescription(), SEO_DESCRIPTION_MAX);
+            case "seoTitle" -> truncate(stripBrandSuffix(lt.seoTitle()), SEO_TITLE_MAX);
+            case "seoDescription" -> fitMetaDescription(lt.seoDescription(), SEO_DESCRIPTION_MAX);
             case "seoKeywords" -> lt.seoKeywords() == null ? null : lt.seoKeywords().stream()
                 .filter(Objects::nonNull).map(String::trim).filter(k -> !k.isEmpty())
                 .collect(Collectors.toCollection(LinkedHashSet::new)).stream().toList();
@@ -306,6 +316,39 @@ public class TranslationService {
         return (List<ImageAlt>) o;
     }
 
+    /** Odřízne značku webu na konci titulku („… | Antik“, „… - Antik Spomyšl“); web ji do &lt;title&gt; přidává sám. */
+    static String stripBrandSuffix(String title) {
+        if (title == null) {
+            return null;
+        }
+        return BRAND_SUFFIX.matcher(title).replaceFirst("");
+    }
+
+    /**
+     * Meta popis jako kompletní text končící větou (. ! ?), nejvýše max znaků.
+     * Delší text se zkrátí na poslední celou větu v limitu; když žádná není nebo by zbylo
+     * méně než {@value #SEO_DESCRIPTION_MIN_FIT} znaků, nebo text nekončí větou, vrátí null –
+     * useknutý popis („… Abholung in“) se nikdy neuloží a překlad se zkusí příště.
+     */
+    static String fitMetaDescription(String s, int max) {
+        if (s == null || s.isBlank()) {
+            return null;
+        }
+        String v = s.trim();
+        if (v.length() <= max) {
+            return SENTENCE_END.matcher(v).find() ? v : null;
+        }
+        Matcher m = INNER_SENTENCE_END.matcher(v);
+        int end = -1;
+        while (m.find() && m.end() <= max) {
+            end = m.end();
+        }
+        if (end < SEO_DESCRIPTION_MIN_FIT) {
+            return null;
+        }
+        return v.substring(0, end);
+    }
+
     /** Zkrátí na max znaků, pokud možno na hranici slova. */
     static String truncate(String s, int max) {
         if (s == null) {
@@ -334,7 +377,9 @@ public class TranslationService {
             Rules:
             - Fill only languages listed in "languages"; other languages must be null.
             - If a Czech field is missing or empty, return null for it.
-            - seoTitle: at most 60 characters. seoDescription: at most 160 characters.
+            - seoTitle: a natural product name for search results in the target language, at most 60 characters, NOT a literal translation (e.g. French "Diane chasseresse, groupe en verre de Železný Brod", not word-for-word). Keep place and maker names (Železný Brod, Spomyšl) unchanged. Do NOT add any site/brand suffix such as "| Antik", "| Antik Spomyšl" or "- Antik Spomyšl"; if the Czech title contains one, drop it. Use correct specialist vocabulary (e.g. German "Glasplastik" / "Glasskulptur", never "Glasplastur").
+            - seoDescription: a complete standalone meta description, at most 160 characters, ending with a sentence (. ! or ?). If a literal translation would exceed 160 characters, rewrite it shorter in the target language (keep the item, origin, dimensions, pickup). Never cut a sentence mid-way or leave a hanging preposition ("Abholung in", "retrait à", "pickup in").
+            - Price: if the Czech seoDescription or aiSummary contains a price (e.g. "3 900 Kč"), keep it in the translation, in CZK ("3 900 CZK" or "3,900 CZK" by language convention), and never drop it when shortening. If the Czech text has no price, do not invent one.
             - seoKeywords: natural search phrases a native speaker would type in the target language, not word-for-word translations; array of strings.
             - aiSummary: fluent factual summary in the target language.
             - seoFaq: array of {"question", "answer"}; translate both, keep the same number and order.

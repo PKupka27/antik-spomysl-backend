@@ -33,6 +33,15 @@ public enum SeoLang {
         }
     }
 
+    /**
+     * Konec kompletní věty: . ! ? případně za ní uzavírací uvozovka/závorka a bílé znaky.
+     * Stejný výraz používá Java (TranslationService) i Mongo filtr čekajících překladů.
+     */
+    public static final String SENTENCE_END_REGEX = "[.!?][\"')\\]]?\\s*$";
+
+    /** Značka webu na konci titulku („… | Antik“, „… – Antik Spomyšl“); web ji přidává sám. */
+    public static final String BRAND_SUFFIX_REGEX = "\\s*[|–-]\\s*Antik(\\s+Spomyšl)?\\s*$";
+
     /** Česká (zdrojová) SEO pole. */
     public static final List<Field<?>> CZECH = List.of(
         new Field<>("seoTitle", ProductDAO::getSeoTitle, ProductDAO::setSeoTitle),
