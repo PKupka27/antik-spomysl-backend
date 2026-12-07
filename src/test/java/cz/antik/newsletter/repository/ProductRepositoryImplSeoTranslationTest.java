@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import cz.antik.newsletter.model.antik.ProductDAO;
 import cz.antik.newsletter.model.antik.SeoTranslationSource;
@@ -100,5 +101,161 @@ class ProductRepositoryImplSeoTranslationTest {
             .thenReturn(UpdateResult.acknowledged(1, 1L, null));
 
         assertThat(repository.updateSeoTranslationIfUnchanged("p1", null, Map.of(), new Update())).isTrue();
+    }
+
+    // ─── oprava strojových překladů (useknutý popis, titulek se značkou) ───────
+
+    private static final Instant TRANSLATED = Instant.parse("2026-12-05T10:00:00Z");
+    private static final Instant UPDATED = Instant.parse("2026-12-04T10:00:00Z");
+
+    /** Produkt s českým SEO, přeložený po poslední změně, s kompletními popisy a čistými titulky. */
+    private static Document cleanTranslated() {
+        Document d = new Document("status", "FOR_SALE")
+            .append("seoTitle", "Skleněná plastika Diana lovkyně")
+            .append("seoDescription", "Skleněná plastika z Železného Brodu. Osobní odběr ve Spomyšli.")
+            .append("seoUpdatedAt", UPDATED)
+            .append("seoTranslatedAt", TRANSLATED)
+            .append("seoTranslationSource", new Document("en", "MACHINE").append("de", "MACHINE").append("fr", "MACHINE"));
+        d.append("seoTitleEn", "Glass sculpture Diana the huntress")
+            .append("seoTitleDe", "Glasplastik Diana als Jägerin")
+            .append("seoTitleFr", "Diane chasseresse, groupe en verre de Železný Brod")
+            .append("seoDescriptionEn", "Glass sculpture from Železný Brod. Pickup in Spomyšl.")
+            .append("seoDescriptionDe", "Glasplastik aus Železný Brod. Abholung in Spomyšl.")
+            .append("seoDescriptionFr", "Groupe en verre de Železný Brod. Retrait à Spomyšl (« sur place »).");
+        return d;
+    }
+
+    private static boolean pending(Document product) {
+        return FilterMatcher.matches(ProductRepositoryImpl.pendingSeoTranslationFilter(), product);
+    }
+
+    @Test
+    void cleanTranslatedProduct_notPending() {
+        assertThat(pending(cleanTranslated())).isFalse();
+    }
+
+    @Test
+    void machineDeDescriptionWithoutFinalStop_isPending() {
+        Document p = cleanTranslated().append("seoDescriptionDe", "Glasplastik aus Železný Brod. Abholung in");
+        assertThat(pending(p)).isTrue();
+    }
+
+    @Test
+    void deDescriptionWithoutFinalStop_noSourceYet_isPending() {
+        Document p = cleanTranslated().append("seoDescriptionDe", "Glasplastik aus Železný Brod. Abholung in");
+        p.remove("seoTranslationSource");
+        assertThat(pending(p)).isTrue();
+    }
+
+    @Test
+    void manualDeDescriptionWithoutFinalStop_notPending() {
+        Document p = cleanTranslated().append("seoDescriptionDe", "Glasplastik aus Železný Brod. Abholung in");
+        ((Document) p.get("seoTranslationSource")).append("de", "MANUAL");
+        assertThat(pending(p)).isFalse();
+    }
+
+    @Test
+    void enOrDeTitleWithBrandSuffix_isPending_unlessManual() {
+        assertThat(pending(cleanTranslated().append("seoTitleEn", "Glass Sculpture Diana Hunting | Antik"))).isTrue();
+        assertThat(pending(cleanTranslated().append("seoTitleDe", "Glasplastur Diana |  antik spomyšl "))).isTrue();
+
+        Document manual = cleanTranslated().append("seoTitleEn", "Glass Sculpture Diana Hunting | Antik");
+        ((Document) manual.get("seoTranslationSource")).append("en", "MANUAL");
+        assertThat(pending(manual)).isFalse();
+    }
+
+    @Test
+    void draft_neverPending() {
+        Document p = cleanTranslated().append("status", "DRAFT").append("seoDescriptionDe", "Abholung in");
+        assertThat(pending(p)).isFalse();
+    }
+
+    @Test
+    void projection_containsAllFieldsReadByFilterAndJob() {
+        repository.findPendingSeoTranslation(100);
+        ArgumentCaptor<Query> captor = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(captor.capture(), eq(ProductDAO.class));
+        assertThat(captor.getValue().getFieldsObject().keySet()).contains(
+            "status", "seoUpdatedAt", "seoTranslatedAt", "seoTranslationSource",
+            "seoTitle", "seoDescription", "aiSummary",
+            "seoTitleEn", "seoTitleDe", "seoTitleFr", "seoDescriptionEn", "seoDescriptionDe", "seoDescriptionFr");
+    }
+
+    /**
+     * Minimální vyhodnocení Mongo filtru nad dokumentem – jen operátory, které používá
+     * pendingSeoTranslationFilter ($and, $or, $ne, $nin, $not, $exists, regex, $expr/$gt, rovnost).
+     * Není to Mongo; reálné chování dotazu ověří až běh proti DB.
+     */
+    static final class FilterMatcher {
+        @SuppressWarnings("unchecked")
+        static boolean matches(Document filter, Document doc) {
+            for (Map.Entry<String, Object> e : filter.entrySet()) {
+                String key = e.getKey();
+                Object cond = e.getValue();
+                boolean ok = switch (key) {
+                    case "$and" -> ((List<Document>) cond).stream().allMatch(f -> matches(f, doc));
+                    case "$or" -> ((List<Document>) cond).stream().anyMatch(f -> matches(f, doc));
+                    case "$expr" -> expr((Document) cond, doc);
+                    default -> field(get(doc, key), cond);
+                };
+                if (!ok) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static Object get(Document doc, String path) {
+            Object cur = doc;
+            for (String part : path.split("\\.")) {
+                if (cur instanceof Document d) {
+                    cur = d.get(part);
+                } else if (cur instanceof List<?> l && part.matches("\\d+")) {
+                    int i = Integer.parseInt(part);
+                    cur = i < l.size() ? l.get(i) : null;
+                } else {
+                    return null;
+                }
+            }
+            return cur;
+        }
+
+        @SuppressWarnings("unchecked")
+        private static boolean field(Object value, Object cond) {
+            if (cond instanceof Pattern p) {
+                return value instanceof String s && p.matcher(s).find();
+            }
+            if (cond instanceof Document ops && !ops.isEmpty() && ops.keySet().iterator().next().startsWith("$")) {
+                for (Map.Entry<String, Object> op : ops.entrySet()) {
+                    boolean ok = switch (op.getKey()) {
+                        case "$ne" -> !java.util.Objects.equals(value, op.getValue());
+                        case "$nin" -> ((List<Object>) op.getValue()).stream()
+                            .noneMatch(x -> java.util.Objects.equals(x, value));
+                        case "$exists" -> (value != null) == (Boolean) op.getValue();
+                        case "$not" -> !field(value, op.getValue());
+                        default -> throw new IllegalArgumentException("Unsupported operator " + op.getKey());
+                    };
+                    if (!ok) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            return java.util.Objects.equals(value, cond);
+        }
+
+        @SuppressWarnings("unchecked")
+        private static boolean expr(Document e, Document doc) {
+            List<Object> args = (List<Object>) e.get("$gt");
+            if (args == null) {
+                throw new IllegalArgumentException("Unsupported $expr " + e.toJson());
+            }
+            Object a = get(doc, ((String) args.get(0)).substring(1));
+            Object b = get(doc, ((String) args.get(1)).substring(1));
+            if (a == null) {
+                return false;
+            }
+            return b == null || ((Comparable<Object>) a).compareTo(b) > 0;
+        }
     }
 }

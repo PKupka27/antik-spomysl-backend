@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.model.antik.ProductDAO;
@@ -282,12 +283,31 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
             new Document("seoAttributes", new Document("$nin", Arrays.asList(null, new Document()))),
             new Document("imageAlts.0", new Document("$exists", true))
         );
-        List<Document> needsTranslation = List.of(
+        List<Document> needsTranslation = new ArrayList<>(List.of(
             new Document("seoTranslatedAt", null),
             new Document("$expr", new Document("$gt", List.of("$seoUpdatedAt", "$seoTranslatedAt")))
-        );
+        ));
+        // strojový překlad, který je třeba opravit: useknutý meta popis / titulek se značkou webu
+        for (SeoLang lang : SeoLang.values()) {
+            String suffix = lang.fields().get(0).name().substring("seoTitle".length()); // En/De/Fr
+            needsTranslation.add(notManual(lang).append("seoDescription" + suffix, new Document("$nin", Arrays.asList(null, ""))
+                .append("$not", Pattern.compile(SeoLang.SENTENCE_END_REGEX))));
+            if (lang != SeoLang.FR) {
+                needsTranslation.add(notManual(lang).append("seoTitle" + suffix,
+                    Pattern.compile(BRAND_SUFFIX_IN_TITLE, Pattern.CASE_INSENSITIVE)));
+            }
+        }
         return new Document("status", new Document("$ne", ProductStatus.DRAFT.name()))
             .append("$and", List.of(new Document("$or", hasCzechSeo), new Document("$or", needsTranslation)));
+    }
+
+    /** EN/DE titulek uložený se značkou webu („… | Antik“), kterou web přidává sám. */
+    static final String BRAND_SUFFIX_IN_TITLE = "\\|\\s*Antik(\\s+Spomyšl)?\\s*$";
+
+    /** Jazyk není ruční překlad (MANUAL s hodnotou se nepřepisuje). */
+    private static Document notManual(SeoLang lang) {
+        return new Document("seoTranslationSource." + lang.key(),
+            new Document("$ne", SeoTranslationSource.MANUAL.name()));
     }
 
     private static Document seoProjection() {

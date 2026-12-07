@@ -108,7 +108,7 @@ class TranslationServiceSeoTest {
     private static SeoLangTranslation lang(String suffix) {
         return new SeoLangTranslation(
             "Art Nouveau glass vase " + suffix,
-            "Hand-painted vase c. 1905 " + suffix,
+            "Hand-painted vase c. 1905 " + suffix + ".", // meta popis musí končit větou
             List.of("art nouveau vase " + suffix, "bohemian glass " + suffix),
             "Summary " + suffix,
             List.of(new SeoFaqItem("Original? " + suffix, "Yes. " + suffix)),
@@ -329,5 +329,133 @@ class TranslationServiceSeoTest {
         assertThat(longTitle).startsWith(t);
         assertThat(t).doesNotEndWith(" ");
         assertThat(TranslationService.truncate("Krátký", 60)).isEqualTo("Krátký");
+    }
+
+    // ─── meta popis jen jako kompletní věty ───────────────────────────────────
+
+    private static final String DE_162 = "Glasplastik Diana als Jägerin aus Železný Brod, um 1960, Höhe 32 cm."
+        + " Sehr guter, gepflegter Zustand, signiert, ohne Beschädigung."
+        + " Persönliche Abholung in Spomyšl.";
+
+    @Test
+    void fitMetaDescription_tooLong_cutsToLastCompleteSentence() {
+        assertThat(DE_162).hasSize(162);
+
+        String fit = TranslationService.fitMetaDescription(DE_162, 160);
+
+        assertThat(fit).isEqualTo("Glasplastik Diana als Jägerin aus Železný Brod, um 1960, Höhe 32 cm."
+            + " Sehr guter, gepflegter Zustand, signiert, ohne Beschädigung.");
+        assertThat(fit).doesNotContain("Abholung in");
+    }
+
+    @Test
+    void fitMetaDescription_shortCompleteSentence_unchanged() {
+        String d = "Glasplastik Diana als Jägerin aus Železný Brod, um 1960. Abholung in Spomyšl.";
+        assertThat(TranslationService.fitMetaDescription(d, 160)).isEqualTo(d);
+        assertThat(TranslationService.fitMetaDescription("  Vase (um 1905).\n", 160)).isEqualTo("Vase (um 1905).");
+        assertThat(TranslationService.fitMetaDescription("Was kostet die \"Diana?\"", 160)).isEqualTo("Was kostet die \"Diana?\"");
+    }
+
+    @Test
+    void fitMetaDescription_hangingPreposition_isNull() {
+        assertThat(TranslationService.fitMetaDescription(
+            "Glasplastik Diana als Jägerin aus Železný Brod, um 1960. Abholung in", 160)).isNull();
+        assertThat(TranslationService.fitMetaDescription("Groupe en verre de Železný Brod, retrait à", 160)).isNull();
+    }
+
+    @Test
+    void fitMetaDescription_nullOrBlank_isNull() {
+        assertThat(TranslationService.fitMetaDescription(null, 160)).isNull();
+        assertThat(TranslationService.fitMetaDescription("   ", 160)).isNull();
+    }
+
+    @Test
+    void fitMetaDescription_tooLong_noUsableSentence_isNull() {
+        // jediná věta přes limit
+        assertThat(TranslationService.fitMetaDescription("x".repeat(170) + ".", 160)).isNull();
+        // celá věta v limitu by byla kratší než minimum
+        assertThat(TranslationService.fitMetaDescription("Vase, um 1905. " + "y".repeat(160) + ".", 160)).isNull();
+        // „ca. 1960“ není konec věty
+        String abbr = "Glasplastik Diana, ca. 1960 " + "z".repeat(140) + ".";
+        assertThat(TranslationService.fitMetaDescription(abbr, 160)).isNull();
+    }
+
+    @Test
+    void longDescriptionFromModel_storedAsCompleteSentences_hangingOne_notStored() {
+        ProductDAO p = czProduct("p1");
+        when(productRepository.findPendingSeoTranslation(anyInt())).thenReturn(List.of(p));
+        SeoLangTranslation en = lang("en");
+        SeoLangTranslation de = withDescription(lang("de"), DE_162);
+        SeoLangTranslation fr = withDescription(lang("fr"), "Groupe en verre de Železný Brod, vers 1960, retrait à");
+        modelReturns(List.of(new SeoTranslation("p1", en, de, fr)));
+
+        SeoTranslationRun run = service.translatePendingSeo();
+
+        assertThat(run.partial()).isEqualTo(1);
+        Document s = set(capturedUpdate("p1"));
+        assertThat((String) s.get("seoDescriptionDe")).endsWith("ohne Beschädigung.");
+        assertThat(s).doesNotContainKey("seoDescriptionFr").doesNotContainKey("seoTranslatedAt");
+        assertThat(s.get("seoDescriptionEn")).isEqualTo("Hand-painted vase c. 1905 en.");
+    }
+
+    private static SeoLangTranslation withDescription(SeoLangTranslation t, String description) {
+        return new SeoLangTranslation(t.seoTitle(), description, t.seoKeywords(), t.aiSummary(), t.seoFaq(),
+            t.seoAttributes(), t.imageAlts());
+    }
+
+    // ─── titulek bez značky webu ──────────────────────────────────────────────
+
+    @Test
+    void seoTitle_brandSuffixStripped() {
+        ProductDAO p = czProduct("p1");
+        when(productRepository.findPendingSeoTranslation(anyInt())).thenReturn(List.of(p));
+        SeoLangTranslation en = lang("en");
+        en = new SeoLangTranslation("Glass Sculpture Diana Hunting | Antik", en.seoDescription(), en.seoKeywords(),
+            en.aiSummary(), en.seoFaq(), en.seoAttributes(), en.imageAlts());
+        SeoLangTranslation de = lang("de");
+        de = new SeoLangTranslation("Glasplastik Diana als Jägerin - ANTIK SPOMYŠL", de.seoDescription(), de.seoKeywords(),
+            de.aiSummary(), de.seoFaq(), de.seoAttributes(), de.imageAlts());
+        modelReturns(List.of(new SeoTranslation("p1", en, de, lang("fr"))));
+
+        service.translatePendingSeo();
+
+        Document s = set(capturedUpdate("p1"));
+        assertThat(s.get("seoTitleEn")).isEqualTo("Glass Sculpture Diana Hunting");
+        assertThat(s.get("seoTitleDe")).isEqualTo("Glasplastik Diana als Jägerin");
+    }
+
+    @Test
+    void stripBrandSuffix_onlyTrailingBrand() {
+        assertThat(TranslationService.stripBrandSuffix("Glass Sculpture Diana Hunting | Antik"))
+            .isEqualTo("Glass Sculpture Diana Hunting");
+        assertThat(TranslationService.stripBrandSuffix("Diane chasseresse – Antik Spomyšl"))
+            .isEqualTo("Diane chasseresse");
+        assertThat(TranslationService.stripBrandSuffix("Antik Vase aus Böhmen")).isEqualTo("Antik Vase aus Böhmen");
+        assertThat(TranslationService.stripBrandSuffix("Antike Uhr")).isEqualTo("Antike Uhr");
+        assertThat(TranslationService.stripBrandSuffix(null)).isNull();
+    }
+
+    @Test
+    void truncate_titleBehaviourUnchanged() {
+        String longTitle = "Glass sculpture Diana the huntress from Železný Brod, Czechoslovakia 1960";
+        assertThat(TranslationService.truncate(longTitle, 60))
+            .isEqualTo("Glass sculpture Diana the huntress from Železný Brod");
+        assertThat(TranslationService.truncate("  Krátký titulek  ", 60)).isEqualTo("Krátký titulek");
+    }
+
+    @Test
+    void systemPrompt_containsNewTitleDescriptionAndPriceRules() {
+        when(productRepository.findPendingSeoTranslation(anyInt())).thenReturn(List.of(czProduct("p1")));
+        modelReturns(List.of(full("p1")));
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+
+        service.translatePendingSeo();
+
+        verify(requestSpec).system(system.capture());
+        assertThat(system.getValue())
+            .contains("NOT a literal translation", "Do NOT add any site/brand suffix", "never \"Glasplastur\"",
+                "ending with a sentence", "Never cut a sentence mid-way", "3 900 CZK", "do not invent one",
+                "Preserve product codes, brand names and proper nouns")
+            .doesNotContain("seoTitle: at most 60 characters. seoDescription: at most 160 characters.");
     }
 }
