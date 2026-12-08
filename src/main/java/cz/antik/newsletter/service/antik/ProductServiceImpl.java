@@ -55,6 +55,8 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public Page<Product> search(ProductFilterRequest filter, Pageable pageable, Sort sort) {
         filter.setLoggedIn(isLoggedIn());
+        // tělo požadavku smí oprávnění jen snížit (web posílá false), zvýšit jen role ADMIN
+        filter.setFromAdmin(isAdmin() && filter.isFromAdmin());
         Page<ProductDAO> page = productRepository.search(filter, pageable, sort);
         return page.map(this::convertEntityToDTO);
     }
@@ -126,7 +128,17 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public List<Product> getNewestProducts() {
-        return productRepository.findFirst6ByOrderByPublicatedDesc().stream().map(productDAO -> convertEntityToDTO(productDAO)).toList();
+        // přes search, aby platila stejná pravidla viditelnosti (DRAFT pryč, půjčovna jen pro přihlášené)
+        ProductFilterRequest f = new ProductFilterRequest();
+        f.setLimit(6);
+        f.setStatuses(List.of(
+            ProductStatus.FOR_SALE,
+            ProductStatus.DISCOUNTED,
+            ProductStatus.BOOKED,
+            ProductStatus.SOLD,
+            ProductStatus.LENT,
+            ProductStatus.TRAITORS));
+        return search(f, PageRequest.of(0, 6), Sort.by(Sort.Direction.DESC, "publicated")).getContent();
     }
 
     @Override
@@ -287,6 +299,13 @@ public class ProductServiceImpl implements ProductService {
         return authentication != null
                && authentication.isAuthenticated()
                && !"anonymousUser".equals(authentication.getPrincipal());
+    }
+
+    private boolean isAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null
+               && authentication.isAuthenticated()
+               && authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
 }
