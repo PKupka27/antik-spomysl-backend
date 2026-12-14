@@ -55,8 +55,16 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public Page<Product> search(ProductFilterRequest filter, Pageable pageable, Sort sort) {
         filter.setLoggedIn(isLoggedIn());
+        boolean admin = isAdmin();
+        if (filter.isFromAdmin() && !admin) {
+            // Administrace žádá fromAdmin:true, ale token chybí nebo je prošlý. Endpoint je permitAll,
+            // takže by to tiše skončilo jako anonym bez DRAFT a půjčovny. 401 spustí v administraci
+            // refresh tokenu a zopakování požadavku. Přihlášený ne-admin dostane 403.
+            throw new ApiException(isLoggedIn() ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED,
+                                   "fromAdmin vyžaduje přihlášení s rolí ADMIN");
+        }
         // tělo požadavku smí oprávnění jen snížit (web posílá false), zvýšit jen role ADMIN
-        filter.setFromAdmin(isAdmin() && filter.isFromAdmin());
+        filter.setFromAdmin(admin && filter.isFromAdmin());
         Page<ProductDAO> page = productRepository.search(filter, pageable, sort);
         return page.map(this::convertEntityToDTO);
     }
