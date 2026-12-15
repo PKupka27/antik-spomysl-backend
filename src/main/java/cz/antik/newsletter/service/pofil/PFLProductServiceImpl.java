@@ -80,6 +80,10 @@ public class PFLProductServiceImpl implements PFLProductService {
         });
     }
 
+    /**
+     * Mění jen vatIncluded na načteném dokumentu – ostatní pole (vč. priceCzk) se při save() zachovají.
+     * DAO nestavět z DTO klienta (toDAO), jinak by se nevyplněná pole přepsala na null.
+     */
     @Override
     public PFLProductDTO patchVatIncluded(Integer pofilId, Boolean vatIncluded) {
         PFLProductDAO dao = productRepository.findByPofilId(pofilId)

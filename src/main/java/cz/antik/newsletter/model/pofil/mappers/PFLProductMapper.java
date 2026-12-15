@@ -17,6 +17,8 @@ public interface PFLProductMapper {
     @Mapping(target = "bidCount", source = "auctionBidCount")
     PFLProductDTO toDTO(PFLProductDAO dao);
 
+    // priceCzk je jen pro čtení: z DTO od klienta se nikdy nepřebírá (plní ho migrace).
+    @Mapping(target = "priceCzk", ignore = true)
     @Mapping(target = "auctionCurrentBid", source = "currentBid")
     @Mapping(target = "auctionBidCount", source = "bidCount")
     PFLProductDAO toDAO(PFLProductDTO dto);

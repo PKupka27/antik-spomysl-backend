@@ -36,6 +36,7 @@ import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
+import cz.antik.newsletter.model.pofil.dto.PFLProductDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 import cz.antik.newsletter.repository.pofil.PFLOrderRepository;
 import cz.antik.newsletter.repository.pofil.PFLProductRepository;
@@ -77,6 +78,7 @@ class PFLOrderServiceImplIntegrationTest {
     @Autowired MongoTemplate mongoTemplate;
     @Autowired PFLShippingConfigRepository shippingConfigRepository;
     @Autowired PFLShippingConfigRunner shippingConfigRunner;
+    @Autowired PFLProductService productService;
 
     @BeforeEach
     void setUp() {
@@ -452,6 +454,45 @@ class PFLOrderServiceImplIntegrationTest {
         PFLProductDAO p = productRepository.findByPofilId(301).orElseThrow();
         assertThat(p.getStock()).isEqualTo(0);
         assertThat(p.getAdminStatus()).isEqualTo("SOLD");
+    }
+
+    // ─── priceCzk se nesmí ztratit při zápisech do pflProducts ───────────────
+
+    private PFLProductDAO savedProductWithPriceCzk(int pofilId, int stock, Long priceCzk) {
+        PFLProductDAO p = savedProduct(pofilId, stock);
+        p.setPriceCzk(priceCzk);
+        return productRepository.save(p);
+    }
+
+    /** Admin PATCH (patchVatIncluded) ukládá celý dokument přes save() → priceCzk zůstane. */
+    @Test
+    void priceCzk_preservedByPatchVatIncluded() {
+        savedProductWithPriceCzk(700, 1, 54L);
+
+        PFLProductDTO dto = productService.patchVatIncluded(700, true);
+
+        PFLProductDAO p = productRepository.findByPofilId(700).orElseThrow();
+        assertThat(p.getVatIncluded()).isTrue();
+        assertThat(p.getPriceCzk()).isEqualTo(54L);
+        assertThat(p.getPrice()).isEqualTo(10.0);
+        assertThat(dto.getPriceCzk()).isEqualTo(54L);
+    }
+
+    /** Prodej přes objednávku (SOLD) i storno (vrácení skladu) zachovají priceCzk. */
+    @Test
+    void priceCzk_preservedBySoldAndCancel() {
+        savedProductWithPriceCzk(701, 1, 54L);
+
+        PFLOrderDTO order = orderService.createOrder(orderRequest(701));
+        PFLProductDAO sold = productRepository.findByPofilId(701).orElseThrow();
+        assertThat(sold.getAdminStatus()).isEqualTo("SOLD");
+        assertThat(sold.getPriceCzk()).isEqualTo(54L);
+        assertThat(sold.getPrice()).isEqualTo(10.0);
+
+        orderService.updateStatus(order.getOrderNumber(), "CANCELLED", null);
+        PFLProductDAO restored = productRepository.findByPofilId(701).orElseThrow();
+        assertThat(restored.getAdminStatus()).isEqualTo("FOR_SALE");
+        assertThat(restored.getPriceCzk()).isEqualTo(54L);
     }
 
     /** qty=6 on stock=5 → 409 with availableStock. */

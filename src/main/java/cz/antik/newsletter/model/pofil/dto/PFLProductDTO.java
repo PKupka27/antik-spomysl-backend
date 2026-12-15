@@ -23,6 +23,8 @@ public class PFLProductDTO {
 
     private Double price;
     private Double priceOriginal;
+    /** Cena v celých Kč (jen pro čtení – klient ji nemění, toDAO ji ignoruje). null = nemigrováno. */
+    private Long priceCzk;
     private Integer categoryId;
     private List<Integer> categoryIds;
     private String categoryName;
