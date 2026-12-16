@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import cz.antik.newsletter.model.pofil.dao.PFLShippingCountryEntry;
 import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
@@ -12,7 +13,8 @@ import cz.antik.newsletter.model.pofil.dto.PFLShippingOptionDTO;
 /**
  * Single source of truth for pofil shipping methods.
  * <p>
- * Prices live in Mongo {@code pflShippingConfig} (per country {@code rates}, EUR); a missing key means
+ * Prices live in Mongo {@code pflShippingConfig} (per country {@code ratesCzk} v Kč = hlavní,
+ * legacy {@code rates} v EUR = fallback round(EUR × kurz)); a key missing in both means
  * the method is not offered in that country. Personal pickup (1) is always available and free and is
  * never stored in {@code rates}.
  */
@@ -56,25 +58,47 @@ public final class PFLShippingMethods {
     }
 
     /**
-     * Builds the methods offered in a country: personal pickup (free) plus every known postal method
-     * that has a rate and is allowed for the country. Sorted by id.
+     * Cena způsobu v Kč: ratesCzk[key], jinak round(rates[key] × kurz); null = v zemi se nenabízí.
      */
-    public static List<PFLShippingOptionDTO> buildMethods(PFLShippingCountryEntry country) {
+    public static Long costCzk(PFLShippingCountryEntry country, String methodKey, double rate) {
+        if (country == null) return null;
+        Map<String, Long> czk = country.getRatesCzk();
+        if (czk != null && czk.get(methodKey) != null) {
+            return czk.get(methodKey);
+        }
+        Map<String, Double> eur = country.getRates();
+        if (eur != null && eur.get(methodKey) != null) {
+            return PFLPricing.czkFromEur(eur.get(methodKey), rate);
+        }
+        return null;
+    }
+
+    /**
+     * Builds the methods offered in a country: personal pickup (free) plus every known postal method
+     * that has a rate (ratesCzk or legacy rates) and is allowed for the country. Sorted by id.
+     * costCzk je hlavní, cost = zobrazené EUR nahoru na celé euro.
+     */
+    public static List<PFLShippingOptionDTO> buildMethods(PFLShippingCountryEntry country, double rate) {
         List<PFLShippingOptionDTO> methods = new ArrayList<>();
         methods.add(PFLShippingOptionDTO.builder()
-            .id(PERSONAL_PICKUP).name(NAMES.get(PERSONAL_PICKUP)).cost(0.0).build());
-        if (country != null && country.getRates() != null) {
-            country.getRates().forEach((idStr, cost) -> {
+            .id(PERSONAL_PICKUP).name(NAMES.get(PERSONAL_PICKUP)).cost(0.0).costCzk(0L).build());
+        if (country != null) {
+            Set<String> keys = new TreeSet<>();
+            if (country.getRatesCzk() != null) keys.addAll(country.getRatesCzk().keySet());
+            if (country.getRates() != null) keys.addAll(country.getRates().keySet());
+            for (String idStr : keys) {
                 int id;
                 try {
                     id = Integer.parseInt(idStr);
                 } catch (NumberFormatException e) {
-                    return; // skip invalid method id keys
+                    continue; // skip invalid method id keys
                 }
-                if (POSTAL.contains(id) && cost != null && isAllowedForCountry(id, country.getCode())) {
-                    methods.add(PFLShippingOptionDTO.builder().id(id).name(NAMES.get(id)).cost(cost).build());
-                }
-            });
+                if (!POSTAL.contains(id) || !isAllowedForCountry(id, country.getCode())) continue;
+                Long czk = costCzk(country, idStr, rate);
+                if (czk == null) continue;
+                methods.add(PFLShippingOptionDTO.builder().id(id).name(NAMES.get(id))
+                    .costCzk(czk).cost(PFLPricing.eurFromCzkDouble(czk, rate)).build());
+            }
         }
         methods.sort(Comparator.comparingInt(PFLShippingOptionDTO::getId));
         return methods;

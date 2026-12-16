@@ -3,6 +3,7 @@ package cz.antik.newsletter.controller.pofil;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,16 +28,19 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import cz.antik.newsletter.model.pofil.dao.PFLArchivedProductDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.repository.pofil.PFLSoldProductRepository;
+import cz.antik.newsletter.service.pofil.PFLExchangeRateService;
 
 @ExtendWith(MockitoExtension.class)
 class PFLSoldProductControllerTest {
 
     @Mock MongoTemplate mongoTemplate;
+    @Mock PFLExchangeRateService exchangeRateService;
     MockMvc mvc;
 
     @BeforeEach
     void setUp() {
-        PFLSoldProductController controller = new PFLSoldProductController(new PFLSoldProductRepository(mongoTemplate));
+        lenient().when(exchangeRateService.eurCzk()).thenReturn(27.0);
+        PFLSoldProductController controller = new PFLSoldProductController(new PFLSoldProductRepository(mongoTemplate), exchangeRateService);
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new PFLRestControllerAdvice()).build();
     }
 
@@ -107,13 +111,37 @@ class PFLSoldProductControllerTest {
     void missingSoldOrderNumber_fallsBackToReservedOrders() {
         PFLProductDAO p = stramberk();
         p.setSoldOrderNumber(null);
-        assertThat(PFLSoldProductController.toDTO(p).getReservedOrders()).containsExactly("202600025");
-        assertThat(PFLSoldProductController.toDTO(p).getSoldOrderNumber()).isNull();
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getReservedOrders()).containsExactly("202600025");
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getSoldOrderNumber()).isNull();
     }
 
     @Test
     void invalidPaging_returns400() throws Exception {
         mvc.perform(get("/pofil/sold-products").param("size", "500")).andExpect(status().isBadRequest());
         mvc.perform(get("/pofil/sold-products").param("page", "-1")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void toDTO_priceFromPriceCzk_eurRoundedUp() {
+        PFLProductDAO p = stramberk();
+        p.setPriceCzk(55L);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPriceCzk()).isEqualTo(55L);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(3.0);
+    }
+
+    @Test
+    void toDTO_missingPriceCzk_fallsBackToEurTimesRate() {
+        PFLProductDAO p = stramberk(); // price 4.5, bez priceCzk → round(121.5) = 122 Kč → 5 €
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPriceCzk()).isEqualTo(122L);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(5.0);
+    }
+
+    @Test
+    void list_projectionIncludesPriceCzk() throws Exception {
+        when(mongoTemplate.count(any(Query.class), eq(PFLProductDAO.class))).thenReturn(0L);
+        mvc.perform(get("/pofil/sold-products")).andExpect(status().isOk());
+        ArgumentCaptor<Query> cap = ArgumentCaptor.forClass(Query.class);
+        verify(mongoTemplate).find(cap.capture(), eq(PFLProductDAO.class));
+        assertThat(cap.getValue().getFieldsObject().toJson()).contains("\"priceCzk\"");
     }
 }

@@ -19,6 +19,8 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -33,6 +35,8 @@ import java.util.stream.IntStream;
 import cz.antik.newsletter.model.pofil.dao.PFLCounterDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLOrderDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
+import cz.antik.newsletter.model.pofil.dao.PFLShippingCountryEntry;
+import cz.antik.newsletter.model.pofil.dao.PFLShippingConfigDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLCreateOrderRequest;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderDTO;
 import cz.antik.newsletter.model.pofil.dto.PFLOrderItemDTO;
@@ -594,18 +598,17 @@ class PFLOrderServiceImplIntegrationTest {
     }
 
     /**
-     * getShippingOptions("DE") returns rates from the seeded config (DE: method2=2.2, method3=4.4).
+     * getShippingOptions("DE") returns rates from the seeded config (ratesCzk: method2=59 Kč;
+     * method 3 = cenné psaní je jen pro CZ, takže v DE chybí).
      */
     @Test
     void getShippingOptions_DE_returnsConfiguredRates() {
         List<PFLShippingOptionDTO> options = orderService.getShippingOptions("DE");
-        assertThat(options).hasSize(3); // pickup + method 2 + method 3
+        assertThat(options).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2);
         PFLShippingOptionDTO method2 = options.stream()
             .filter(o -> o.getId() == 2).findFirst().orElseThrow();
-        assertThat(method2.getCost()).isEqualTo(2.2);
-        PFLShippingOptionDTO method3 = options.stream()
-            .filter(o -> o.getId() == 3).findFirst().orElseThrow();
-        assertThat(method3.getCost()).isEqualTo(4.4);
+        assertThat(method2.getCostCzk()).isEqualTo(59L);
+        assertThat(method2.getCost()).isEqualTo(3.0); // 59 / 27 = 2,19 → 3
     }
 
     /**
@@ -831,5 +834,85 @@ class PFLOrderServiceImplIntegrationTest {
             .paymentOptionId(2)
             .termsAccepted(true)
             .build();
+    }
+
+    // ─── objednávka v Kč (kurz EUR_CZK chybí → výchozí 27) ───────────────────
+
+    private void savedProductCzk(int pofilId, int stock, Double price, Long priceCzk, Integer discount) {
+        PFLProductDAO p = savedProduct(pofilId, stock);
+        p.setPrice(price);
+        p.setPriceCzk(priceCzk);
+        p.setDiscount(discount);
+        productRepository.save(p);
+    }
+
+    /** Dočasně nahradí shipping config a po testu vrátí seed (ostatní testy s ním počítají). */
+    private void withShippingConfig(PFLShippingCountryEntry country, Runnable body) {
+        var original = shippingConfigRepository.findById("default").orElseThrow();
+        try {
+            shippingConfigRepository.save(PFLShippingConfigDAO.builder()
+                .id("default").countries(List.of(country)).build());
+            body.run();
+        } finally {
+            shippingConfigRepository.save(original);
+        }
+    }
+
+    private PFLCreateOrderRequest czkRequest(int pofilId, int qty, int shippingId, int paymentId) {
+        PFLCreateOrderRequest r = orderRequestQty(pofilId, qty);
+        r.setShippingOptionId(shippingId);
+        r.setPaymentOptionId(paymentId);
+        return r;
+    }
+
+    @Test
+    void czk_a_priceCzk55_ratesCzk110() {
+        savedProductCzk(800, 1, 2.04, 55L, 0);
+        withShippingConfig(PFLShippingCountryEntry.builder()
+                .code("CZ").name("CZ").enabled(true).ratesCzk(new HashMap<>(Map.of("2", 110L))).build(),
+            () -> {
+                PFLOrderDTO o = orderService.createOrder(czkRequest(800, 1, 2, 1));
+                assertThat(o.getItems().get(0).getPriceCzk()).isEqualTo(55L);
+                assertThat(o.getItems().get(0).getPrice()).isEqualTo(3.0);
+                assertThat(o.getSubtotalCzk()).isEqualTo(55L);
+                assertThat(o.getSubtotal()).isEqualTo(3.0);
+                assertThat(o.getShippingCostCzk()).isEqualTo(110L);
+                assertThat(o.getShippingCost()).isEqualTo(5.0);
+                assertThat(o.getTotalCzk()).isEqualTo(165L);
+                assertThat(o.getTotal()).isEqualTo(8.0);
+                assertThat(o.getCurrency()).isEqualTo("CZK");
+                assertThat(o.getExchangeRateEurCzk()).isEqualTo(27.0);
+            });
+    }
+
+    @Test
+    void czk_b_twoTimes54_legacyEurShippingFallback() {
+        savedProductCzk(801, 2, 2.0, 54L, 0);
+        withShippingConfig(PFLShippingCountryEntry.builder()
+                .code("CZ").name("CZ").enabled(true).rates(new HashMap<>(Map.of("2", 4.0))).build(),
+            () -> {
+                PFLOrderDTO o = orderService.createOrder(czkRequest(801, 2, 2, 1));
+                assertThat(o.getShippingCostCzk()).isEqualTo(108L);
+                assertThat(o.getTotalCzk()).isEqualTo(216L);
+                assertThat(o.getSubtotal()).isEqualTo(4.0);
+                assertThat(o.getShippingCost()).isEqualTo(4.0);
+                assertThat(o.getTotal()).isEqualTo(8.0);
+            });
+    }
+
+    @Test
+    void czk_c_missingPriceCzk_fallback54() {
+        savedProductCzk(802, 1, 2.0, null, 0);
+        PFLOrderDTO o = orderService.createOrder(czkRequest(802, 1, 1, 2));
+        assertThat(o.getItems().get(0).getPriceCzk()).isEqualTo(54L);
+        assertThat(o.getTotalCzk()).isEqualTo(54L);
+    }
+
+    @Test
+    void czk_e_personalPickup_zero() {
+        savedProductCzk(804, 1, 2.0, 54L, 0);
+        PFLOrderDTO o = orderService.createOrder(czkRequest(804, 1, 1, 2));
+        assertThat(o.getShippingCostCzk()).isZero();
+        assertThat(o.getShippingCost()).isZero();
     }
 }

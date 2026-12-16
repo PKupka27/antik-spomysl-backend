@@ -113,6 +113,7 @@ class PFLSecurityWebMvcTest {
     @MockitoBean cz.antik.newsletter.model.pofil.mappers.PFLArchivedProductMapper archivedMapper;
     @MockitoBean PFLShippingConfigRepository shippingConfigRepository;
     @MockitoBean cz.antik.newsletter.repository.pofil.PFLSoldProductRepository soldRepository;
+    @MockitoBean cz.antik.newsletter.service.pofil.PFLExchangeRateService exchangeRateService;
 
     @Autowired FilterChainProxy springSecurityFilterChain;
     @Autowired JwtUtils jwtUtils;

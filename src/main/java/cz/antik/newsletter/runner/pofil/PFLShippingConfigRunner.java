@@ -21,8 +21,9 @@ import lombok.RequiredArgsConstructor;
  * On every startup, creates the default shipping configuration document if it does not yet exist.
  * An existing document is NEVER overwritten (admin edits via PUT /pofil/shipping/config are preserved).
  *
- * <p>Default rates (EUR): method 2 (registered letter) = 2.2, method 3 (insured letter) = 4.4.
- * Method 1 (personal pickup) is always available at 0 EUR and is NOT stored in the rates map.
+ * <p>Default rates v Kč (hlavní, ratesCzk): method 2 = 59 Kč, method 3 (insured letter) = 119 Kč;
+ * legacy EUR rates: 2 = 2.2, 3 = 4.4. Method 1 (personal pickup) is always available at 0 Kč
+ * and is NOT stored in the rates maps.
  */
 @Component
 @RequiredArgsConstructor
@@ -40,14 +41,15 @@ public class PFLShippingConfigRunner implements ApplicationRunner {
         }
 
         Map<String, Double> defaultRates = Map.of("2", 2.2, "3", 4.4);
+        Map<String, Long> defaultRatesCzk = Map.of("2", 59L, "3", 119L);
 
         List<PFLShippingCountryEntry> countries = new ArrayList<>();
-        countries.add(country("CZ", "Česká republika",   0, defaultRates));
-        countries.add(country("SK", "Slovensko",          1, defaultRates));
-        countries.add(country("DE", "Německo",            2, defaultRates));
-        countries.add(country("AT", "Rakousko",           3, defaultRates));
-        countries.add(country("PL", "Polsko",             4, defaultRates));
-        countries.add(country("HU", "Maďarsko",           5, defaultRates));
+        countries.add(country("CZ", "Česká republika",   0, defaultRates, defaultRatesCzk));
+        countries.add(country("SK", "Slovensko",          1, defaultRates, defaultRatesCzk));
+        countries.add(country("DE", "Německo",            2, defaultRates, defaultRatesCzk));
+        countries.add(country("AT", "Rakousko",           3, defaultRates, defaultRatesCzk));
+        countries.add(country("PL", "Polsko",             4, defaultRates, defaultRatesCzk));
+        countries.add(country("HU", "Maďarsko",           5, defaultRates, defaultRatesCzk));
 
         PFLShippingConfigDAO config = PFLShippingConfigDAO.builder()
             .id(CONFIG_ID)
@@ -61,13 +63,14 @@ public class PFLShippingConfigRunner implements ApplicationRunner {
     }
 
     private static PFLShippingCountryEntry country(String code, String name, int sortOrder,
-                                                    Map<String, Double> rates) {
+                                                    Map<String, Double> rates, Map<String, Long> ratesCzk) {
         return PFLShippingCountryEntry.builder()
             .code(code)
             .name(name)
             .enabled(true)
             .sortOrder(sortOrder)
             .rates(new LinkedHashMap<>(rates))
+            .ratesCzk(new LinkedHashMap<>(ratesCzk))
             .build();
     }
 }

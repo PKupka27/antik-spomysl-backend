@@ -1,7 +1,9 @@
 package cz.antik.newsletter.service.pofil;
 
+import java.time.Clock;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Service;
 
@@ -14,6 +16,8 @@ import lombok.extern.slf4j.Slf4j;
  * Single source of the Pofil exchange rates (configurationDAO keys {@code EUR_CZK}, {@code EUR_USD},
  * value = CZK resp. USD per 1 EUR). Missing or invalid values fall back to defaults with a throttled WARN.
  * <p>Not to be confused with the Antik rate (currencyRatesDAO / CZK_EUR), which is unrelated.
+ * <p>Kurz slouží k dopočtu zobrazeného EUR z hlavní ceny v Kč (priceCzk / EUR_CZK, nahoru na celé euro).
+ * <p>Načtené kurzy se cachují {@link #CACHE_TTL_MS} ms; {@link #save} a {@link #invalidate} cache zahodí.
  */
 @Slf4j
 @Service
@@ -28,13 +32,35 @@ public class PFLExchangeRateService {
     static final double EUR_CZK_MIN = 15, EUR_CZK_MAX = 40;
     static final double EUR_USD_MIN = 0.5, EUR_USD_MAX = 2;
     private static final long WARN_INTERVAL_MS = TimeUnit.MINUTES.toMillis(10);
+    static final long CACHE_TTL_MS = 60_000;
+
+    private record Cached(Rates rates, long loadedAtMs) {}
 
     private final ConfigurationService configurationService;
+    private final Clock clock;
+
+    private final AtomicReference<Cached> cache = new AtomicReference<>();
 
     private final AtomicLong lastWarnCzk = new AtomicLong(0);
     private final AtomicLong lastWarnUsd = new AtomicLong(0);
 
     public Rates current() {
+        long now = clock.millis();
+        Cached c = cache.get();
+        if (c != null && now - c.loadedAtMs() < CACHE_TTL_MS && now >= c.loadedAtMs()) {
+            return c.rates();
+        }
+        Rates rates = load();
+        cache.set(new Cached(rates, now));
+        return rates;
+    }
+
+    /** Zahodí cache, další {@link #current()} čte z DB. */
+    public void invalidate() {
+        cache.set(null);
+    }
+
+    private Rates load() {
         String rawCzk = raw(EUR_CZK_KEY);
         String rawUsd = raw(EUR_USD_KEY);
         Double czk = parse(rawCzk, EUR_CZK_MIN, EUR_CZK_MAX);
@@ -69,6 +95,7 @@ public class PFLExchangeRateService {
         if (eurUsd != null) {
             configurationService.saveConfiguration(new ConfigurationDTO(null, EUR_USD_KEY, String.valueOf(eurUsd)));
         }
+        cache.set(null);
         return current();
     }
 

@@ -32,7 +32,7 @@ class PFLExchangeRateControllerTest {
     @BeforeEach
     void setUp() {
         PFLExchangeRateController controller =
-            new PFLExchangeRateController(new PFLExchangeRateService(configurationService));
+            new PFLExchangeRateController(new PFLExchangeRateService(configurationService, java.time.Clock.systemUTC()));
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new PFLRestControllerAdvice()).build();
     }
 

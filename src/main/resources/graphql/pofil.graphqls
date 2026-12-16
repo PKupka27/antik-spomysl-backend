@@ -4,6 +4,8 @@ type PFLProduct {
     title: String
     description: String
     price: Float
+    priceCzk: Float
+    priceEur: Float
     priceOriginal: Float
     categoryId: Int
     categoryName: String

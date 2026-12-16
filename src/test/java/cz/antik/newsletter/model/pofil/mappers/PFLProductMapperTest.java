@@ -8,7 +8,10 @@ import cz.antik.newsletter.model.pofil.dto.PFLProductDTO;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** priceCzk: toDTO ho propouští (jen čtení), toDAO ho z DTO klienta nikdy nepřebírá. */
+/**
+ * priceCzk: toDTO ho propouští (jen čtení), toDAO ho z DTO klienta nikdy nepřebírá.
+ * price / priceEur: toDTO uloženou EUR hodnotu nepřenáší (dopočítá je PFLProductServiceImpl z priceCzk).
+ */
 class PFLProductMapperTest {
 
     private final PFLProductMapper mapper = new PFLProductMapperImpl();
@@ -20,7 +23,8 @@ class PFLProductMapperTest {
         PFLProductDTO dto = mapper.toDTO(dao);
 
         assertThat(dto.getPriceCzk()).isEqualTo(54L);
-        assertThat(dto.getPrice()).isEqualTo(2.0);
+        assertThat(dto.getPrice()).isNull();
+        assertThat(dto.getPriceEur()).isNull();
     }
 
     @Test
@@ -28,7 +32,7 @@ class PFLProductMapperTest {
         PFLProductDTO dto = mapper.toDTO(PFLProductDAO.builder().pofilId(1).price(2.0).build());
 
         assertThat(dto.getPriceCzk()).isNull();
-        assertThat(dto.getPrice()).isEqualTo(2.0);
+        assertThat(dto.getPrice()).isNull();
     }
 
     @Test

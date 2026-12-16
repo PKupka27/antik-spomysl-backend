@@ -16,6 +16,8 @@ import java.util.Map;
 import cz.antik.newsletter.model.pofil.dao.PFLProductDAO;
 import cz.antik.newsletter.model.pofil.dto.PFLSoldProductDTO;
 import cz.antik.newsletter.repository.pofil.PFLSoldProductRepository;
+import cz.antik.newsletter.service.pofil.PFLExchangeRateService;
+import cz.antik.newsletter.service.pofil.PFLPricing;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -28,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 public class PFLSoldProductController {
 
     private final PFLSoldProductRepository repository;
+    private final PFLExchangeRateService exchangeRateService;
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> getSoldProducts(
@@ -39,9 +42,10 @@ public class PFLSoldProductController {
         PFLPageParams.validateQuery(query);
 
         Page<PFLProductDAO> resultPage = repository.search(query, PageRequest.of(page, size));
+        double rate = exchangeRateService.eurCzk();
 
         List<PFLSoldProductDTO> dtos = resultPage.getContent().stream()
-            .map(PFLSoldProductController::toDTO)
+            .map(dao -> toDTO(dao, rate))
             .toList();
 
         Map<String, Object> response = new HashMap<>();
@@ -53,14 +57,16 @@ public class PFLSoldProductController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
     }
 
-    static PFLSoldProductDTO toDTO(PFLProductDAO dao) {
+    static PFLSoldProductDTO toDTO(PFLProductDAO dao, double rate) {
+        long priceCzk = PFLPricing.effectiveCzk(dao.getPriceCzk(), dao.getPrice(), rate, dao.getPofilId());
         boolean hasOrderNumber = dao.getSoldOrderNumber() != null && !dao.getSoldOrderNumber().isBlank();
         List<String> reserved = dao.getReservedOrders();
         return PFLSoldProductDTO.builder()
             .pofilId(dao.getPofilId())
             .ident(dao.getIdent())
             .title(dao.getTitle())
-            .price(dao.getPrice())
+            .priceCzk(priceCzk)
+            .price(PFLPricing.eurFromCzkDouble(priceCzk, rate))
             .imageFrontUrl(dao.getImageFrontUrl())
             .soldAt(dao.getSoldAt() != null ? String.valueOf(dao.getSoldAt()) : null)
             .adminStatus(dao.getAdminStatus())

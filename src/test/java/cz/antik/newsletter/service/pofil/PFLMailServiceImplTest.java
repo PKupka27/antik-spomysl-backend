@@ -612,4 +612,68 @@ class PFLMailServiceImplTest {
                 .pofilId(1).ident(100).title("Pohlednice Praha").price(10.50).quantity(1).build()))
             .build();
     }
+
+    // ─── CZK objednávky (currency "CZK") ─────────────────────────────────────
+
+    private PFLOrderDAO czkOrder() {
+        PFLOrderDAO o = minimalOrder();
+        o.setCurrency("CZK");
+        o.setItems(List.of(PFLOrderItemDAO.builder()
+            .pofilId(1).ident(100).title("Pohlednice").price(3.0).priceCzk(55L).quantity(1).build()));
+        o.setSubtotal(3.0);
+        o.setSubtotalCzk(55L);
+        o.setShippingCost(5.0);
+        o.setShippingCostCzk(110L);
+        o.setTotal(8.0);
+        o.setTotalCzk(165L);
+        o.setExchangeRateEurCzk(27.0);
+        return o;
+    }
+
+    @Test
+    void czkOrder_vars_czkFirstWholeEurInBrackets() {
+        Map<String, String> vars = service.buildOrderVars(czkOrder());
+        assertThat(vars.get("CASTKA")).isEqualTo("165\u00a0Kč (8\u00a0€)");
+        assertThat(vars.get("CASTKA_CZK")).isEqualTo("165\u00a0Kč");
+        assertThat(vars.get("CASTKA_EUR")).isEqualTo("8\u00a0€");
+        assertThat(vars.get("POSTOVNE")).isEqualTo("110\u00a0Kč (5\u00a0€)");
+        assertThat(vars.get("POSTOVNE_EUR")).isEqualTo("5\u00a0€");
+    }
+
+    @Test
+    void czkOrder_summary_itemShippingTotalInCzk() {
+        String html = service.buildOrderSummaryBlock(czkOrder());
+        assertThat(html).contains("55\u00a0Kč (3\u00a0€)");
+        assertThat(html).contains("110\u00a0Kč (5\u00a0€)");
+        assertThat(html).contains("165\u00a0Kč (8\u00a0€)");
+    }
+
+    @Test
+    void czkOrder_summary_itemWithoutPriceCzk_fallsBackToEur() {
+        PFLOrderDAO o = czkOrder();
+        o.setItems(List.of(PFLOrderItemDAO.builder()
+            .pofilId(1).ident(100).title("X").price(2.0).quantity(2).build()));
+        assertThat(service.buildOrderSummaryBlock(o)).contains("108\u00a0Kč (4\u00a0€)");
+    }
+
+    @Test
+    void czkOrder_fmtCzkWithEur_roundsUp() {
+        assertThat(service.fmtCzkWithEur(55L, czkOrder())).isEqualTo("55\u00a0Kč (3\u00a0€)");
+        assertThat(service.fmtCzkWithEur(54L, czkOrder())).isEqualTo("54\u00a0Kč (2\u00a0€)");
+    }
+
+    @Test
+    void legacyEurOrder_unchanged() {
+        PFLOrderDAO o = minimalOrder();
+        o.setCurrency("EUR");
+        o.setShippingCost(2.0);
+        o.setTotal(6.0);
+        o.setTotalCzk(162L);
+        o.setExchangeRateEurCzk(27.0);
+        Map<String, String> vars = service.buildOrderVars(o);
+        assertThat(vars.get("CASTKA")).isEqualTo("162\u00a0Kč (6,00\u00a0€)");
+        assertThat(vars.get("CASTKA_CZK")).isEqualTo("162\u00a0Kč");
+        assertThat(vars.get("CASTKA_EUR")).isEqualTo("6,00\u00a0€");
+        assertThat(vars.get("POSTOVNE")).isEqualTo("54\u00a0Kč (2,00\u00a0€)");
+    }
 }

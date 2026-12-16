@@ -124,6 +124,9 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
+        // Kurz se čte JEDNOU a platí pro celou objednávku (uloží se jako exchangeRateEurCzk).
+        final double rate = exchangeRateService.eurCzk();
+
         // 1. Validate country format
         if (request.getBillingCountry() == null ||
                 !COUNTRY_CODE_PATTERN.matcher(request.getBillingCountry().trim()).matches()) {
@@ -163,10 +166,12 @@ public class PFLOrderServiceImpl implements PFLOrderService {
         }
 
         PFLShippingOptionDTO shipping;
+        long shippingCostCzk;
         if (shippingId == PFLShippingMethods.PERSONAL_PICKUP) {
             // Personal pickup: always available, always free
+            shippingCostCzk = 0L;
             shipping = PFLShippingOptionDTO.builder()
-                .id(shippingId).name(PFLShippingMethods.NAMES.get(shippingId)).cost(0.0).build();
+                .id(shippingId).name(PFLShippingMethods.NAMES.get(shippingId)).cost(0.0).costCzk(0L).build();
         } else {
             // Load config and validate country + method availability
             var config = shippingConfigRepository.findById("default");
@@ -178,14 +183,15 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             if (countryEntry.isEmpty()) {
                 throw new PFLShippingNotAvailableException(MSG_SHIPPING_NOT_AVAILABLE);
             }
-            var rates = countryEntry.get().getRates();
-            String methodKey = String.valueOf(shippingId);
-            if (rates == null || rates.get(methodKey) == null) {
+            // ratesCzk (hlavní) ?: round(rates_EUR × kurz); bez klíče v obou mapách se způsob nenabízí
+            Long costCzk = PFLShippingMethods.costCzk(countryEntry.get(), String.valueOf(shippingId), rate);
+            if (costCzk == null) {
                 throw new PFLShippingNotAvailableException(MSG_SHIPPING_NOT_AVAILABLE);
             }
-            double cost = rates.get(methodKey);
+            shippingCostCzk = costCzk;
             shipping = PFLShippingOptionDTO.builder()
-                .id(shippingId).name(PFLShippingMethods.NAMES.get(shippingId)).cost(cost).build();
+                .id(shippingId).name(PFLShippingMethods.NAMES.get(shippingId))
+                .cost(PFLPricing.eurFromCzkDouble(shippingCostCzk, rate)).costCzk(shippingCostCzk).build();
         }
 
         // 4. null quantity → default 1
@@ -281,45 +287,54 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
                 reservedSoFar.add(itemDTO);
 
+                // Cena vždy ze serveru (snapshot produktu), hodnota od klienta se ignoruje.
+                long priceCzk = PFLPricing.discountedCzk(
+                    PFLPricing.effectiveCzk(updated.getPriceCzk(), updated.getPrice(), rate, updated.getPofilId()),
+                    updated.getDiscount(), appPofilProperties.discountsEnabled());
+
                 items.add(PFLOrderItemDAO.builder()
                     .pofilId(updated.getPofilId())
                     .ident(updated.getIdent())
                     .title(updated.getTitle())
-                    .price(calculateItemPrice(updated, appPofilProperties.discountsEnabled()))
+                    .priceCzk(priceCzk)
+                    .price(PFLPricing.eurFromCzkDouble(priceCzk, rate))
                     .imageFrontUrl(updated.getImageFrontUrl())
                     .quantity(qty)
                     .vatIncluded(Boolean.TRUE.equals(updated.getVatIncluded()))
                     .build());
             }
 
-            // 9. Compute totals and financial metadata
-            BigDecimal subtotal = items.stream()
-                .map(i -> BigDecimal.valueOf(i.getPrice()).multiply(BigDecimal.valueOf(i.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
-            BigDecimal total = subtotal.add(BigDecimal.valueOf(shipping.getCost()))
-                .setScale(2, RoundingMode.HALF_UP);
+            // 9. Compute totals and financial metadata — vše v Kč; EUR jen odvozené pro zobrazení.
+            long subtotalCzk = items.stream()
+                .mapToLong(i -> i.getPriceCzk() * i.getQuantity())
+                .sum();
+            long totalCzk = subtotalCzk + shippingCostCzk; // částka k úhradě
 
-            double exchangeRate = exchangeRateService.eurCzk();
-            long totalCzk = Math.round(total.doubleValue() * exchangeRate);
+            BigDecimal subtotal = items.stream()
+                .map(i -> PFLPricing.eurFromCzk(i.getPriceCzk(), rate).multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal shippingEur = PFLPricing.eurFromCzk(shippingCostCzk, rate);
+            BigDecimal total = subtotal.add(shippingEur);
 
             double vatRateVal = 0.0;
             double vatAmountVal = 0.0;
+            Long vatAmountCzk = null;
             boolean priceIncludesVat = false;
             if (appPofilProperties.vatPayer()) {
                 vatRateVal = appPofilProperties.vatRate();
-                BigDecimal vatAmount = total
+                vatAmountCzk = BigDecimal.valueOf(totalCzk)
                     .multiply(BigDecimal.valueOf(vatRateVal))
-                    .divide(BigDecimal.ONE.add(BigDecimal.valueOf(vatRateVal)), 2, RoundingMode.HALF_UP);
-                vatAmountVal = vatAmount.doubleValue();
+                    .divide(BigDecimal.ONE.add(BigDecimal.valueOf(vatRateVal)), 0, RoundingMode.HALF_UP)
+                    .longValueExact();
+                vatAmountVal = PFLPricing.eurFromCzkDouble(vatAmountCzk, rate);
                 priceIncludesVat = true;
             }
 
             // VAT-items breakdown: always computed, independent of global vatPayer flag.
             // Poštovné není zahrnuto — DPH u dopravy smíšené objednávky potvrdí účetní Iva.
             // TODO: add shipping VAT when accountant confirms the applicable rate.
-            PFLVatCalculator.Result vatItems = PFLVatCalculator.compute(
-                items, appPofilProperties.vatRate(), exchangeRate);
+            PFLVatCalculator.Result vatItems = PFLVatCalculator.computeCzk(
+                items, appPofilProperties.vatRate(), rate);
 
             // 10. Build order with initial status history entry
             PFLOrderDAO dao = PFLOrderDAO.builder()
@@ -345,17 +360,20 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .items(items)
                 .shippingOptionId(shipping.getId())
                 .shippingName(shipping.getName())
-                .shippingCost(shipping.getCost())
+                .shippingCost(shippingEur.doubleValue())
+                .shippingCostCzk(shippingCostCzk)
                 .shippingCountry(shippingCountry)
                 .paymentOptionId(payment.getId())
                 .paymentName(payment.getName())
                 .subtotal(subtotal.doubleValue())
+                .subtotalCzk(subtotalCzk)
                 .total(total.doubleValue())
-                .currency("EUR")
-                .exchangeRateEurCzk(exchangeRate)
                 .totalCzk(totalCzk)
+                .currency("CZK")
+                .exchangeRateEurCzk(rate)
                 .vatRate(vatRateVal)
                 .vatAmount(vatAmountVal)
+                .vatAmountCzk(vatAmountCzk)
                 .priceIncludesVat(priceIncludesVat)
                 .vatItemsRate(vatItems.rate())
                 .vatItemsGross(vatItems.grossEur())
@@ -538,21 +556,6 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             PFLProductDAO.class);
     }
 
-    /**
-     * Calculates the effective item price.
-     * When discountsEnabled=false (default), returns the base price rounded to 2 decimal places.
-     * When discountsEnabled=true, applies the percentage discount if > 0.
-     */
-    static double calculateItemPrice(PFLProductDAO product, boolean discountsEnabled) {
-        BigDecimal base = BigDecimal.valueOf(product.getPrice());
-        if (discountsEnabled && product.getDiscount() != null && product.getDiscount() > 0) {
-            BigDecimal factor = BigDecimal.valueOf(100 - product.getDiscount())
-                .divide(BigDecimal.valueOf(100));
-            return base.multiply(factor).setScale(2, RoundingMode.HALF_UP).doubleValue();
-        }
-        return base.setScale(2, RoundingMode.HALF_UP).doubleValue();
-    }
-
     // ─── other endpoints ──────────────────────────────────────────────────────
 
     @Override
@@ -617,7 +620,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .findFirst());
 
         // Personal pickup is always included; postal methods only with a rate and allowed for the country
-        return PFLShippingMethods.buildMethods(countryEntry.orElse(null));
+        return PFLShippingMethods.buildMethods(countryEntry.orElse(null), exchangeRateService.eurCzk());
     }
 
     @Override

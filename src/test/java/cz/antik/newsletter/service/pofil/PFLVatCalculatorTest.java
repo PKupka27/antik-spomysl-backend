@@ -103,4 +103,32 @@ class PFLVatCalculatorTest {
         assertThat(r.baseCzk()).isEqualTo(71L);
         assertThat(r.grossEur()).isEqualTo(3.52);
     }
+
+    // ─── computeCzk (CZK objednávky) ─────────────────────────────────────────
+
+    @Test
+    void computeCzk_gross121_rate21_vat21_base100() {
+        PFLOrderItemDAO item = PFLOrderItemDAO.builder()
+            .pofilId(1).price(5.0).priceCzk(121L).quantity(1).vatIncluded(true).build();
+        PFLVatCalculator.Result r = PFLVatCalculator.computeCzk(List.of(item, noVatItem(2, 9.0, 1)), 0.21, 27.0);
+        assertThat(r.grossCzk()).isEqualTo(121L);
+        assertThat(r.vatCzk()).isEqualTo(21L);
+        assertThat(r.baseCzk()).isEqualTo(100L);
+        assertThat(r.grossEur()).isEqualTo(5.0); // 121/27 = 4,48 → 5
+        assertThat(r.vatEur()).isEqualTo(1.0);   // 21/27 → 1
+        assertThat(r.baseEur()).isEqualTo(4.0);
+    }
+
+    @Test
+    void computeCzk_missingPriceCzk_fallbackFromEur() {
+        PFLVatCalculator.Result r = PFLVatCalculator.computeCzk(List.of(vatItem(1, 2.0, 2)), 0.21, 27.0);
+        assertThat(r.grossCzk()).isEqualTo(108L);
+    }
+
+    @Test
+    void computeCzk_noVatItems_zeros() {
+        PFLVatCalculator.Result r = PFLVatCalculator.computeCzk(List.of(noVatItem(1, 2.0, 1)), 0.21, 27.0);
+        assertThat(r.grossCzk()).isZero();
+        assertThat(r.grossEur()).isZero();
+    }
 }

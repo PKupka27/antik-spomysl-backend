@@ -4,6 +4,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,6 +29,7 @@ public class PFLProductServiceImpl implements PFLProductService {
     private final PFLProductRepository productRepository;
     private final PFLCategoryRepository categoryRepository;
     private final PFLProductMapper productMapper;
+    private final PFLExchangeRateService exchangeRateService;
 
     @Override
     public PFLProductPageDTO search(PFLProductFilterInput filter) {
@@ -37,6 +40,9 @@ public class PFLProductServiceImpl implements PFLProductService {
         Set<Integer> categoryIds = filter.getCategoryId() != null
             ? Set.of(filter.getCategoryId())
             : null;
+
+        double rate = exchangeRateService.eurCzk();
+        applyEurPriceAlias(filter, rate);
 
         Page<PFLProductDAO> resultPage = productRepository.search(filter, categoryIds, PageRequest.of(page, pageSize));
 
@@ -52,6 +58,7 @@ public class PFLProductServiceImpl implements PFLProductService {
         List<PFLProductDTO> dtos = resultPage.getContent().stream()
             .map(dao -> {
                 PFLProductDTO dto = productMapper.toDTO(dao);
+                applyPrices(dto, dao, rate);
                 if (dao.getCategoryId() != null) {
                     dto.setCategoryName(categoryNames.get(dao.getCategoryId()));
                 }
@@ -70,8 +77,10 @@ public class PFLProductServiceImpl implements PFLProductService {
 
     @Override
     public Optional<PFLProductDTO> findByPofilId(Integer pofilId) {
+        double rate = exchangeRateService.eurCzk();
         return productRepository.findByPofilId(pofilId).map(dao -> {
             PFLProductDTO dto = productMapper.toDTO(dao);
+            applyPrices(dto, dao, rate);
             if (dao.getCategoryId() != null) {
                 categoryRepository.findById(dao.getCategoryId())
                     .ifPresent(cat -> dto.setCategoryName(cat.getNameCs()));
@@ -90,6 +99,33 @@ public class PFLProductServiceImpl implements PFLProductService {
             .orElseThrow(() -> new PFLNotFoundException("Product not found: " + pofilId));
         dao.setVatIncluded(vatIncluded);
         productRepository.save(dao);
-        return productMapper.toDTO(dao);
+        PFLProductDTO dto = productMapper.toDTO(dao);
+        applyPrices(dto, dao, exchangeRateService.eurCzk());
+        return dto;
+    }
+
+    /** priceCzk = hlavní cena (fallback z legacy EUR), price = priceEur = zobrazené EUR nahoru na celé euro. */
+    static void applyPrices(PFLProductDTO dto, PFLProductDAO dao, double rate) {
+        long czk = PFLPricing.effectiveCzk(dao.getPriceCzk(), dao.getPrice(), rate, dao.getPofilId());
+        double eur = PFLPricing.eurFromCzkDouble(czk, rate);
+        dto.setPriceCzk(czk);
+        dto.setPrice(eur);
+        dto.setPriceEur(eur);
+    }
+
+    /**
+     * Deprecated EUR filtr → Kč: priceMinCzk = ceil(priceMin × kurz), priceMaxCzk = floor(priceMax × kurz).
+     * Zadané parametry v Kč mají přednost.
+     */
+    @SuppressWarnings("deprecation")
+    static void applyEurPriceAlias(PFLProductFilterInput filter, double rate) {
+        if (filter.getPriceMinCzk() == null && filter.getPriceMin() != null) {
+            filter.setPriceMinCzk(BigDecimal.valueOf(filter.getPriceMin())
+                .multiply(BigDecimal.valueOf(rate)).setScale(0, RoundingMode.CEILING).longValue());
+        }
+        if (filter.getPriceMaxCzk() == null && filter.getPriceMax() != null) {
+            filter.setPriceMaxCzk(BigDecimal.valueOf(filter.getPriceMax())
+                .multiply(BigDecimal.valueOf(rate)).setScale(0, RoundingMode.FLOOR).longValue());
+        }
     }
 }

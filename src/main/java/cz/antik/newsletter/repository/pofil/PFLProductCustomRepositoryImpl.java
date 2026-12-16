@@ -58,10 +58,11 @@ public class PFLProductCustomRepositoryImpl implements PFLProductCustomRepositor
             }
         }
 
-        if (f.getPriceMin() != null || f.getPriceMax() != null) {
-            Criteria priceC = Criteria.where("price");
-            if (f.getPriceMin() != null) priceC = priceC.gte(f.getPriceMin());
-            if (f.getPriceMax() != null) priceC = priceC.lte(f.getPriceMax());
+        // Cena v Kč (priceMin/priceMax v EUR převádí na Kč už PFLProductServiceImpl).
+        if (f.getPriceMinCzk() != null || f.getPriceMaxCzk() != null) {
+            Criteria priceC = Criteria.where("priceCzk");
+            if (f.getPriceMinCzk() != null) priceC = priceC.gte(f.getPriceMinCzk());
+            if (f.getPriceMaxCzk() != null) priceC = priceC.lte(f.getPriceMaxCzk());
             and.add(priceC);
         }
 
@@ -90,8 +91,10 @@ public class PFLProductCustomRepositoryImpl implements PFLProductCustomRepositor
         String sort = f.getSort();
         if (sort != null) {
             switch (sort) {
-                case "price_asc"    -> query.with(Sort.by(Sort.Direction.ASC,  "price"));
-                case "price_desc"   -> query.with(Sort.by(Sort.Direction.DESC, "price"));
+                // priceCzk + pofilId pro stabilní stránkování při shodě ceny
+                // (index pfl_sort_status_priceCzk / pfl_sort_cat_status_priceCzk se zakládá ručně v Atlasu)
+                case "price_asc"    -> query.with(Sort.by(Sort.Order.asc("priceCzk"),  Sort.Order.asc("pofilId")));
+                case "price_desc"   -> query.with(Sort.by(Sort.Order.desc("priceCzk"), Sort.Order.asc("pofilId")));
                 case "title_asc"    -> query.with(Sort.by(Sort.Direction.ASC,  "title"));
                 case "title_desc"   -> query.with(Sort.by(Sort.Direction.DESC, "title"));
                 case "id_asc"       -> query.with(Sort.by(Sort.Direction.ASC,  "pofilId"));

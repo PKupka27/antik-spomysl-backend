@@ -9,7 +9,10 @@ import cz.antik.newsletter.model.pofil.dto.PFLProductDTO;
 @Mapper(componentModel = "spring")
 public interface PFLProductMapper {
 
+    // price / priceEur se nepřebírají z uložené hodnoty – dopočítá je PFLProductServiceImpl z priceCzk.
     @Mapping(target = "id", source = "pofilId")
+    @Mapping(target = "price", ignore = true)
+    @Mapping(target = "priceEur", ignore = true)
     @Mapping(target = "priceOriginal", ignore = true)
     @Mapping(target = "categoryName", ignore = true)
     @Mapping(target = "location", ignore = true)

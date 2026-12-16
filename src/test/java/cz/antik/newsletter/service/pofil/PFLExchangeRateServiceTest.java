@@ -1,12 +1,17 @@
 package cz.antik.newsletter.service.pofil;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import cz.antik.newsletter.model.antik.ConfigurationDTO;
@@ -26,7 +31,23 @@ class PFLExchangeRateServiceTest {
 
     @Mock ConfigurationService configurationService;
 
-    @InjectMocks PFLExchangeRateService service;
+    PFLExchangeRateService service;
+    MutableClock clock;
+
+    /** Clock s ručně posouvaným časem (pro TTL cache). */
+    static final class MutableClock extends Clock {
+        private Instant now = Instant.parse("2026-12-16T10:00:00Z");
+        void advance(Duration d) { now = now.plus(d); }
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) { return this; }
+        @Override public Instant instant() { return now; }
+    }
+
+    @BeforeEach
+    void setUp() {
+        clock = new MutableClock();
+        service = new PFLExchangeRateService(configurationService, clock);
+    }
 
     private void stubCzk(String value) {
         when(configurationService.findByKey("EUR_CZK"))
@@ -105,5 +126,42 @@ class PFLExchangeRateServiceTest {
         assertThatThrownBy(() -> service.save(24.5, 3.0))
             .isInstanceOf(IllegalArgumentException.class);
         verify(configurationService, never()).saveConfiguration(any());
+    }
+
+    // ─── cache (TTL 60 s) ────────────────────────────────────────────────────
+
+    @Test
+    void cache_secondCallWithinTtl_doesNotReadAgain() {
+        stubCzk("25");
+        assertThat(service.eurCzk()).isEqualTo(25.0);
+        clock.advance(Duration.ofSeconds(59));
+        assertThat(service.eurCzk()).isEqualTo(25.0);
+        verify(configurationService, times(1)).findByKey("EUR_CZK");
+    }
+
+    @Test
+    void cache_afterTtl_readsAgain() {
+        stubCzk("25");
+        service.current();
+        clock.advance(Duration.ofSeconds(60));
+        service.current();
+        verify(configurationService, times(2)).findByKey("EUR_CZK");
+    }
+
+    @Test
+    void cache_afterSave_readsAgain() {
+        stubCzk("25");
+        service.current();
+        service.save(26.0, null);
+        verify(configurationService, times(2)).findByKey("EUR_CZK");
+    }
+
+    @Test
+    void cache_afterInvalidate_readsAgain() {
+        stubCzk("25");
+        service.current();
+        service.invalidate();
+        service.current();
+        verify(configurationService, times(2)).findByKey("EUR_CZK");
     }
 }

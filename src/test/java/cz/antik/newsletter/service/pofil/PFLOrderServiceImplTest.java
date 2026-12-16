@@ -121,6 +121,7 @@ class PFLOrderServiceImplTest {
     void createOrder_usesDbPriceNotClientPrice() {
         stubOrderDefaults();
         PFLProductDAO returned = dbProduct(1, 12.50, 0, 1);
+        returned.setPriceCzk(300L); // kurz 25 → 12 €
 
         doReturn(returned).when(mongoTemplate)
             .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
@@ -129,11 +130,15 @@ class PFLOrderServiceImplTest {
         when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
         when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
 
-        service.createOrder(request(1, 0.01, 1, 1, 2));
+        PFLCreateOrderRequest req = request(1, 0.01, 1, 1, 2);
+        req.getItems().get(0).setPriceCzk(1L); // klientská Kč cena se také ignoruje
+        service.createOrder(req);
 
         PFLOrderDAO saved = captor.getValue();
-        assertThat(saved.getItems().get(0).getPrice()).isEqualTo(12.50);
-        assertThat(saved.getSubtotal()).isEqualTo(12.50);
+        assertThat(saved.getItems().get(0).getPriceCzk()).isEqualTo(300L);
+        assertThat(saved.getItems().get(0).getPrice()).isEqualTo(12.0);
+        assertThat(saved.getSubtotalCzk()).isEqualTo(300L);
+        assertThat(saved.getSubtotal()).isEqualTo(12.0);
     }
 
     /**
@@ -291,7 +296,8 @@ class PFLOrderServiceImplTest {
         service.createOrder(request(10, 0, 1, 1, 2));
 
         PFLOrderDAO saved = captor.getValue();
-        assertThat(saved.getCurrency()).isEqualTo("EUR");
+        assertThat(saved.getCurrency()).isEqualTo("CZK");
+        assertThat(saved.getVatAmountCzk()).isNull();
         assertThat(saved.getVatRate()).isEqualTo(0.0);
         assertThat(saved.getVatAmount()).isEqualTo(0.0);
         assertThat(saved.getPriceIncludesVat()).isFalse();
@@ -305,7 +311,8 @@ class PFLOrderServiceImplTest {
         when(appPofilProperties.vatPayer()).thenReturn(true);
         when(appPofilProperties.vatRate()).thenReturn(0.21);
 
-        PFLProductDAO product = dbProduct(11, 1.21, 0, 1);
+        PFLProductDAO product = dbProduct(11, 4.84, 0, 1);
+        product.setPriceCzk(121L);
 
         doReturn(product).when(mongoTemplate)
             .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
@@ -319,8 +326,9 @@ class PFLOrderServiceImplTest {
         PFLOrderDAO saved = captor.getValue();
         assertThat(saved.getPriceIncludesVat()).isTrue();
         assertThat(saved.getVatRate()).isEqualTo(0.21);
-        assertThat(saved.getVatAmount()).isEqualTo(0.21);
-        assertThat(saved.getTotalCzk()).isEqualTo(30L);
+        assertThat(saved.getVatAmountCzk()).isEqualTo(21L);   // round(121 × 0.21 / 1.21)
+        assertThat(saved.getVatAmount()).isEqualTo(1.0);      // 21 / 25 = 0,84 → nahoru 1 €
+        assertThat(saved.getTotalCzk()).isEqualTo(121L);
     }
 
     // ─── vatIncluded snapshot ─────────────────────────────────────────────────
@@ -361,30 +369,22 @@ class PFLOrderServiceImplTest {
         assertThat(captor.getValue().getItems().get(0).getVatIncluded()).isFalse();
     }
 
-    // ─── calculateItemPrice unit tests ───────────────────────────────────────
+    // ─── item price (PFLPricing.discountedCzk, dříve calculateItemPrice) ─────
 
     @Test
-    void calculateItemPrice_discountsDisabled_returnsFullPrice() {
-        PFLProductDAO p = new PFLProductDAO();
-        p.setPrice(10.0);
-        p.setDiscount(20);
-        assertThat(PFLOrderServiceImpl.calculateItemPrice(p, false)).isEqualTo(10.00);
+    void discountedCzk_discountsDisabled_returnsFullPrice() {
+        assertThat(PFLPricing.discountedCzk(250L, 20, false)).isEqualTo(250L);
     }
 
     @Test
-    void calculateItemPrice_discountsEnabled_appliesDiscount() {
-        PFLProductDAO p = new PFLProductDAO();
-        p.setPrice(10.0);
-        p.setDiscount(20);
-        assertThat(PFLOrderServiceImpl.calculateItemPrice(p, true)).isEqualTo(8.00);
+    void discountedCzk_discountsEnabled_appliesDiscount() {
+        assertThat(PFLPricing.discountedCzk(250L, 20, true)).isEqualTo(200L);
     }
 
     @Test
-    void calculateItemPrice_discountsEnabled_noDiscount_returnsFullPrice() {
-        PFLProductDAO p = new PFLProductDAO();
-        p.setPrice(10.0);
-        p.setDiscount(0);
-        assertThat(PFLOrderServiceImpl.calculateItemPrice(p, true)).isEqualTo(10.00);
+    void discountedCzk_discountsEnabled_noDiscount_returnsFullPrice() {
+        assertThat(PFLPricing.discountedCzk(250L, 0, true)).isEqualTo(250L);
+        assertThat(PFLPricing.discountedCzk(250L, null, true)).isEqualTo(250L);
     }
 
     // ─── multiple quantity (Part A) ───────────────────────────────────────────
@@ -587,9 +587,11 @@ class PFLOrderServiceImplTest {
         PFLOrderDAO saved = captor.getValue();
         assertThat(saved.getShippingOptionId()).isEqualTo(5);
         assertThat(saved.getShippingName()).isEqualTo("Doporučené psaní");
-        assertThat(saved.getShippingCost()).isEqualTo(5.5);
+        assertThat(saved.getShippingCostCzk()).isEqualTo(138L); // fallback round(5.5 × 25)
+        assertThat(saved.getShippingCost()).isEqualTo(6.0);     // 138 / 25 = 5,52 → 6
         assertThat(saved.getSubtotal()).isEqualTo(10.0);
-        assertThat(saved.getTotal()).isEqualTo(15.5);
+        assertThat(saved.getTotal()).isEqualTo(16.0);
+        assertThat(saved.getTotalCzk()).isEqualTo(388L);
         assertThat(saved.getPaymentOptionId()).isEqualTo(1);
     }
 
@@ -646,7 +648,9 @@ class PFLOrderServiceImplTest {
         List<PFLShippingOptionDTO> opts = service.getShippingOptions("CZ");
         assertThat(opts).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 3, 5);
         assertThat(opts.get(3).getName()).isEqualTo("Doporučené psaní");
-        assertThat(opts.get(3).getCost()).isEqualTo(5.5);
+        // kurz nestubnutý (0) → výchozí 27: round(5.5 × 27) = 149 Kč → 149/27 = 5,52 → 6 €
+        assertThat(opts.get(3).getCostCzk()).isEqualTo(149L);
+        assertThat(opts.get(3).getCost()).isEqualTo(6.0);
     }
 
     @Test
@@ -759,5 +763,103 @@ class PFLOrderServiceImplTest {
             .isEqualTo("order-2026");
         assertThat(counterCaptor.getAllValues().get(1).getQueryObject().getString("_id"))
             .isEqualTo("order-2027");
+    }
+
+    // ─── objednávka v Kč (kurz 27) ───────────────────────────────────────────
+
+    private ArgumentCaptor<PFLOrderDAO> stubCzkOrder(PFLProductDAO product, boolean discounts) {
+        stubCounter();
+        when(exchangeRateService.eurCzk()).thenReturn(27.0);
+        when(appPofilProperties.vatPayer()).thenReturn(false);
+        when(appPofilProperties.discountsEnabled()).thenReturn(discounts);
+        doReturn(product).when(mongoTemplate)
+            .findAndModify(any(Query.class), any(AggregationUpdate.class), any(FindAndModifyOptions.class), eq(PFLProductDAO.class));
+        ArgumentCaptor<PFLOrderDAO> captor = ArgumentCaptor.forClass(PFLOrderDAO.class);
+        when(orderRepository.save(captor.capture())).thenReturn(new PFLOrderDAO());
+        when(orderMapper.toDTO(any())).thenReturn(new PFLOrderDTO());
+        return captor;
+    }
+
+    private static PFLShippingCountryEntry countryCzk(String code, Map<String, Long> ratesCzk) {
+        return PFLShippingCountryEntry.builder()
+            .code(code).name(code).enabled(true).sortOrder(1).ratesCzk(new HashMap<>(ratesCzk)).build();
+    }
+
+    @Test
+    void czk_a_priceCzk55_ratesCzk110_allAmountsInCzkAndWholeEur() {
+        PFLProductDAO p = dbProduct(100, 2.04, 0, 1);
+        p.setPriceCzk(55L);
+        ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, false);
+        stubShippingConfig(countryCzk("CZ", Map.of("2", 110L)));
+
+        service.createOrder(request(100, 0.01, 1, 2, 1));
+
+        PFLOrderDAO o = captor.getValue();
+        assertThat(o.getItems().get(0).getPriceCzk()).isEqualTo(55L);
+        assertThat(o.getItems().get(0).getPrice()).isEqualTo(3.0);
+        assertThat(o.getSubtotalCzk()).isEqualTo(55L);
+        assertThat(o.getSubtotal()).isEqualTo(3.0);
+        assertThat(o.getShippingCostCzk()).isEqualTo(110L);
+        assertThat(o.getShippingCost()).isEqualTo(5.0);
+        assertThat(o.getTotalCzk()).isEqualTo(165L);
+        assertThat(o.getTotal()).isEqualTo(8.0);
+        assertThat(o.getCurrency()).isEqualTo("CZK");
+        assertThat(o.getExchangeRateEurCzk()).isEqualTo(27.0);
+    }
+
+    @Test
+    void czk_b_twoTimes54_legacyEurShippingFallback() {
+        PFLProductDAO p = dbProduct(101, 2.0, 0, 3);
+        p.setPriceCzk(54L);
+        ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, false);
+        stubShippingConfig(country("CZ", Map.of("2", 4.0)));
+
+        service.createOrder(request(101, 0.01, 2, 2, 1));
+
+        PFLOrderDAO o = captor.getValue();
+        assertThat(o.getSubtotalCzk()).isEqualTo(108L);
+        assertThat(o.getShippingCostCzk()).isEqualTo(108L);
+        assertThat(o.getTotalCzk()).isEqualTo(216L);
+        assertThat(o.getSubtotal()).isEqualTo(4.0);
+        assertThat(o.getShippingCost()).isEqualTo(4.0);
+        assertThat(o.getTotal()).isEqualTo(8.0);
+    }
+
+    @Test
+    void czk_c_missingPriceCzk_fallbackFromEur() {
+        PFLProductDAO p = dbProduct(102, 2.0, 0, 1); // bez priceCzk → round(2 × 27) = 54 (+ WARN)
+        ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, false);
+
+        service.createOrder(request(102, 0.01, 1, 1, 2));
+
+        assertThat(captor.getValue().getItems().get(0).getPriceCzk()).isEqualTo(54L);
+        assertThat(captor.getValue().getItems().get(0).getPrice()).isEqualTo(2.0);
+        assertThat(captor.getValue().getTotalCzk()).isEqualTo(54L);
+    }
+
+    @Test
+    void czk_d_discount50_of55_is28() {
+        PFLProductDAO p = dbProduct(103, 2.04, 50, 1);
+        p.setPriceCzk(55L);
+        ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, true);
+
+        service.createOrder(request(103, 0.01, 1, 1, 2));
+
+        assertThat(captor.getValue().getItems().get(0).getPriceCzk()).isEqualTo(28L);
+        assertThat(captor.getValue().getItems().get(0).getPrice()).isEqualTo(2.0); // 28/27 → 2
+    }
+
+    @Test
+    void czk_e_personalPickup_zeroShipping() {
+        PFLProductDAO p = dbProduct(104, 2.0, 0, 1);
+        p.setPriceCzk(54L);
+        ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, false);
+
+        service.createOrder(request(104, 0.01, 1, 1, 2));
+
+        assertThat(captor.getValue().getShippingCostCzk()).isZero();
+        assertThat(captor.getValue().getShippingCost()).isZero();
+        assertThat(captor.getValue().getTotalCzk()).isEqualTo(54L);
+        assertThat(captor.getValue().getTotal()).isEqualTo(2.0);
     }
 }

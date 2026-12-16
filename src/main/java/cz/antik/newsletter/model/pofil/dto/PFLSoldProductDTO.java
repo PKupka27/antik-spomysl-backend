@@ -21,8 +21,10 @@ public class PFLSoldProductDTO {
     private Integer pofilId;
     private Integer ident;
     private String title;
-    /** Cena v EUR (jako v pflProducts). */
+    /** Zobrazené EUR (priceCzk / kurz, nahoru na celé euro). */
     private Double price;
+    /** Hlavní cena v celých Kč (fallback round(price × kurz), když v DB chybí). */
+    private Long priceCzk;
     private String imageFrontUrl;
     /** Epoch seconds jako string — stejně jako {@code PFLArchivedProductDTO.soldAt}. */
     private String soldAt;

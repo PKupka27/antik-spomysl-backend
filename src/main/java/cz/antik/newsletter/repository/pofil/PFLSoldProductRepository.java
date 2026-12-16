@@ -54,7 +54,7 @@ public class PFLSoldProductRepository {
         q.with(Sort.by(Sort.Order.desc("soldAt"), Sort.Order.desc("pofilId")));
         q.skip((long) pageable.getPageNumber() * pageable.getPageSize());
         q.limit(pageable.getPageSize());
-        q.fields().include("pofilId", "ident", "title", "price", "imageFrontUrl", "soldAt",
+        q.fields().include("pofilId", "ident", "title", "price", "priceCzk", "imageFrontUrl", "soldAt",
             "adminStatus", "stock", "soldOrderNumber", "reservedOrders");
 
         List<PFLProductDAO> data = mongoTemplate.find(q, PFLProductDAO.class);

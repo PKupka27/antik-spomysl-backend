@@ -57,9 +57,9 @@ public class PFLProductDAO {
     private String title;
     private String description;
 
-    /** EUR – zatím hlavní pro výpočty, po převodu legacy. */
+    /** EUR – legacy, už se nečte (jen fallback pro import bez priceCzk). */
     private Double price;
-    /** Hlavní cena v celých Kč. Plní migrace (round(price × 27)). null = zatím nemigrováno. */
+    /** Hlavní cena v celých Kč. */
     private Long priceCzk;
     private Integer categoryId;
     private List<Integer> categoryIds;

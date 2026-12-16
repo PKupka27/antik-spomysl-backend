@@ -8,6 +8,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -81,11 +83,22 @@ public class PFLMailServiceImpl implements PFLMailService {
         vars.put("JMENO",           esc(order.getCustomerName()));
         double total = order.getTotal() != null ? order.getTotal() : 0.0;
         double shipping = order.getShippingCost() != null ? order.getShippingCost() : 0.0;
-        vars.put("CASTKA",          fmtTotal(order));
-        vars.put("CASTKA_CZK",      czkRate(order) != null ? fmtCzk(totalCzk(order)) : "");
-        vars.put("CASTKA_EUR",      fmtOrig(total, currency));
-        vars.put("POSTOVNE",        fmtAmount(shipping, order));
-        vars.put("POSTOVNE_EUR",    fmtOrig(shipping, currency));
+        if (isCzkOrder(order)) {
+            // CZK objednávka: Kč hlavní, EUR (celá eura) v závorce; *_EUR = uložené odvozené EUR.
+            long totalCzk = order.getTotalCzk() != null ? order.getTotalCzk() : 0L;
+            long shippingCzk = order.getShippingCostCzk() != null ? order.getShippingCostCzk() : 0L;
+            vars.put("CASTKA",       fmtCzkWithEur(totalCzk, eurStored(total)));
+            vars.put("CASTKA_CZK",   fmtCzk(totalCzk));
+            vars.put("CASTKA_EUR",   fmtEur(eurStored(total)));
+            vars.put("POSTOVNE",     fmtCzkWithEur(shippingCzk, eurStored(shipping)));
+            vars.put("POSTOVNE_EUR", fmtEur(eurStored(shipping)));
+        } else {
+            vars.put("CASTKA",          fmtTotal(order));
+            vars.put("CASTKA_CZK",      czkRate(order) != null ? fmtCzk(totalCzk(order)) : "");
+            vars.put("CASTKA_EUR",      fmtOrig(total, currency));
+            vars.put("POSTOVNE",        fmtAmount(shipping, order));
+            vars.put("POSTOVNE_EUR",    fmtOrig(shipping, currency));
+        }
         vars.put("DATUMSPLATNOSTI", fmtDueDate(order));
         vars.put("SPLATNOST",       fmtDueDate(order));
         vars.put("KODBALIKU",       esc(order.getTrackingNumber()));
@@ -110,6 +123,7 @@ public class PFLMailServiceImpl implements PFLMailService {
           .append("<th style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>Cena</th>")
           .append("</tr>");
         int totalQty = 0;
+        boolean czkOrder = isCzkOrder(order);
         if (order.getItems() != null) {
             for (PFLOrderItemDAO item : order.getItems()) {
                 int qty = item.getQuantity() != null ? item.getQuantity() : 1;
@@ -120,7 +134,7 @@ public class PFLMailServiceImpl implements PFLMailService {
                   .append("<td style='padding:6px 8px;border:1px solid #e0d8cc;'>").append(esc(item.getTitle())).append("</td>")
                   .append("<td style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>").append(qty).append("</td>")
                   .append("<td style='text-align:right;padding:6px 8px;border:1px solid #e0d8cc;'>")
-                  .append(fmtAmount(lineTotal, order)).append("</td>")
+                  .append(czkOrder ? fmtItemLineCzk(item, qty, order) : fmtAmount(lineTotal, order)).append("</td>")
                   .append("</tr>");
             }
         }
@@ -131,21 +145,26 @@ public class PFLMailServiceImpl implements PFLMailService {
         sb.append("<table style='font-size:13px;'>")
           .append("<tr><td style='padding:2px 12px 2px 0;'>Poštovné:</td>")
           .append("<td style='text-align:right;'>")
-          .append(fmtAmount(order.getShippingCost() != null ? order.getShippingCost() : 0.0, order))
+          .append(czkOrder
+              ? fmtCzkWithEur(nz(order.getShippingCostCzk()), eurStored(order.getShippingCost()))
+              : fmtAmount(order.getShippingCost() != null ? order.getShippingCost() : 0.0, order))
           .append("</td></tr>")
           .append("<tr><td style='padding:2px 12px 2px 0;'><strong>Celkem:</strong></td>")
           .append("<td style='text-align:right;'><strong>")
-          .append(fmtTotal(order))
+          .append(czkOrder ? fmtCzkWithEur(nz(order.getTotalCzk()), eurStored(order.getTotal())) : fmtTotal(order))
           .append("</strong></td></tr>");
         // VAT-included items line (shown only when there are vatIncluded products in the order)
         if (order.getVatItemsVat() != null && order.getVatItemsVat() > 0) {
             sb.append("<tr><td colspan='2' style='padding:4px 0 2px;font-size:12px;color:#666;'>")
               .append("z toho zboží s DPH\u00a021\u00a0%: ")
-              .append(fmtAmount(order.getVatItemsGross(), order))
+              .append(czkOrder ? fmtCzkWithEur(nz(order.getVatItemsGrossCzk()), eurStored(order.getVatItemsGross()))
+                               : fmtAmount(order.getVatItemsGross(), order))
               .append(" (základ\u00a0")
-              .append(fmtAmount(order.getVatItemsBase(), order))
+              .append(czkOrder ? fmtCzkWithEur(nz(order.getVatItemsBaseCzk()), eurStored(order.getVatItemsBase()))
+                               : fmtAmount(order.getVatItemsBase(), order))
               .append(", DPH\u00a0")
-              .append(fmtAmount(order.getVatItemsVat(), order))
+              .append(czkOrder ? fmtCzkWithEur(nz(order.getVatItemsVatCzk()), eurStored(order.getVatItemsVat()))
+                               : fmtAmount(order.getVatItemsVat(), order))
               .append(")</td></tr>");
         }
         sb.append("</table>");
@@ -392,6 +411,47 @@ public class PFLMailServiceImpl implements PFLMailService {
         if (order.getTotalCzk() != null) return order.getTotalCzk();
         double total = order.getTotal() != null ? order.getTotal() : 0.0;
         return Math.round(total * czkRate(order));
+    }
+
+    // ─── CZK objednávky (currency "CZK"): Kč hlavní, zobrazené EUR (celá eura nahoru) v závorce ───
+
+    static boolean isCzkOrder(PFLOrderDAO order) {
+        return "CZK".equalsIgnoreCase(order.getCurrency());
+    }
+
+    private static long nz(Long v) {
+        return v != null ? v : 0L;
+    }
+
+    /** Uložená odvozená EUR částka zaokrouhlená na {@link PFLPricing#EUR_ROUNDING_SCALE} míst. */
+    private static BigDecimal eurStored(Double eur) {
+        return BigDecimal.valueOf(eur != null ? eur : 0.0)
+            .setScale(PFLPricing.EUR_ROUNDING_SCALE, RoundingMode.CEILING);
+    }
+
+    /** "3 €" (při EUR_ROUNDING_SCALE = 2 "3,00 €"). */
+    static String fmtEur(BigDecimal eur) {
+        return eur.toPlainString().replace('.', ',') + "\u00a0€";
+    }
+
+    /** "55 Kč (3 €)" – EUR dopočtené z Kč kurzem objednávky. */
+    String fmtCzkWithEur(long czk, PFLOrderDAO order) {
+        double rate = order.getExchangeRateEurCzk() != null ? order.getExchangeRateEurCzk() : 0.0;
+        return fmtCzkWithEur(czk, PFLPricing.eurFromCzk(czk, rate));
+    }
+
+    static String fmtCzkWithEur(long czk, BigDecimal eur) {
+        return fmtCzk(czk) + " (" + fmtEur(eur) + ")";
+    }
+
+    /** Řádek položky: priceCzk × qty (priceCzk null → fallback z item.price), EUR = EUR položky × qty. */
+    private String fmtItemLineCzk(PFLOrderItemDAO item, int qty, PFLOrderDAO order) {
+        double rate = order.getExchangeRateEurCzk() != null ? order.getExchangeRateEurCzk() : 0.0;
+        long unitCzk = item.getPriceCzk() != null
+            ? item.getPriceCzk()
+            : PFLPricing.czkFromEur(item.getPrice() != null ? item.getPrice() : 0.0, rate);
+        BigDecimal unitEur = PFLPricing.eurFromCzk(unitCzk, rate);
+        return fmtCzkWithEur(unitCzk * qty, unitEur.multiply(BigDecimal.valueOf(qty)));
     }
 
     static String fmtCzk(long kc) {

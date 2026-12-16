@@ -60,7 +60,10 @@ public class PFLOrderDAO {
     // Shipping
     private Integer shippingOptionId;
     private String shippingName;
+    /** Odvozené zobrazené EUR (celá eura nahoru) u CZK objednávek; u starých EUR objednávek původní EUR. */
     private Double shippingCost;
+    /** Poštovné v celých Kč (CZK objednávky). */
+    private Long shippingCostCzk;
     /** ISO 3166-1 alpha-2 country code used to look up the shipping rate (snapshot). */
     private String shippingCountry;
 
@@ -68,17 +71,23 @@ public class PFLOrderDAO {
     private Integer paymentOptionId;
     private String paymentName;
 
-    // Totals (EUR)
+    // Totals — Odvozené zobrazené EUR (celá eura nahoru) u CZK objednávek; u starých EUR objednávek původní EUR.
     private Double subtotal;
     private Double total;
 
-    /** ISO 4217 currency code; always "EUR" for new orders. */
+    /** Σ priceCzk × qty v celých Kč (CZK objednávky). */
+    private Long subtotalCzk;
+
+    /** ISO 4217: CZK pro nové objednávky; EUR/null = starší. */
     private String currency;
 
     /** EUR/CZK exchange rate snapshot at order creation time. */
     private Double exchangeRateEurCzk;
 
-    /** Informational CZK total (total * exchangeRateEurCzk, rounded to whole Kč). */
+    /**
+     * Částka k úhradě v Kč (hlavní). U CZK objednávek subtotalCzk + shippingCostCzk;
+     * u starých EUR objednávek round(total × exchangeRateEurCzk).
+     */
     private Long totalCzk;
 
     /** VAT rate fraction (e.g. 0.21). 0.0 when seller is not a VAT payer. */
@@ -86,6 +95,9 @@ public class PFLOrderDAO {
 
     /** VAT amount extracted from total (total * vatRate / (1 + vatRate)). 0.0 when not a payer. */
     private Double vatAmount;
+
+    /** DPH v Kč: round(totalCzk × r / (1 + r)) HALF_UP; null když prodejce není plátce nebo stará objednávka. */
+    private Long vatAmountCzk;
 
     /** True when prices already include VAT (vatPayer mode). */
     private Boolean priceIncludesVat;

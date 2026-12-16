@@ -14,7 +14,10 @@ public class PFLOrderItemDAO {
     private Integer pofilId;
     private Integer ident;
     private String title;
+    /** Zobrazené EUR položky (eurFromCzk(priceCzk)); u starých EUR objednávek původní EUR. */
     private Double price;
+    /** Cena položky v celých Kč (po slevě), snapshot ze serveru. null = stará EUR objednávka. */
+    private Long priceCzk;
     private String imageFrontUrl;
     private Integer quantity;
     /** Snapshot of product.vatIncluded at order creation time. null is treated as false. */

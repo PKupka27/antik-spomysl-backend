@@ -21,7 +21,10 @@ public class PFLArchivedProductDTO {
     private String title;
     private String description;
 
+    /** Archivní EUR cena (beze změny). */
     private Double price;
+    /** Cena v celých Kč (z archivního dokumentu). */
+    private Long priceCzk;
     private Integer categoryId;
     private List<Integer> categoryIds;
     private String categoryName;

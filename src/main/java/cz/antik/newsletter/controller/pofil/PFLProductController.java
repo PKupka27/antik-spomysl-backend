@@ -35,6 +35,8 @@ public class PFLProductController {
         @RequestParam(required = false) Boolean isAuction,
         @RequestParam(required = false) Double priceMin,
         @RequestParam(required = false) Double priceMax,
+        @RequestParam(required = false) Long priceMinCzk,
+        @RequestParam(required = false) Long priceMaxCzk,
         @RequestParam(required = false) String condition,
         @RequestParam(required = false) String era,
         HttpServletRequest request
@@ -51,6 +53,8 @@ public class PFLProductController {
         filter.setIsAuction(isAuction);
         filter.setPriceMin(priceMin);
         filter.setPriceMax(priceMax);
+        filter.setPriceMinCzk(priceMinCzk);
+        filter.setPriceMaxCzk(priceMaxCzk);
         filter.setCondition(condition);
         filter.setEra(era);
 

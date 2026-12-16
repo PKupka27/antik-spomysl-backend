@@ -41,18 +41,21 @@ public class PFLOrderDTO {
     private Integer shippingOptionId;
     private String shippingName;
     private Double shippingCost;
+    private Long shippingCostCzk;
     private String shippingCountry;
 
     private Integer paymentOptionId;
     private String paymentName;
 
     private Double subtotal;
+    private Long subtotalCzk;
     private Double total;
     private String currency;
     private Double exchangeRateEurCzk;
     private Long totalCzk;
     private Double vatRate;
     private Double vatAmount;
+    private Long vatAmountCzk;
     private Boolean priceIncludesVat;
 
     // VAT-included items breakdown (see PFLOrderDAO for field semantics)

@@ -45,6 +45,9 @@ public abstract class PFLOrderMapper {
         if (dto.getVatItemsGross() != null) {
             return; // already set by the service for new orders
         }
+        if ("CZK".equalsIgnoreCase(dao.getCurrency())) {
+            return; // CZK objednávky mají vatItems* vždy uložené (PFLVatCalculator.computeCzk)
+        }
         double rate = appPofilProperties != null ? appPofilProperties.vatRate() : 0.21;
         double exchangeRate = dao.getExchangeRateEurCzk() != null ? dao.getExchangeRateEurCzk() : 0.0;
         PFLVatCalculator.Result r = PFLVatCalculator.compute(dao.getItems(), rate, exchangeRate);

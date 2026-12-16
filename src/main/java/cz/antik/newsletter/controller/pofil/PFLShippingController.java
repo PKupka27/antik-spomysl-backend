@@ -26,6 +26,8 @@ import cz.antik.newsletter.model.pofil.dao.PFLShippingConfigDAO;
 import cz.antik.newsletter.model.pofil.dao.PFLShippingCountryEntry;
 import cz.antik.newsletter.model.pofil.dto.PFLShippingCountryDTO;
 import cz.antik.newsletter.repository.pofil.PFLShippingConfigRepository;
+import cz.antik.newsletter.service.pofil.PFLExchangeRateService;
+import cz.antik.newsletter.service.pofil.PFLPricing;
 import cz.antik.newsletter.service.pofil.PFLShippingMethods;
 import lombok.RequiredArgsConstructor;
 
@@ -37,6 +39,7 @@ public class PFLShippingController {
     private static final Logger log = LoggerFactory.getLogger(PFLShippingController.class);
 
     private final PFLShippingConfigRepository configRepository;
+    private final PFLExchangeRateService exchangeRateService;
 
     /**
      * Public endpoint: returns all enabled countries sorted by sortOrder.
@@ -47,6 +50,7 @@ public class PFLShippingController {
     public ResponseEntity<List<PFLShippingCountryDTO>> getCountries(HttpServletRequest request) {
         PFLShippingConfigDAO config = configRepository.findById("default")
             .orElse(PFLShippingConfigDAO.builder().countries(List.of()).build());
+        double rate = exchangeRateService.eurCzk();
 
         List<PFLShippingCountryDTO> result = Optional.ofNullable(config.getCountries())
             .orElse(List.of()).stream()
@@ -55,7 +59,7 @@ public class PFLShippingController {
             .map(c -> PFLShippingCountryDTO.builder()
                 .code(c.getCode())
                 .name(c.getName())
-                .methods(PFLShippingMethods.buildMethods(c))
+                .methods(PFLShippingMethods.buildMethods(c, rate))
                 .build())
             .collect(Collectors.toList());
 
@@ -90,7 +94,11 @@ public class PFLShippingController {
             if (new HashSet<>(codes).size() != codes.size()) {
                 throw new IllegalArgumentException("Country codes must be unique");
             }
-            request.getCountries().forEach(PFLShippingController::sanitizeRates);
+            double rate = exchangeRateService.eurCzk();
+            request.getCountries().forEach(c -> {
+                sanitizeRates(c);
+                deriveRates(c, rate);
+            });
         }
         request.setId("default");
         request.setUpdatedAt(Instant.now().getEpochSecond());
@@ -99,9 +107,17 @@ public class PFLShippingController {
     }
 
     private static void sanitizeRates(PFLShippingCountryEntry country) {
-        Map<String, Double> rates = country.getRates();
-        if (rates == null) return;
-        Map<String, Double> cleaned = new LinkedHashMap<>();
+        if (country.getRates() != null) {
+            country.setRates(sanitize(country.getRates(), country.getCode()));
+        }
+        if (country.getRatesCzk() != null) {
+            country.setRatesCzk(sanitize(country.getRatesCzk(), country.getCode()));
+        }
+    }
+
+    /** Neznámé id → IllegalArgumentException; domestic-only mimo CZ a null hodnoty se zahodí. */
+    private static <T> Map<String, T> sanitize(Map<String, T> rates, String countryCode) {
+        Map<String, T> cleaned = new LinkedHashMap<>();
         rates.forEach((key, cost) -> {
             int id;
             try {
@@ -112,12 +128,29 @@ public class PFLShippingController {
             if (!PFLShippingMethods.POSTAL.contains(id)) {
                 throw new IllegalArgumentException("Unknown shipping method id: " + key);
             }
-            if (!PFLShippingMethods.isAllowedForCountry(id, country.getCode())) {
-                log.info("Shipping config: removed domestic-only method {} from {}", id, country.getCode());
+            if (!PFLShippingMethods.isAllowedForCountry(id, countryCode)) {
+                log.info("Shipping config: removed domestic-only method {} from {}", id, countryCode);
                 return;
             }
+            if (cost == null) return;
             cleaned.put(key, cost);
         });
-        country.setRates(cleaned);
+        return cleaned;
+    }
+
+    /**
+     * ratesCzk je hlavní: když ho admin pošle, rates (EUR) = eurFromCzk (celá eura).
+     * Když pošle jen rates (dnešní admin), ratesCzk = round(rates × aktuální kurz).
+     */
+    static void deriveRates(PFLShippingCountryEntry country, double rate) {
+        if (country.getRatesCzk() != null) {
+            Map<String, Double> eur = new LinkedHashMap<>();
+            country.getRatesCzk().forEach((k, czk) -> eur.put(k, PFLPricing.eurFromCzkDouble(czk, rate)));
+            country.setRates(eur);
+        } else if (country.getRates() != null) {
+            Map<String, Long> czk = new LinkedHashMap<>();
+            country.getRates().forEach((k, eur) -> czk.put(k, PFLPricing.czkFromEur(eur, rate)));
+            country.setRatesCzk(czk);
+        }
     }
 }
