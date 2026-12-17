@@ -39,7 +39,7 @@ class PFLSoldProductControllerTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(exchangeRateService.eurCzk()).thenReturn(27.0);
+        lenient().when(exchangeRateService.current()).thenReturn(new PFLExchangeRateService.Rates(27.0, 1.30, 27.0, false, false, false));
         PFLSoldProductController controller = new PFLSoldProductController(new PFLSoldProductRepository(mongoTemplate), exchangeRateService);
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new PFLRestControllerAdvice()).build();
     }
@@ -111,8 +111,8 @@ class PFLSoldProductControllerTest {
     void missingSoldOrderNumber_fallsBackToReservedOrders() {
         PFLProductDAO p = stramberk();
         p.setSoldOrderNumber(null);
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getReservedOrders()).containsExactly("202600025");
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getSoldOrderNumber()).isNull();
+        assertThat(PFLSoldProductController.toDTO(p, 27.0, 27.0).getReservedOrders()).containsExactly("202600025");
+        assertThat(PFLSoldProductController.toDTO(p, 27.0, 27.0).getSoldOrderNumber()).isNull();
     }
 
     @Test
@@ -125,15 +125,15 @@ class PFLSoldProductControllerTest {
     void toDTO_priceFromPriceCzk_eurRoundedUp() {
         PFLProductDAO p = stramberk();
         p.setPriceCzk(55L);
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPriceCzk()).isEqualTo(55L);
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(2.04);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0, 27.0).getPriceCzk()).isEqualTo(55L);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0, 27.0).getPrice()).isEqualTo(2.04);
     }
 
     @Test
     void toDTO_missingPriceCzk_fallsBackToEurTimesRate() {
         PFLProductDAO p = stramberk(); // price 4.5, bez priceCzk → round(121.5) = 122 Kč → 4,52 €
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPriceCzk()).isEqualTo(122L);
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(4.52);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0, 27.0).getPriceCzk()).isEqualTo(122L);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0, 27.0).getPrice()).isEqualTo(4.52);
     }
 
     @Test

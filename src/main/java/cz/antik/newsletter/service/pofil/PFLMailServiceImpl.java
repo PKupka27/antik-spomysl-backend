@@ -437,7 +437,7 @@ public class PFLMailServiceImpl implements PFLMailService {
         return s + "\u00a0€";
     }
 
-    /** "55 Kč (2,04 €)" – EUR dopočtené z Kč kurzem objednávky. */
+    /** "55 Kč (2,30 €)" – EUR dopočtené z Kč kurzem objednávky (u nových objednávek kurz pro zákazníky). */
     String fmtCzkWithEur(long czk, PFLOrderDAO order) {
         double rate = order.getExchangeRateEurCzk() != null ? order.getExchangeRateEurCzk() : 0.0;
         return fmtCzkWithEur(czk, PFLPricing.eurFromCzk(czk, rate));

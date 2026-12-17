@@ -124,8 +124,11 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
     @Override
     public PFLOrderDTO createOrder(PFLCreateOrderRequest request) {
-        // Kurz se čte JEDNOU a platí pro celou objednávku (uloží se jako exchangeRateEurCzk).
-        final double rate = exchangeRateService.eurCzk();
+        // Kurzy se čtou JEDNOU a platí pro celou objednávku. Kurz pro zákazníky (EUR položek, dopravy, součtů,
+        // DPH) se uloží jako exchangeRateEurCzk; interní jen pro převody EUR → Kč (produkt bez priceCzk, doprava bez ratesCzk).
+        final PFLExchangeRateService.Rates rates = exchangeRateService.current();
+        final double customerRate = rates.eurCzkCustomer();
+        final double internalRate = rates.eurCzk();
 
         // 1. Validate country format
         if (request.getBillingCountry() == null ||
@@ -183,15 +186,15 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             if (countryEntry.isEmpty()) {
                 throw new PFLShippingNotAvailableException(MSG_SHIPPING_NOT_AVAILABLE);
             }
-            // ratesCzk (hlavní) ?: round(rates_EUR × kurz); bez klíče v obou mapách se způsob nenabízí
-            Long costCzk = PFLShippingMethods.costCzk(countryEntry.get(), String.valueOf(shippingId), rate);
+            // ratesCzk (hlavní) ?: round(rates_EUR × interní kurz); bez klíče v obou mapách se způsob nenabízí
+            Long costCzk = PFLShippingMethods.costCzk(countryEntry.get(), String.valueOf(shippingId), internalRate);
             if (costCzk == null) {
                 throw new PFLShippingNotAvailableException(MSG_SHIPPING_NOT_AVAILABLE);
             }
             shippingCostCzk = costCzk;
             shipping = PFLShippingOptionDTO.builder()
                 .id(shippingId).name(PFLShippingMethods.NAMES.get(shippingId))
-                .cost(PFLPricing.eurFromCzkDouble(shippingCostCzk, rate)).costCzk(shippingCostCzk).build();
+                .cost(PFLPricing.eurFromCzkDouble(shippingCostCzk, customerRate)).costCzk(shippingCostCzk).build();
         }
 
         // 4. null quantity → default 1
@@ -289,7 +292,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
 
                 // Cena vždy ze serveru (snapshot produktu), hodnota od klienta se ignoruje.
                 long priceCzk = PFLPricing.discountedCzk(
-                    PFLPricing.effectiveCzk(updated.getPriceCzk(), updated.getPrice(), rate, updated.getPofilId()),
+                    PFLPricing.effectiveCzk(updated.getPriceCzk(), updated.getPrice(), internalRate, updated.getPofilId()),
                     updated.getDiscount(), appPofilProperties.discountsEnabled());
 
                 items.add(PFLOrderItemDAO.builder()
@@ -297,7 +300,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                     .ident(updated.getIdent())
                     .title(updated.getTitle())
                     .priceCzk(priceCzk)
-                    .price(PFLPricing.eurFromCzkDouble(priceCzk, rate))
+                    .price(PFLPricing.eurFromCzkDouble(priceCzk, customerRate))
                     .imageFrontUrl(updated.getImageFrontUrl())
                     .quantity(qty)
                     .vatIncluded(Boolean.TRUE.equals(updated.getVatIncluded()))
@@ -311,9 +314,9 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             long totalCzk = subtotalCzk + shippingCostCzk; // částka k úhradě
 
             BigDecimal subtotal = items.stream()
-                .map(i -> PFLPricing.eurFromCzk(i.getPriceCzk(), rate).multiply(BigDecimal.valueOf(i.getQuantity())))
+                .map(i -> PFLPricing.eurFromCzk(i.getPriceCzk(), customerRate).multiply(BigDecimal.valueOf(i.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal shippingEur = PFLPricing.eurFromCzk(shippingCostCzk, rate);
+            BigDecimal shippingEur = PFLPricing.eurFromCzk(shippingCostCzk, customerRate);
             BigDecimal total = subtotal.add(shippingEur);
 
             double vatRateVal = 0.0;
@@ -326,7 +329,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                     .multiply(BigDecimal.valueOf(vatRateVal))
                     .divide(BigDecimal.ONE.add(BigDecimal.valueOf(vatRateVal)), 0, RoundingMode.HALF_UP)
                     .longValueExact();
-                vatAmountVal = PFLPricing.eurFromCzkDouble(vatAmountCzk, rate);
+                vatAmountVal = PFLPricing.eurFromCzkDouble(vatAmountCzk, customerRate);
                 priceIncludesVat = true;
             }
 
@@ -334,7 +337,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
             // Poštovné není zahrnuto — DPH u dopravy smíšené objednávky potvrdí účetní Iva.
             // TODO: add shipping VAT when accountant confirms the applicable rate.
             PFLVatCalculator.Result vatItems = PFLVatCalculator.computeCzk(
-                items, appPofilProperties.vatRate(), rate);
+                items, appPofilProperties.vatRate(), customerRate);
 
             // 10. Build order with initial status history entry
             PFLOrderDAO dao = PFLOrderDAO.builder()
@@ -370,7 +373,7 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .total(total.doubleValue())
                 .totalCzk(totalCzk)
                 .currency("CZK")
-                .exchangeRateEurCzk(rate)
+                .exchangeRateEurCzk(customerRate)
                 .vatRate(vatRateVal)
                 .vatAmount(vatAmountVal)
                 .vatAmountCzk(vatAmountCzk)
@@ -620,7 +623,8 @@ public class PFLOrderServiceImpl implements PFLOrderService {
                 .findFirst());
 
         // Personal pickup is always included; postal methods only with a rate and allowed for the country
-        return PFLShippingMethods.buildMethods(countryEntry.orElse(null), exchangeRateService.eurCzk());
+        PFLExchangeRateService.Rates rates = exchangeRateService.current();
+        return PFLShippingMethods.buildMethods(countryEntry.orElse(null), rates.eurCzkCustomer(), rates.eurCzk());
     }
 
     @Override

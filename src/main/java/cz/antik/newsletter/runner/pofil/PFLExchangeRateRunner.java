@@ -12,8 +12,9 @@ import cz.antik.newsletter.service.pofil.PFLExchangeRateService;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Při startu uloží pofilový kurz {@code EUR_CZK} = 27, jen když v configurationDAO chybí.
- * Existující hodnotu NIKDY nepřepisuje (admin ji mění přes PUT /pofil/exchange-rates). EUR_USD neřeší.
+ * Při startu uloží pofilové kurzy {@code EUR_CZK} = 27 (interní) a {@code EUR_CZK_CUSTOMER} = 24 (pro zákazníky),
+ * každý jen když v configurationDAO chybí. Existující hodnoty NIKDY nepřepisuje
+ * (admin je mění přes PUT /pofil/exchange-rates). EUR_USD neřeší.
  * <p>ConfigurationService je sdílená s Antikem – runner ji jen volá.
  */
 @Component
@@ -22,18 +23,26 @@ public class PFLExchangeRateRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(PFLExchangeRateRunner.class);
     static final String DEFAULT_EUR_CZK = "27";
+    static final String DEFAULT_EUR_CZK_CUSTOMER = "24";
 
     private final ConfigurationService configurationService;
     private final PFLExchangeRateService exchangeRateService;
 
     @Override
     public void run(ApplicationArguments args) {
-        if (configurationService.findByKey(PFLExchangeRateService.EUR_CZK_KEY) != null) {
-            return;
+        boolean saved = saveIfMissing(PFLExchangeRateService.EUR_CZK_KEY, DEFAULT_EUR_CZK);
+        saved |= saveIfMissing(PFLExchangeRateService.EUR_CZK_CUSTOMER_KEY, DEFAULT_EUR_CZK_CUSTOMER);
+        if (saved) {
+            exchangeRateService.invalidate();
         }
-        configurationService.saveConfiguration(
-            new ConfigurationDTO(null, PFLExchangeRateService.EUR_CZK_KEY, DEFAULT_EUR_CZK));
-        exchangeRateService.invalidate();
-        log.info("PFL kurz {} chyběl, uložena výchozí hodnota {}", PFLExchangeRateService.EUR_CZK_KEY, DEFAULT_EUR_CZK);
+    }
+
+    private boolean saveIfMissing(String key, String value) {
+        if (configurationService.findByKey(key) != null) {
+            return false;
+        }
+        configurationService.saveConfiguration(new ConfigurationDTO(null, key, value));
+        log.info("PFL kurz {} chyběl, uložena výchozí hodnota {}", key, value);
+        return true;
     }
 }

@@ -50,7 +50,7 @@ public class PFLShippingController {
     public ResponseEntity<List<PFLShippingCountryDTO>> getCountries(HttpServletRequest request) {
         PFLShippingConfigDAO config = configRepository.findById("default")
             .orElse(PFLShippingConfigDAO.builder().countries(List.of()).build());
-        double rate = exchangeRateService.eurCzk();
+        PFLExchangeRateService.Rates rates = exchangeRateService.current();
 
         List<PFLShippingCountryDTO> result = Optional.ofNullable(config.getCountries())
             .orElse(List.of()).stream()
@@ -59,7 +59,7 @@ public class PFLShippingController {
             .map(c -> PFLShippingCountryDTO.builder()
                 .code(c.getCode())
                 .name(c.getName())
-                .methods(PFLShippingMethods.buildMethods(c, rate))
+                .methods(PFLShippingMethods.buildMethods(c, rates.eurCzkCustomer(), rates.eurCzk()))
                 .build())
             .collect(Collectors.toList());
 
@@ -94,10 +94,10 @@ public class PFLShippingController {
             if (new HashSet<>(codes).size() != codes.size()) {
                 throw new IllegalArgumentException("Country codes must be unique");
             }
-            double rate = exchangeRateService.eurCzk();
+            PFLExchangeRateService.Rates rates = exchangeRateService.current();
             request.getCountries().forEach(c -> {
                 sanitizeRates(c);
-                deriveRates(c, rate);
+                deriveRates(c, rates.eurCzkCustomer(), rates.eurCzk());
             });
         }
         request.setId("default");
@@ -139,17 +139,17 @@ public class PFLShippingController {
     }
 
     /**
-     * ratesCzk je hlavní: když ho admin pošle, rates (EUR) = eurFromCzk (nahoru na celé centy).
-     * Když pošle jen rates (dnešní admin), ratesCzk = round(rates × aktuální kurz).
+     * ratesCzk je hlavní: když ho admin pošle, rates (EUR) = eurFromCzk kurzem pro zákazníky (nahoru na celé centy).
+     * Když pošle jen rates (dnešní admin), ratesCzk = round(rates × interní kurz).
      */
-    static void deriveRates(PFLShippingCountryEntry country, double rate) {
+    static void deriveRates(PFLShippingCountryEntry country, double customerRate, double internalRate) {
         if (country.getRatesCzk() != null) {
             Map<String, Double> eur = new LinkedHashMap<>();
-            country.getRatesCzk().forEach((k, czk) -> eur.put(k, PFLPricing.eurFromCzkDouble(czk, rate)));
+            country.getRatesCzk().forEach((k, czk) -> eur.put(k, PFLPricing.eurFromCzkDouble(czk, customerRate)));
             country.setRates(eur);
         } else if (country.getRates() != null) {
             Map<String, Long> czk = new LinkedHashMap<>();
-            country.getRates().forEach((k, eur) -> czk.put(k, PFLPricing.czkFromEur(eur, rate)));
+            country.getRates().forEach((k, eur) -> czk.put(k, PFLPricing.czkFromEur(eur, internalRate)));
             country.setRatesCzk(czk);
         }
     }

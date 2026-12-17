@@ -42,10 +42,10 @@ public class PFLSoldProductController {
         PFLPageParams.validateQuery(query);
 
         Page<PFLProductDAO> resultPage = repository.search(query, PageRequest.of(page, size));
-        double rate = exchangeRateService.eurCzk();
+        PFLExchangeRateService.Rates rates = exchangeRateService.current();
 
         List<PFLSoldProductDTO> dtos = resultPage.getContent().stream()
-            .map(dao -> toDTO(dao, rate))
+            .map(dao -> toDTO(dao, rates.eurCzkCustomer(), rates.eurCzk()))
             .toList();
 
         Map<String, Object> response = new HashMap<>();
@@ -57,8 +57,8 @@ public class PFLSoldProductController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
     }
 
-    static PFLSoldProductDTO toDTO(PFLProductDAO dao, double rate) {
-        long priceCzk = PFLPricing.effectiveCzk(dao.getPriceCzk(), dao.getPrice(), rate, dao.getPofilId());
+    static PFLSoldProductDTO toDTO(PFLProductDAO dao, double customerRate, double internalRate) {
+        long priceCzk = PFLPricing.effectiveCzk(dao.getPriceCzk(), dao.getPrice(), internalRate, dao.getPofilId());
         boolean hasOrderNumber = dao.getSoldOrderNumber() != null && !dao.getSoldOrderNumber().isBlank();
         List<String> reserved = dao.getReservedOrders();
         return PFLSoldProductDTO.builder()
@@ -66,7 +66,7 @@ public class PFLSoldProductController {
             .ident(dao.getIdent())
             .title(dao.getTitle())
             .priceCzk(priceCzk)
-            .price(PFLPricing.eurFromCzkDouble(priceCzk, rate))
+            .price(PFLPricing.eurFromCzkDouble(priceCzk, customerRate))
             .imageFrontUrl(dao.getImageFrontUrl())
             .soldAt(dao.getSoldAt() != null ? String.valueOf(dao.getSoldAt()) : null)
             .adminStatus(dao.getAdminStatus())

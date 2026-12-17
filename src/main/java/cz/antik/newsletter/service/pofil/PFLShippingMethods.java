@@ -58,9 +58,9 @@ public final class PFLShippingMethods {
     }
 
     /**
-     * Cena způsobu v Kč: ratesCzk[key], jinak round(rates[key] × kurz); null = v zemi se nenabízí.
+     * Cena způsobu v Kč: ratesCzk[key], jinak round(rates[key] × interní kurz); null = v zemi se nenabízí.
      */
-    public static Long costCzk(PFLShippingCountryEntry country, String methodKey, double rate) {
+    public static Long costCzk(PFLShippingCountryEntry country, String methodKey, double internalRate) {
         if (country == null) return null;
         Map<String, Long> czk = country.getRatesCzk();
         if (czk != null && czk.get(methodKey) != null) {
@@ -68,7 +68,7 @@ public final class PFLShippingMethods {
         }
         Map<String, Double> eur = country.getRates();
         if (eur != null && eur.get(methodKey) != null) {
-            return PFLPricing.czkFromEur(eur.get(methodKey), rate);
+            return PFLPricing.czkFromEur(eur.get(methodKey), internalRate);
         }
         return null;
     }
@@ -76,9 +76,10 @@ public final class PFLShippingMethods {
     /**
      * Builds the methods offered in a country: personal pickup (free) plus every known postal method
      * that has a rate (ratesCzk or legacy rates) and is allowed for the country. Sorted by id.
-     * costCzk je hlavní, cost = zobrazené EUR nahoru na celé centy.
+     * costCzk je hlavní, cost = zobrazené EUR (kurz pro zákazníky) nahoru na celé centy.
      */
-    public static List<PFLShippingOptionDTO> buildMethods(PFLShippingCountryEntry country, double rate) {
+    public static List<PFLShippingOptionDTO> buildMethods(PFLShippingCountryEntry country,
+                                                          double customerRate, double internalRate) {
         List<PFLShippingOptionDTO> methods = new ArrayList<>();
         methods.add(PFLShippingOptionDTO.builder()
             .id(PERSONAL_PICKUP).name(NAMES.get(PERSONAL_PICKUP)).cost(0.0).costCzk(0L).build());
@@ -94,10 +95,10 @@ public final class PFLShippingMethods {
                     continue; // skip invalid method id keys
                 }
                 if (!POSTAL.contains(id) || !isAllowedForCountry(id, country.getCode())) continue;
-                Long czk = costCzk(country, idStr, rate);
+                Long czk = costCzk(country, idStr, internalRate);
                 if (czk == null) continue;
                 methods.add(PFLShippingOptionDTO.builder().id(id).name(NAMES.get(id))
-                    .costCzk(czk).cost(PFLPricing.eurFromCzkDouble(czk, rate)).build());
+                    .costCzk(czk).cost(PFLPricing.eurFromCzkDouble(czk, customerRate)).build());
             }
         }
         methods.sort(Comparator.comparingInt(PFLShippingOptionDTO::getId));

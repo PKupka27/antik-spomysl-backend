@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -103,7 +104,7 @@ class PFLExchangeRateServiceTest {
 
     @Test
     void save_storesCzkThenUsd_withNullId() {
-        service.save(24.5, 1.08);
+        service.save(24.5, 1.08, null);
 
         ArgumentCaptor<ConfigurationDTO> captor = ArgumentCaptor.forClass(ConfigurationDTO.class);
         verify(configurationService, times(2)).saveConfiguration(captor.capture());
@@ -114,8 +115,51 @@ class PFLExchangeRateServiceTest {
     }
 
     @Test
+    void customerRate_missingFallsBackTo24() {
+        PFLExchangeRateService.Rates r = service.current();
+        assertThat(r.eurCzkCustomer()).isEqualTo(24.0);
+        assertThat(r.eurCzkCustomerDefault()).isTrue();
+        assertThat(r.eurCzk()).isEqualTo(27.0);
+    }
+
+    @Test
+    void customerRate_storedValue() {
+        lenient().when(configurationService.findByKey("EUR_CZK_CUSTOMER"))
+            .thenReturn(new ConfigurationDTO("y", "EUR_CZK_CUSTOMER", "23,5"));
+        assertThat(service.eurCzkCustomer()).isEqualTo(23.5);
+        assertThat(service.current().eurCzkCustomerDefault()).isFalse();
+    }
+
+    @Test
+    void customerRate_outOfRangeFallsBackTo24() {
+        lenient().when(configurationService.findByKey("EUR_CZK_CUSTOMER"))
+            .thenReturn(new ConfigurationDTO("y", "EUR_CZK_CUSTOMER", "41"));
+        assertThat(service.eurCzkCustomer()).isEqualTo(24.0);
+    }
+
+    @Test
+    void save_customerRate_storesAndInvalidatesCache() {
+        service.current();
+        service.save(null, null, 23.0);
+
+        ArgumentCaptor<ConfigurationDTO> captor = ArgumentCaptor.forClass(ConfigurationDTO.class);
+        verify(configurationService, times(1)).saveConfiguration(captor.capture());
+        assertThat(captor.getValue().getKey()).isEqualTo("EUR_CZK_CUSTOMER");
+        assertThat(captor.getValue().getValue()).isEqualTo("23.0");
+        verify(configurationService, times(2)).findByKey("EUR_CZK_CUSTOMER");
+    }
+
+    @Test
+    void save_outOfRangeCustomer_throwsAndSavesNothing() {
+        assertThatThrownBy(() -> service.save(24.5, 1.08, 14.0))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("pro zákazníky");
+        verify(configurationService, never()).saveConfiguration(any());
+    }
+
+    @Test
     void save_outOfRangeCzk_throwsAndSavesNothing() {
-        assertThatThrownBy(() -> service.save(5.0, 1.08))
+        assertThatThrownBy(() -> service.save(5.0, 1.08, null))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("15–40");
         verify(configurationService, never()).saveConfiguration(any());
@@ -123,7 +167,7 @@ class PFLExchangeRateServiceTest {
 
     @Test
     void save_outOfRangeUsd_throwsAndSavesNothing() {
-        assertThatThrownBy(() -> service.save(24.5, 3.0))
+        assertThatThrownBy(() -> service.save(24.5, 3.0, null))
             .isInstanceOf(IllegalArgumentException.class);
         verify(configurationService, never()).saveConfiguration(any());
     }
@@ -152,7 +196,7 @@ class PFLExchangeRateServiceTest {
     void cache_afterSave_readsAgain() {
         stubCzk("25");
         service.current();
-        service.save(26.0, null);
+        service.save(26.0, null, null);
         verify(configurationService, times(2)).findByKey("EUR_CZK");
     }
 

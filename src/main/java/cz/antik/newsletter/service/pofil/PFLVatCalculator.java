@@ -69,12 +69,13 @@ public final class PFLVatCalculator {
      * Rozpis DPH v Kč (hlavní) pro CZK objednávky:
      * <pre>
      *   grossCzk = Σ(priceCzk × qty) pro vatIncluded položky (priceCzk null → round(price × kurz))
+     *   (kurz = kurz pro zákazníky objednávky – EUR položek je jím dopočtené)
      *   vatCzk   = round(grossCzk × rate / (1 + rate)) HALF_UP
      *   baseCzk  = grossCzk − vatCzk
      *   grossEur = eurFromCzk(grossCzk), vatEur = eurFromCzk(vatCzk), baseEur = grossEur − vatEur
      * </pre>
      */
-    public static Result computeCzk(List<PFLOrderItemDAO> items, double vatRate, double exchangeRate) {
+    public static Result computeCzk(List<PFLOrderItemDAO> items, double vatRate, double customerRate) {
         if (items == null || items.isEmpty()) {
             return zeros(vatRate);
         }
@@ -83,7 +84,7 @@ public final class PFLVatCalculator {
             .mapToLong(i -> {
                 long czk = i.getPriceCzk() != null
                     ? i.getPriceCzk()
-                    : PFLPricing.czkFromEur(i.getPrice() != null ? i.getPrice() : 0.0, exchangeRate);
+                    : PFLPricing.czkFromEur(i.getPrice() != null ? i.getPrice() : 0.0, customerRate);
                 return czk * (i.getQuantity() != null ? i.getQuantity() : 1);
             })
             .sum();
@@ -95,8 +96,8 @@ public final class PFLVatCalculator {
             .divide(BigDecimal.ONE.add(rate), 0, RoundingMode.HALF_UP).longValueExact();
         long baseCzk = grossCzk - vatCzk;
 
-        BigDecimal grossEur = PFLPricing.eurFromCzk(grossCzk, exchangeRate);
-        BigDecimal vatEur = PFLPricing.eurFromCzk(vatCzk, exchangeRate);
+        BigDecimal grossEur = PFLPricing.eurFromCzk(grossCzk, customerRate);
+        BigDecimal vatEur = PFLPricing.eurFromCzk(vatCzk, customerRate);
         BigDecimal baseEur = grossEur.subtract(vatEur);
 
         return new Result(vatRate,

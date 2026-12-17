@@ -67,6 +67,8 @@ class PFLOrderServiceImplTest {
 
     @BeforeEach
     void setUpDefaults() {
+        lenient().when(exchangeRateService.current())
+            .thenReturn(new PFLExchangeRateService.Rates(27.0, 1.30, 27.0, false, false, false));
         // Provide a stable 2026 timestamp so ZonedDateTime.now(clock) returns year 2026
         // → old order-number format YYYYNNNNN is used in all tests that do not override this.
         lenient().when(clock.instant()).thenReturn(Instant.parse("2026-06-01T10:00:00Z"));
@@ -87,7 +89,7 @@ class PFLOrderServiceImplTest {
     /** Stubs counter + exchange rate + VAT config + discounts=false for full order saves. */
     private void stubOrderDefaults() {
         stubCounter();
-        when(exchangeRateService.eurCzk()).thenReturn(25.0);
+        when(exchangeRateService.current()).thenReturn(new PFLExchangeRateService.Rates(25.0, 1.30, 25.0, false, false, false));
         when(appPofilProperties.vatPayer()).thenReturn(false);
         when(appPofilProperties.discountsEnabled()).thenReturn(false);
     }
@@ -768,8 +770,14 @@ class PFLOrderServiceImplTest {
     // ─── objednávka v Kč (kurz 27) ───────────────────────────────────────────
 
     private ArgumentCaptor<PFLOrderDAO> stubCzkOrder(PFLProductDAO product, boolean discounts) {
+        return stubCzkOrder(product, discounts, 27.0, 27.0);
+    }
+
+    private ArgumentCaptor<PFLOrderDAO> stubCzkOrder(PFLProductDAO product, boolean discounts,
+                                                     double customerRate, double internalRate) {
         stubCounter();
-        when(exchangeRateService.eurCzk()).thenReturn(27.0);
+        when(exchangeRateService.current()).thenReturn(
+            new PFLExchangeRateService.Rates(internalRate, 1.30, customerRate, false, false, false));
         when(appPofilProperties.vatPayer()).thenReturn(false);
         when(appPofilProperties.discountsEnabled()).thenReturn(discounts);
         doReturn(product).when(mongoTemplate)
@@ -806,6 +814,42 @@ class PFLOrderServiceImplTest {
         assertThat(Double.toString(o.getTotal())).isEqualTo("6.12"); // žádné 6.1199999
         assertThat(o.getCurrency()).isEqualTo("CZK");
         assertThat(o.getExchangeRateEurCzk()).isEqualTo(27.0);
+    }
+
+    @Test
+    void czk_customerRate24_eurFromCustomerRate_orderStoresCustomerRate() {
+        PFLProductDAO p = dbProduct(110, 2.04, 0, 1);
+        p.setPriceCzk(55L);
+        ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, false, 24.0, 27.0);
+        stubShippingConfig(countryCzk("CZ", Map.of("2", 110L)));
+
+        service.createOrder(request(110, 0.01, 1, 2, 1));
+
+        PFLOrderDAO o = captor.getValue();
+        assertThat(o.getItems().get(0).getPriceCzk()).isEqualTo(55L);
+        assertThat(o.getItems().get(0).getPrice()).isEqualTo(2.30);   // 55/24 = 2,2916… → 2,30
+        assertThat(o.getShippingCostCzk()).isEqualTo(110L);
+        assertThat(o.getShippingCost()).isEqualTo(4.59);              // 110/24 = 4,5833… → 4,59
+        assertThat(o.getSubtotal()).isEqualTo(2.30);
+        assertThat(o.getTotal()).isEqualTo(6.89);
+        assertThat(o.getTotalCzk()).isEqualTo(165L);
+        assertThat(o.getExchangeRateEurCzk()).isEqualTo(24.0);
+    }
+
+    @Test
+    void czk_customerRate24_missingPriceCzk_fallbackUsesInternal27() {
+        PFLProductDAO p = dbProduct(111, 2.0, 0, 1); // bez priceCzk → round(2 × 27 interní) = 54 Kč
+        ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, false, 24.0, 27.0);
+        stubShippingConfig(country("CZ", Map.of("2", 4.0))); // doprava jen v EUR → round(4 × 27) = 108 Kč
+
+        service.createOrder(request(111, 0.01, 1, 2, 1));
+
+        PFLOrderDAO o = captor.getValue();
+        assertThat(o.getItems().get(0).getPriceCzk()).isEqualTo(54L);
+        assertThat(o.getItems().get(0).getPrice()).isEqualTo(2.25);   // 54/24
+        assertThat(o.getShippingCostCzk()).isEqualTo(108L);
+        assertThat(o.getShippingCost()).isEqualTo(4.50);              // 108/24
+        assertThat(o.getExchangeRateEurCzk()).isEqualTo(24.0);
     }
 
     @Test

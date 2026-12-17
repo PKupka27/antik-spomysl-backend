@@ -41,8 +41,8 @@ public class PFLProductServiceImpl implements PFLProductService {
             ? Set.of(filter.getCategoryId())
             : null;
 
-        double rate = exchangeRateService.eurCzk();
-        applyEurPriceAlias(filter, rate);
+        PFLExchangeRateService.Rates rates = exchangeRateService.current();
+        applyEurPriceAlias(filter, rates.eurCzk());
 
         Page<PFLProductDAO> resultPage = productRepository.search(filter, categoryIds, PageRequest.of(page, pageSize));
 
@@ -58,7 +58,7 @@ public class PFLProductServiceImpl implements PFLProductService {
         List<PFLProductDTO> dtos = resultPage.getContent().stream()
             .map(dao -> {
                 PFLProductDTO dto = productMapper.toDTO(dao);
-                applyPrices(dto, dao, rate);
+                applyPrices(dto, dao, rates);
                 if (dao.getCategoryId() != null) {
                     dto.setCategoryName(categoryNames.get(dao.getCategoryId()));
                 }
@@ -77,10 +77,10 @@ public class PFLProductServiceImpl implements PFLProductService {
 
     @Override
     public Optional<PFLProductDTO> findByPofilId(Integer pofilId) {
-        double rate = exchangeRateService.eurCzk();
+        PFLExchangeRateService.Rates rates = exchangeRateService.current();
         return productRepository.findByPofilId(pofilId).map(dao -> {
             PFLProductDTO dto = productMapper.toDTO(dao);
-            applyPrices(dto, dao, rate);
+            applyPrices(dto, dao, rates);
             if (dao.getCategoryId() != null) {
                 categoryRepository.findById(dao.getCategoryId())
                     .ifPresent(cat -> dto.setCategoryName(cat.getNameCs()));
@@ -100,21 +100,28 @@ public class PFLProductServiceImpl implements PFLProductService {
         dao.setVatIncluded(vatIncluded);
         productRepository.save(dao);
         PFLProductDTO dto = productMapper.toDTO(dao);
-        applyPrices(dto, dao, exchangeRateService.eurCzk());
+        applyPrices(dto, dao, exchangeRateService.current());
         return dto;
     }
 
-    /** priceCzk = hlavní cena (fallback z legacy EUR), price = priceEur = zobrazené EUR nahoru na celé centy. */
-    static void applyPrices(PFLProductDTO dto, PFLProductDAO dao, double rate) {
-        long czk = PFLPricing.effectiveCzk(dao.getPriceCzk(), dao.getPrice(), rate, dao.getPofilId());
-        double eur = PFLPricing.eurFromCzkDouble(czk, rate);
+    static void applyPrices(PFLProductDTO dto, PFLProductDAO dao, PFLExchangeRateService.Rates rates) {
+        applyPrices(dto, dao, rates.eurCzkCustomer(), rates.eurCzk());
+    }
+
+    /**
+     * priceCzk = hlavní cena (fallback z legacy EUR × interní kurz),
+     * price = priceEur = zobrazené EUR (kurz pro zákazníky) nahoru na celé centy.
+     */
+    static void applyPrices(PFLProductDTO dto, PFLProductDAO dao, double customerRate, double internalRate) {
+        long czk = PFLPricing.effectiveCzk(dao.getPriceCzk(), dao.getPrice(), internalRate, dao.getPofilId());
+        double eur = PFLPricing.eurFromCzkDouble(czk, customerRate);
         dto.setPriceCzk(czk);
         dto.setPrice(eur);
         dto.setPriceEur(eur);
     }
 
     /**
-     * Deprecated EUR filtr → Kč: priceMinCzk = ceil(priceMin × kurz), priceMaxCzk = floor(priceMax × kurz).
+     * Deprecated EUR filtr → Kč (interní kurz): priceMinCzk = ceil(priceMin × kurz), priceMaxCzk = floor(priceMax × kurz).
      * Zadané parametry v Kč mají přednost.
      */
     @SuppressWarnings("deprecation")

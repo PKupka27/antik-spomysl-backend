@@ -31,15 +31,17 @@ public class PFLExchangeRateController {
 
     @PutMapping
     public Map<String, Object> saveExchangeRates(@RequestBody Map<String, Double> rates) {
-        return toBody(exchangeRateService.save(rates.get("eurCzk"), rates.get("eurUsd")));
+        return toBody(exchangeRateService.save(rates.get("eurCzk"), rates.get("eurUsd"), rates.get("eurCzkCustomer")));
     }
 
     private static Map<String, Object> toBody(PFLExchangeRateService.Rates r) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("eurCzk", r.eurCzk());
         body.put("eurUsd", r.eurUsd());
+        body.put("eurCzkCustomer", r.eurCzkCustomer());
         body.put("eurCzkDefault", r.eurCzkDefault());
         body.put("eurUsdDefault", r.eurUsdDefault());
+        body.put("eurCzkCustomerDefault", r.eurCzkCustomerDefault());
         return body;
     }
 }

@@ -39,13 +39,13 @@ class PFLShippingMethodsTest {
         PFLShippingCountryEntry de = PFLShippingCountryEntry.builder()
             .code("DE").name("Německo").enabled(true)
             .rates(Map.of("2", 10.0, "3", 20.0, "5", 12.0, "7", 1.0)).build();
-        assertThat(PFLShippingMethods.buildMethods(de, 27.0))
+        assertThat(PFLShippingMethods.buildMethods(de, 27.0, 27.0))
             .extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 5);
     }
 
     @Test
     void buildMethods_nullCountry_onlyPickup() {
-        assertThat(PFLShippingMethods.buildMethods(null, 27.0))
+        assertThat(PFLShippingMethods.buildMethods(null, 27.0, 27.0))
             .extracting(PFLShippingOptionDTO::getId).containsExactly(1);
     }
 
@@ -58,7 +58,7 @@ class PFLShippingMethodsTest {
         PFLShippingCountryEntry cz = PFLShippingCountryEntry.builder()
             .code("CZ").name("Česká republika").enabled(true)
             .ratesCzk(Map.of("2", 59L, "3", 110L)).build();
-        var methods = PFLShippingMethods.buildMethods(cz, 27.0);
+        var methods = PFLShippingMethods.buildMethods(cz, 27.0, 27.0);
         assertThat(methods).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 3);
         assertThat(method(methods, 1).getCostCzk()).isZero();
         assertThat(method(methods, 1).getCost()).isZero();
@@ -73,7 +73,7 @@ class PFLShippingMethodsTest {
         PFLShippingCountryEntry cz = PFLShippingCountryEntry.builder()
             .code("CZ").name("Česká republika").enabled(true)
             .rates(Map.of("2", 4.0, "3", 6.0)).build();
-        var methods = PFLShippingMethods.buildMethods(cz, 27.0);
+        var methods = PFLShippingMethods.buildMethods(cz, 27.0, 27.0);
         assertThat(method(methods, 2).getCostCzk()).isEqualTo(108L);
         assertThat(method(methods, 2).getCost()).isEqualTo(4.0);
         assertThat(method(methods, 3).getCostCzk()).isEqualTo(162L);
@@ -86,7 +86,7 @@ class PFLShippingMethodsTest {
             .code("DE").name("Německo").enabled(true)
             .rates(Map.of("2", 10.0, "5", 20.0))
             .ratesCzk(Map.of("2", 280L)).build();
-        var methods = PFLShippingMethods.buildMethods(de, 27.0);
+        var methods = PFLShippingMethods.buildMethods(de, 27.0, 27.0);
         assertThat(methods).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 5);
         assertThat(method(methods, 2).getCostCzk()).isEqualTo(280L);
         assertThat(method(methods, 2).getCost()).isEqualTo(10.38); // 280/27 = 10,370… → 10,38

@@ -46,7 +46,7 @@ class PFLProductControllerPriceCzkTest {
         PFLCategoryRepository categoryRepository = mock(PFLCategoryRepository.class);
         when(categoryRepository.findAllById(anyCollection())).thenReturn(List.of());
         PFLExchangeRateService exchangeRateService = mock(PFLExchangeRateService.class);
-        when(exchangeRateService.eurCzk()).thenReturn(27.0);
+        when(exchangeRateService.current()).thenReturn(new PFLExchangeRateService.Rates(27.0, 1.30, 27.0, false, false, false));
         PFLProductServiceImpl service = new PFLProductServiceImpl(
             productRepository, categoryRepository, new PFLProductMapperImpl(), exchangeRateService);
         mockMvc = MockMvcBuilders.standaloneSetup(new PFLProductController(service)).build();

@@ -39,7 +39,7 @@ class PFLShippingControllerTest {
 
     @BeforeEach
     void rate27() {
-        lenient().when(exchangeRateService.eurCzk()).thenReturn(27.0);
+        lenient().when(exchangeRateService.current()).thenReturn(new PFLExchangeRateService.Rates(27.0, 1.30, 27.0, false, false, false));
     }
 
     private static PFLShippingCountryEntry country(String code, int sortOrder, Map<String, Double> rates) {

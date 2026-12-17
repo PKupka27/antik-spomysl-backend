@@ -26,9 +26,27 @@ class PFLPricingTest {
     }
 
     @Test
-    void eurFromCzk_invalidRate_usesDefault27() {
-        assertThat(PFLPricing.eurFromCzkDouble(54, 0)).isEqualTo(2.00);
-        assertThat(PFLPricing.eurFromCzkDouble(55, -1)).isEqualTo(2.04);
+    void eurFromCzk_customerRate24_55czkIs2_30() {
+        assertThat(PFLPricing.eurFromCzkDouble(55, 24)).isEqualTo(2.30); // 2,2916… → 2,30
+        assertThat(PFLPricing.eurFromCzk(55, 24)).hasToString("2.30");
+        assertThat(PFLPricing.eurFromCzkDouble(48, 24)).isEqualTo(2.00);
+    }
+
+    @Test
+    void eurFromCzk_invalidRate_usesCustomerDefault24() {
+        assertThat(PFLPricing.eurFromCzkDouble(54, 0)).isEqualTo(2.25);
+        assertThat(PFLPricing.eurFromCzkDouble(55, -1)).isEqualTo(2.30);
+    }
+
+    @Test
+    void czkFromEur_invalidRate_usesInternalDefault27() {
+        assertThat(PFLPricing.czkFromEur(2.0, 0)).isEqualTo(54L);
+    }
+
+    @Test
+    void effectiveCzk_missingPriceCzk_usesInternalRate() {
+        assertThat(PFLPricing.effectiveCzk(null, 2.0, 27.0, "t")).isEqualTo(54L);
+        assertThat(PFLPricing.effectiveCzk(55L, 2.0, 27.0, "t")).isEqualTo(55L);
     }
 
     @Test

@@ -26,6 +26,8 @@ import cz.antik.newsletter.model.pofil.dto.PFLArchivedProductDTO;
 import cz.antik.newsletter.model.pofil.mappers.PFLArchivedProductMapper;
 import cz.antik.newsletter.repository.pofil.PFLArchivedProductRepository;
 import cz.antik.newsletter.repository.pofil.PFLCategoryRepository;
+import cz.antik.newsletter.service.pofil.PFLExchangeRateService;
+import cz.antik.newsletter.service.pofil.PFLPricing;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -36,6 +38,7 @@ public class PFLArchivedProductController {
     private final PFLArchivedProductRepository repository;
     private final PFLCategoryRepository categoryRepository;
     private final PFLArchivedProductMapper mapper;
+    private final PFLExchangeRateService exchangeRateService;
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> getProducts(
@@ -68,9 +71,11 @@ public class PFLArchivedProductController {
         Map<Integer, String> categoryNames = categoryRepository.findAllById(catIds).stream()
             .collect(Collectors.toMap(PFLCategoryDAO::getId, PFLCategoryDAO::getNameCs));
 
+        double customerRate = exchangeRateService.eurCzkCustomer();
         List<PFLArchivedProductDTO> dtos = resultPage.getContent().stream()
             .map(dao -> {
                 PFLArchivedProductDTO dto = mapper.toDTO(dao);
+                applyCustomerEur(dto, customerRate);
                 if (dao.getCategoryId() != null) {
                     dto.setCategoryName(categoryNames.get(dao.getCategoryId()));
                 }
@@ -93,6 +98,7 @@ public class PFLArchivedProductController {
         return repository.findByPofilId(pofilId)
             .map(dao -> {
                 PFLArchivedProductDTO dto = mapper.toDTO(dao);
+                applyCustomerEur(dto, exchangeRateService.eurCzkCustomer());
                 if (dao.getCategoryId() != null) {
                     categoryRepository.findById(dao.getCategoryId())
                         .ifPresent(cat -> dto.setCategoryName(cat.getNameCs()));
@@ -102,5 +108,12 @@ public class PFLArchivedProductController {
                     .body(dto);
             })
             .orElse(ResponseEntity.notFound().build());
+    }
+
+    /** S priceCzk se EUR dopočítá kurzem pro zákazníky (nahoru na celé centy); bez priceCzk zůstává uložené EUR. */
+    static void applyCustomerEur(PFLArchivedProductDTO dto, double customerRate) {
+        if (dto.getPriceCzk() != null) {
+            dto.setPrice(PFLPricing.eurFromCzkDouble(dto.getPriceCzk(), customerRate));
+        }
     }
 }
