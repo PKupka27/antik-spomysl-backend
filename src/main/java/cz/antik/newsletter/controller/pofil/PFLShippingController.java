@@ -139,7 +139,7 @@ public class PFLShippingController {
     }
 
     /**
-     * ratesCzk je hlavní: když ho admin pošle, rates (EUR) = eurFromCzk (celá eura).
+     * ratesCzk je hlavní: když ho admin pošle, rates (EUR) = eurFromCzk (nahoru na celé centy).
      * Když pošle jen rates (dnešní admin), ratesCzk = round(rates × aktuální kurz).
      */
     static void deriveRates(PFLShippingCountryEntry country, double rate) {

@@ -327,7 +327,7 @@ class PFLOrderServiceImplTest {
         assertThat(saved.getPriceIncludesVat()).isTrue();
         assertThat(saved.getVatRate()).isEqualTo(0.21);
         assertThat(saved.getVatAmountCzk()).isEqualTo(21L);   // round(121 × 0.21 / 1.21)
-        assertThat(saved.getVatAmount()).isEqualTo(1.0);      // 21 / 25 = 0,84 → nahoru 1 €
+        assertThat(saved.getVatAmount()).isEqualTo(0.84);     // 21 / 25 = 0,84 €
         assertThat(saved.getTotalCzk()).isEqualTo(121L);
     }
 
@@ -588,9 +588,9 @@ class PFLOrderServiceImplTest {
         assertThat(saved.getShippingOptionId()).isEqualTo(5);
         assertThat(saved.getShippingName()).isEqualTo("Doporučené psaní");
         assertThat(saved.getShippingCostCzk()).isEqualTo(138L); // fallback round(5.5 × 25)
-        assertThat(saved.getShippingCost()).isEqualTo(6.0);     // 138 / 25 = 5,52 → 6
+        assertThat(saved.getShippingCost()).isEqualTo(5.52);    // 138 / 25 = 5,52
         assertThat(saved.getSubtotal()).isEqualTo(10.0);
-        assertThat(saved.getTotal()).isEqualTo(16.0);
+        assertThat(saved.getTotal()).isEqualTo(15.52);
         assertThat(saved.getTotalCzk()).isEqualTo(388L);
         assertThat(saved.getPaymentOptionId()).isEqualTo(1);
     }
@@ -648,9 +648,9 @@ class PFLOrderServiceImplTest {
         List<PFLShippingOptionDTO> opts = service.getShippingOptions("CZ");
         assertThat(opts).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 3, 5);
         assertThat(opts.get(3).getName()).isEqualTo("Doporučené psaní");
-        // kurz nestubnutý (0) → výchozí 27: round(5.5 × 27) = 149 Kč → 149/27 = 5,52 → 6 €
+        // kurz nestubnutý (0) → výchozí 27: round(5.5 × 27) = 149 Kč → 149/27 = 5,518… → 5,52 €
         assertThat(opts.get(3).getCostCzk()).isEqualTo(149L);
-        assertThat(opts.get(3).getCost()).isEqualTo(6.0);
+        assertThat(opts.get(3).getCost()).isEqualTo(5.52);
     }
 
     @Test
@@ -786,7 +786,7 @@ class PFLOrderServiceImplTest {
     }
 
     @Test
-    void czk_a_priceCzk55_ratesCzk110_allAmountsInCzkAndWholeEur() {
+    void czk_a_priceCzk55_ratesCzk110_allAmountsInCzkAndEurCents() {
         PFLProductDAO p = dbProduct(100, 2.04, 0, 1);
         p.setPriceCzk(55L);
         ArgumentCaptor<PFLOrderDAO> captor = stubCzkOrder(p, false);
@@ -796,13 +796,14 @@ class PFLOrderServiceImplTest {
 
         PFLOrderDAO o = captor.getValue();
         assertThat(o.getItems().get(0).getPriceCzk()).isEqualTo(55L);
-        assertThat(o.getItems().get(0).getPrice()).isEqualTo(3.0);
+        assertThat(o.getItems().get(0).getPrice()).isEqualTo(2.04);
         assertThat(o.getSubtotalCzk()).isEqualTo(55L);
-        assertThat(o.getSubtotal()).isEqualTo(3.0);
+        assertThat(o.getSubtotal()).isEqualTo(2.04);
         assertThat(o.getShippingCostCzk()).isEqualTo(110L);
-        assertThat(o.getShippingCost()).isEqualTo(5.0);
+        assertThat(o.getShippingCost()).isEqualTo(4.08);
         assertThat(o.getTotalCzk()).isEqualTo(165L);
-        assertThat(o.getTotal()).isEqualTo(8.0);
+        assertThat(o.getTotal()).isEqualTo(6.12);
+        assertThat(Double.toString(o.getTotal())).isEqualTo("6.12"); // žádné 6.1199999
         assertThat(o.getCurrency()).isEqualTo("CZK");
         assertThat(o.getExchangeRateEurCzk()).isEqualTo(27.0);
     }
@@ -846,7 +847,7 @@ class PFLOrderServiceImplTest {
         service.createOrder(request(103, 0.01, 1, 1, 2));
 
         assertThat(captor.getValue().getItems().get(0).getPriceCzk()).isEqualTo(28L);
-        assertThat(captor.getValue().getItems().get(0).getPrice()).isEqualTo(2.0); // 28/27 → 2
+        assertThat(captor.getValue().getItems().get(0).getPrice()).isEqualTo(1.04); // 28/27 = 1,037… → 1,04
     }
 
     @Test

@@ -21,7 +21,7 @@ public class PFLProductDTO {
     private String title;
     private String description;
 
-    /** Zobrazené EUR = priceCzk / EUR_CZK, nahoru na celé euro. Už není uložená hodnota. */
+    /** Zobrazené EUR = priceCzk / EUR_CZK, nahoru na celé centy. Už není uložená hodnota. */
     private Double price;
     /** Stejná hodnota jako {@link #price} (zobrazené EUR). */
     private Double priceEur;

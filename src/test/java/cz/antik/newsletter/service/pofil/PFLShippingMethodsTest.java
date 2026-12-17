@@ -54,7 +54,7 @@ class PFLShippingMethodsTest {
     }
 
     @Test
-    void buildMethods_ratesCzkOnly_costIsWholeEurRoundedUp() {
+    void buildMethods_ratesCzkOnly_costIsEurRoundedUpToCents() {
         PFLShippingCountryEntry cz = PFLShippingCountryEntry.builder()
             .code("CZ").name("Česká republika").enabled(true)
             .ratesCzk(Map.of("2", 59L, "3", 110L)).build();
@@ -63,9 +63,9 @@ class PFLShippingMethodsTest {
         assertThat(method(methods, 1).getCostCzk()).isZero();
         assertThat(method(methods, 1).getCost()).isZero();
         assertThat(method(methods, 2).getCostCzk()).isEqualTo(59L);
-        assertThat(method(methods, 2).getCost()).isEqualTo(3.0);
+        assertThat(method(methods, 2).getCost()).isEqualTo(2.19);
         assertThat(method(methods, 3).getCostCzk()).isEqualTo(110L);
-        assertThat(method(methods, 3).getCost()).isEqualTo(5.0);
+        assertThat(method(methods, 3).getCost()).isEqualTo(4.08);
     }
 
     @Test
@@ -89,7 +89,7 @@ class PFLShippingMethodsTest {
         var methods = PFLShippingMethods.buildMethods(de, 27.0);
         assertThat(methods).extracting(PFLShippingOptionDTO::getId).containsExactly(1, 2, 5);
         assertThat(method(methods, 2).getCostCzk()).isEqualTo(280L);
-        assertThat(method(methods, 2).getCost()).isEqualTo(11.0); // 280/27 = 10,37 → 11
+        assertThat(method(methods, 2).getCost()).isEqualTo(10.38); // 280/27 = 10,370… → 10,38
         assertThat(method(methods, 5).getCostCzk()).isEqualTo(540L);
         assertThat(method(methods, 5).getCost()).isEqualTo(20.0);
     }

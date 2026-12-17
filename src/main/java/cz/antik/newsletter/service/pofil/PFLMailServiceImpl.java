@@ -84,7 +84,7 @@ public class PFLMailServiceImpl implements PFLMailService {
         double total = order.getTotal() != null ? order.getTotal() : 0.0;
         double shipping = order.getShippingCost() != null ? order.getShippingCost() : 0.0;
         if (isCzkOrder(order)) {
-            // CZK objednávka: Kč hlavní, EUR (celá eura) v závorce; *_EUR = uložené odvozené EUR.
+            // CZK objednávka: Kč hlavní, EUR (nahoru na celé centy) v závorce; *_EUR = uložené odvozené EUR.
             long totalCzk = order.getTotalCzk() != null ? order.getTotalCzk() : 0L;
             long shippingCzk = order.getShippingCostCzk() != null ? order.getShippingCostCzk() : 0L;
             vars.put("CASTKA",       fmtCzkWithEur(totalCzk, eurStored(total)));
@@ -413,7 +413,7 @@ public class PFLMailServiceImpl implements PFLMailService {
         return Math.round(total * czkRate(order));
     }
 
-    // ─── CZK objednávky (currency "CZK"): Kč hlavní, zobrazené EUR (celá eura nahoru) v závorce ───
+    // ─── CZK objednávky (currency "CZK"): Kč hlavní, zobrazené EUR (nahoru na celé centy) v závorce ───
 
     static boolean isCzkOrder(PFLOrderDAO order) {
         return "CZK".equalsIgnoreCase(order.getCurrency());
@@ -429,12 +429,15 @@ public class PFLMailServiceImpl implements PFLMailService {
             .setScale(PFLPricing.EUR_ROUNDING_SCALE, RoundingMode.CEILING);
     }
 
-    /** "3 €" (při EUR_ROUNDING_SCALE = 2 "3,00 €"). */
+    /** Česky se 2 desetinnými místy: "2,04 €", "1 234,50 €" (oddělovač tisíců = nbsp). */
     static String fmtEur(BigDecimal eur) {
-        return eur.toPlainString().replace('.', ',') + "\u00a0€";
+        String s = String.format(java.util.Locale.ROOT, "%,.2f",
+                eur.setScale(PFLPricing.EUR_ROUNDING_SCALE, RoundingMode.CEILING))
+            .replace(',', '\u00a0').replace('.', ',');
+        return s + "\u00a0€";
     }
 
-    /** "55 Kč (3 €)" – EUR dopočtené z Kč kurzem objednávky. */
+    /** "55 Kč (2,04 €)" – EUR dopočtené z Kč kurzem objednávky. */
     String fmtCzkWithEur(long czk, PFLOrderDAO order) {
         double rate = order.getExchangeRateEurCzk() != null ? order.getExchangeRateEurCzk() : 0.0;
         return fmtCzkWithEur(czk, PFLPricing.eurFromCzk(czk, rate));

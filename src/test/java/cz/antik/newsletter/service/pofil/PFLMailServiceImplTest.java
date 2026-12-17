@@ -619,33 +619,33 @@ class PFLMailServiceImplTest {
         PFLOrderDAO o = minimalOrder();
         o.setCurrency("CZK");
         o.setItems(List.of(PFLOrderItemDAO.builder()
-            .pofilId(1).ident(100).title("Pohlednice").price(3.0).priceCzk(55L).quantity(1).build()));
-        o.setSubtotal(3.0);
+            .pofilId(1).ident(100).title("Pohlednice").price(2.04).priceCzk(55L).quantity(1).build()));
+        o.setSubtotal(2.04);
         o.setSubtotalCzk(55L);
-        o.setShippingCost(5.0);
+        o.setShippingCost(4.08);
         o.setShippingCostCzk(110L);
-        o.setTotal(8.0);
+        o.setTotal(6.12);
         o.setTotalCzk(165L);
         o.setExchangeRateEurCzk(27.0);
         return o;
     }
 
     @Test
-    void czkOrder_vars_czkFirstWholeEurInBrackets() {
+    void czkOrder_vars_czkFirstEurCentsInBrackets() {
         Map<String, String> vars = service.buildOrderVars(czkOrder());
-        assertThat(vars.get("CASTKA")).isEqualTo("165\u00a0Kč (8\u00a0€)");
+        assertThat(vars.get("CASTKA")).isEqualTo("165\u00a0Kč (6,12\u00a0€)");
         assertThat(vars.get("CASTKA_CZK")).isEqualTo("165\u00a0Kč");
-        assertThat(vars.get("CASTKA_EUR")).isEqualTo("8\u00a0€");
-        assertThat(vars.get("POSTOVNE")).isEqualTo("110\u00a0Kč (5\u00a0€)");
-        assertThat(vars.get("POSTOVNE_EUR")).isEqualTo("5\u00a0€");
+        assertThat(vars.get("CASTKA_EUR")).isEqualTo("6,12\u00a0€");
+        assertThat(vars.get("POSTOVNE")).isEqualTo("110\u00a0Kč (4,08\u00a0€)");
+        assertThat(vars.get("POSTOVNE_EUR")).isEqualTo("4,08\u00a0€");
     }
 
     @Test
     void czkOrder_summary_itemShippingTotalInCzk() {
         String html = service.buildOrderSummaryBlock(czkOrder());
-        assertThat(html).contains("55\u00a0Kč (3\u00a0€)");
-        assertThat(html).contains("110\u00a0Kč (5\u00a0€)");
-        assertThat(html).contains("165\u00a0Kč (8\u00a0€)");
+        assertThat(html).contains("55\u00a0Kč (2,04\u00a0€)");
+        assertThat(html).contains("110\u00a0Kč (4,08\u00a0€)");
+        assertThat(html).contains("165\u00a0Kč (6,12\u00a0€)");
     }
 
     @Test
@@ -653,13 +653,20 @@ class PFLMailServiceImplTest {
         PFLOrderDAO o = czkOrder();
         o.setItems(List.of(PFLOrderItemDAO.builder()
             .pofilId(1).ident(100).title("X").price(2.0).quantity(2).build()));
-        assertThat(service.buildOrderSummaryBlock(o)).contains("108\u00a0Kč (4\u00a0€)");
+        assertThat(service.buildOrderSummaryBlock(o)).contains("108\u00a0Kč (4,00\u00a0€)");
     }
 
     @Test
-    void czkOrder_fmtCzkWithEur_roundsUp() {
-        assertThat(service.fmtCzkWithEur(55L, czkOrder())).isEqualTo("55\u00a0Kč (3\u00a0€)");
-        assertThat(service.fmtCzkWithEur(54L, czkOrder())).isEqualTo("54\u00a0Kč (2\u00a0€)");
+    void czkOrder_fmtCzkWithEur_roundsUpToCents() {
+        assertThat(service.fmtCzkWithEur(55L, czkOrder())).isEqualTo("55\u00a0Kč (2,04\u00a0€)");
+        assertThat(service.fmtCzkWithEur(54L, czkOrder())).isEqualTo("54\u00a0Kč (2,00\u00a0€)");
+        assertThat(service.fmtCzkWithEur(1L, czkOrder())).isEqualTo("1\u00a0Kč (0,04\u00a0€)");
+    }
+
+    @Test
+    void fmtEur_czechTwoDecimals_thousandsNbsp() {
+        assertThat(PFLMailServiceImpl.fmtEur(new java.math.BigDecimal("2"))).isEqualTo("2,00\u00a0€");
+        assertThat(PFLMailServiceImpl.fmtEur(new java.math.BigDecimal("1234.5"))).isEqualTo("1\u00a0234,50\u00a0€");
     }
 
     @Test

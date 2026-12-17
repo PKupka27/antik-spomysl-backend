@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * priceCzk přes /pofil/products: hlavní cena v Kč, price = priceEur = priceCzk / kurz nahoru na celé euro;
+ * priceCzk přes /pofil/products: hlavní cena v Kč, price = priceEur = priceCzk / kurz nahoru na celé centy;
  * PATCH od klienta priceCzk nepřepíše; filtr v Kč i deprecated EUR alias.
  * Reálná služba + mapper, mockované repozitáře, kurz 27.
  */
@@ -55,7 +55,7 @@ class PFLProductControllerPriceCzkTest {
     }
 
     @Test
-    void getProducts_priceIsWholeEurRoundedUpFromPriceCzk() throws Exception {
+    void getProducts_priceIsEurRoundedUpToCentsFromPriceCzk() throws Exception {
         PFLProductDAO p54 = PFLProductDAO.builder().pofilId(1).price(9.99).priceCzk(54L).build();
         PFLProductDAO p55 = PFLProductDAO.builder().pofilId(2).price(9.99).priceCzk(55L).build();
         PFLProductDAO legacy = PFLProductDAO.builder().pofilId(3).price(2.0).build(); // fallback 54 Kč
@@ -68,7 +68,7 @@ class PFLProductControllerPriceCzkTest {
             .andExpect(jsonPath("$.items[0].price").value(2.0))
             .andExpect(jsonPath("$.items[0].priceEur").value(2.0))
             .andExpect(jsonPath("$.items[1].priceCzk").value(55))
-            .andExpect(jsonPath("$.items[1].price").value(3.0))
+            .andExpect(jsonPath("$.items[1].price").value(2.04))
             .andExpect(jsonPath("$.items[2].priceCzk").value(54))
             .andExpect(jsonPath("$.items[2].price").value(2.0));
     }
@@ -81,7 +81,7 @@ class PFLProductControllerPriceCzkTest {
         mockMvc.perform(get("/pofil/products/1"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.priceCzk").value(55))
-            .andExpect(jsonPath("$.price").value(3.0));
+            .andExpect(jsonPath("$.price").value(2.04));
     }
 
     @Test

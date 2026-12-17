@@ -8,14 +8,14 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * Cenová pravidla Pofilu. Hlavní cena je vždy {@code priceCzk} (celé Kč); EUR se do DB u produktů
  * neukládá a počítá se jen pro zobrazení jako {@code priceCzk / EUR_CZK}, zaokrouhleno NAHORU
- * na {@link #EUR_ROUNDING_SCALE} desetinných míst (dnes celá eura).
+ * na {@link #EUR_ROUNDING_SCALE} desetinných míst (dnes celé centy).
  * <p>Bezstavová utilita, jen statické metody. Ceny jsou vždy ≥ 0.
  */
 @Slf4j
 public final class PFLPricing {
 
-    /** Počet desetinných míst zobrazeného EUR. 0 = celá eura; pro centy stačí změnit na 2. */
-    public static final int EUR_ROUNDING_SCALE = 0;
+    /** Počet desetinných míst zobrazeného EUR: 2 = nahoru na celé centy. */
+    public static final int EUR_ROUNDING_SCALE = 2;
 
     private PFLPricing() {
     }
@@ -24,7 +24,7 @@ public final class PFLPricing {
         return rate > 0 ? rate : PFLExchangeRateService.EUR_CZK_DEFAULT;
     }
 
-    /** Zobrazené EUR = czk / kurz, nahoru na {@link #EUR_ROUNDING_SCALE} míst (54/27 → 2, 55/27 → 3). */
+    /** Zobrazené EUR = czk / kurz, nahoru na {@link #EUR_ROUNDING_SCALE} míst (54/27 → 2.00, 55/27 → 2.04, 1/27 → 0.04). */
     public static BigDecimal eurFromCzk(long czk, double rate) {
         return new BigDecimal(czk)
             .divide(BigDecimal.valueOf(safeRate(rate)), 6, RoundingMode.HALF_UP)

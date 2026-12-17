@@ -68,7 +68,7 @@ class PFLShippingControllerTest {
                 tuple(1, "Osobní odběr", 0.0),
                 tuple(2, "Obyčejné psaní bez pojištění", 2.0),   // 54 Kč
                 tuple(3, "Cenné psaní", 4.0),                    // 108 Kč
-                tuple(5, "Doporučené psaní", 6.0));              // round(148,5) = 149 Kč → 6 €
+                tuple(5, "Doporučené psaní", 5.52));             // round(148,5) = 149 Kč → 5,52 €
         assertThat(result.get(0).getMethods()).extracting(PFLShippingOptionDTO::getCostCzk)
             .containsExactly(0L, 54L, 108L, 149L);
         // DE: "3" is in rates but domestic-only; no "5" rate → not offered
@@ -139,7 +139,7 @@ class PFLShippingControllerTest {
     }
 
     @Test
-    void putConfig_ratesCzk_derivesWholeEurRates_andSanitizes() {
+    void putConfig_ratesCzk_derivesEurCentRates_andSanitizes() {
         when(configRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         Map<String, Long> czk = new HashMap<>();
         czk.put("2", 59L);
@@ -152,7 +152,7 @@ class PFLShippingControllerTest {
         PFLShippingConfigDAO saved = controller.updateConfig(config(de), null).getBody();
 
         assertThat(saved.getCountries().get(0).getRatesCzk()).containsOnly(Map.entry("2", 59L));
-        assertThat(saved.getCountries().get(0).getRates()).containsOnly(Map.entry("2", 3.0)); // 59/27 → 3
+        assertThat(saved.getCountries().get(0).getRates()).containsOnly(Map.entry("2", 2.19)); // 59/27 = 2,185… → 2,19
     }
 
     @Test

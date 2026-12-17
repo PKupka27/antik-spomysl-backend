@@ -13,7 +13,7 @@ public class PFLShippingOptionDTO {
 
     private Integer id;
     private String name;
-    /** Zobrazené EUR = eurFromCzk(costCzk), nahoru na celé euro. */
+    /** Zobrazené EUR = eurFromCzk(costCzk), nahoru na celé centy. */
     private Double cost;
     /** Cena dopravy v celých Kč (hlavní). */
     private Long costCzk;

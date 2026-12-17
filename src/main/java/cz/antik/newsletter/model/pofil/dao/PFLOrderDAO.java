@@ -60,7 +60,7 @@ public class PFLOrderDAO {
     // Shipping
     private Integer shippingOptionId;
     private String shippingName;
-    /** Odvozené zobrazené EUR (celá eura nahoru) u CZK objednávek; u starých EUR objednávek původní EUR. */
+    /** Odvozené zobrazené EUR (nahoru na celé centy) u CZK objednávek; u starých EUR objednávek původní EUR. */
     private Double shippingCost;
     /** Poštovné v celých Kč (CZK objednávky). */
     private Long shippingCostCzk;
@@ -71,7 +71,7 @@ public class PFLOrderDAO {
     private Integer paymentOptionId;
     private String paymentName;
 
-    // Totals — Odvozené zobrazené EUR (celá eura nahoru) u CZK objednávek; u starých EUR objednávek původní EUR.
+    // Totals — Odvozené zobrazené EUR (nahoru na celé centy) u CZK objednávek; u starých EUR objednávek původní EUR.
     private Double subtotal;
     private Double total;
 

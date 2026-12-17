@@ -76,7 +76,7 @@ public final class PFLShippingMethods {
     /**
      * Builds the methods offered in a country: personal pickup (free) plus every known postal method
      * that has a rate (ratesCzk or legacy rates) and is allowed for the country. Sorted by id.
-     * costCzk je hlavní, cost = zobrazené EUR nahoru na celé euro.
+     * costCzk je hlavní, cost = zobrazené EUR nahoru na celé centy.
      */
     public static List<PFLShippingOptionDTO> buildMethods(PFLShippingCountryEntry country, double rate) {
         List<PFLShippingOptionDTO> methods = new ArrayList<>();

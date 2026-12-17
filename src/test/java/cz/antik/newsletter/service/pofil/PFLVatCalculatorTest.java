@@ -114,9 +114,10 @@ class PFLVatCalculatorTest {
         assertThat(r.grossCzk()).isEqualTo(121L);
         assertThat(r.vatCzk()).isEqualTo(21L);
         assertThat(r.baseCzk()).isEqualTo(100L);
-        assertThat(r.grossEur()).isEqualTo(5.0); // 121/27 = 4,48 → 5
-        assertThat(r.vatEur()).isEqualTo(1.0);   // 21/27 → 1
-        assertThat(r.baseEur()).isEqualTo(4.0);
+        assertThat(r.grossEur()).isEqualTo(4.49); // 121/27 = 4,481… → 4,49
+        assertThat(r.vatEur()).isEqualTo(0.78);   // 21/27 = 0,777… → 0,78
+        assertThat(r.baseEur()).isEqualTo(3.71);  // 4,49 − 0,78 v BigDecimal
+        assertThat(Double.toString(r.baseEur())).isEqualTo("3.71");
     }
 
     @Test

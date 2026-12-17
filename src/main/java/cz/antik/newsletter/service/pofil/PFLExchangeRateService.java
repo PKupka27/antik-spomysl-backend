@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
  * Single source of the Pofil exchange rates (configurationDAO keys {@code EUR_CZK}, {@code EUR_USD},
  * value = CZK resp. USD per 1 EUR). Missing or invalid values fall back to defaults with a throttled WARN.
  * <p>Not to be confused with the Antik rate (currencyRatesDAO / CZK_EUR), which is unrelated.
- * <p>Kurz slouží k dopočtu zobrazeného EUR z hlavní ceny v Kč (priceCzk / EUR_CZK, nahoru na celé euro).
+ * <p>Kurz slouží k dopočtu zobrazeného EUR z hlavní ceny v Kč (priceCzk / EUR_CZK, nahoru na celé centy).
  * <p>Načtené kurzy se cachují {@link #CACHE_TTL_MS} ms; {@link #save} a {@link #invalidate} cache zahodí.
  */
 @Slf4j

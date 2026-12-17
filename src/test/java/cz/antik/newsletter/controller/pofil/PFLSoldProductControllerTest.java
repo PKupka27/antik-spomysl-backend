@@ -126,14 +126,14 @@ class PFLSoldProductControllerTest {
         PFLProductDAO p = stramberk();
         p.setPriceCzk(55L);
         assertThat(PFLSoldProductController.toDTO(p, 27.0).getPriceCzk()).isEqualTo(55L);
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(3.0);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(2.04);
     }
 
     @Test
     void toDTO_missingPriceCzk_fallsBackToEurTimesRate() {
-        PFLProductDAO p = stramberk(); // price 4.5, bez priceCzk → round(121.5) = 122 Kč → 5 €
+        PFLProductDAO p = stramberk(); // price 4.5, bez priceCzk → round(121.5) = 122 Kč → 4,52 €
         assertThat(PFLSoldProductController.toDTO(p, 27.0).getPriceCzk()).isEqualTo(122L);
-        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(5.0);
+        assertThat(PFLSoldProductController.toDTO(p, 27.0).getPrice()).isEqualTo(4.52);
     }
 
     @Test

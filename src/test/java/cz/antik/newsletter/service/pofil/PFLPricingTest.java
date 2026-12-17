@@ -7,33 +7,48 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PFLPricingTest {
 
     @Test
-    void eurFromCzk_rate27_roundsUpToWholeEuro() {
-        assertThat(PFLPricing.eurFromCzkDouble(54, 27)).isEqualTo(2.0);
-        assertThat(PFLPricing.eurFromCzkDouble(27, 27)).isEqualTo(1.0);
-        assertThat(PFLPricing.eurFromCzkDouble(108, 27)).isEqualTo(4.0);
-        assertThat(PFLPricing.eurFromCzkDouble(81, 27)).isEqualTo(3.0);
-        assertThat(PFLPricing.eurFromCzkDouble(55, 27)).isEqualTo(3.0);
-        assertThat(PFLPricing.eurFromCzkDouble(1, 27)).isEqualTo(1.0);
+    void eurFromCzk_rate27_roundsUpToWholeCents() {
+        assertThat(PFLPricing.eurFromCzkDouble(54, 27)).isEqualTo(2.00);
+        assertThat(PFLPricing.eurFromCzkDouble(27, 27)).isEqualTo(1.00);
+        assertThat(PFLPricing.eurFromCzkDouble(108, 27)).isEqualTo(4.00);
+        assertThat(PFLPricing.eurFromCzkDouble(81, 27)).isEqualTo(3.00);
+        assertThat(PFLPricing.eurFromCzkDouble(55, 27)).isEqualTo(2.04);
+        assertThat(PFLPricing.eurFromCzkDouble(110, 27)).isEqualTo(4.08);
+        assertThat(PFLPricing.eurFromCzkDouble(1, 27)).isEqualTo(0.04);
         assertThat(PFLPricing.eurFromCzkDouble(0, 27)).isEqualTo(0.0);
+        assertThat(PFLPricing.eurFromCzk(55, 27)).hasToString("2.04");
+        assertThat(PFLPricing.eurFromCzk(54, 27)).hasToString("2.00");
     }
 
     @Test
     void eurFromCzk_rate25() {
-        assertThat(PFLPricing.eurFromCzkDouble(54, 25)).isEqualTo(3.0);
+        assertThat(PFLPricing.eurFromCzkDouble(54, 25)).isEqualTo(2.16);
     }
 
     @Test
     void eurFromCzk_invalidRate_usesDefault27() {
-        assertThat(PFLPricing.eurFromCzkDouble(54, 0)).isEqualTo(2.0);
-        assertThat(PFLPricing.eurFromCzkDouble(55, -1)).isEqualTo(3.0);
+        assertThat(PFLPricing.eurFromCzkDouble(54, 0)).isEqualTo(2.00);
+        assertThat(PFLPricing.eurFromCzkDouble(55, -1)).isEqualTo(2.04);
     }
 
     @Test
     void eurFromCzk_exhaustive1to10000_rate27() {
         for (long czk = 1; czk <= 10_000; czk++) {
-            long expected = czk % 27 == 0 ? czk / 27 : czk / 27 + 1;
-            assertThat(PFLPricing.eurFromCzk(czk, 27).longValueExact()).as("czk=%d", czk).isEqualTo(expected);
+            long cents = (czk * 100 + 26) / 27; // ceil(czk * 100 / 27)
+            assertThat(PFLPricing.eurFromCzk(czk, 27).movePointRight(2).longValueExact())
+                .as("czk=%d", czk).isEqualTo(cents);
         }
+    }
+
+    @Test
+    void eurSum_inBigDecimal_hasNoFloatingPointNoise() {
+        // 55 Kč + 110 Kč při kurzu 27: 2.04 + 4.08 = 6.12
+        double sum = PFLPricing.eurFromCzk(55, 27).add(PFLPricing.eurFromCzk(110, 27)).doubleValue();
+        assertThat(Double.toString(sum)).isEqualTo("6.12");
+        // 5 Kč + 110 Kč: 0.19 + 4.08 – v double by vyšlo 4.2700000000000005, v BigDecimal přesně 4.27
+        assertThat(PFLPricing.eurFromCzkDouble(5, 27) + PFLPricing.eurFromCzkDouble(110, 27)).isNotEqualTo(4.27);
+        double sum2 = PFLPricing.eurFromCzk(5, 27).add(PFLPricing.eurFromCzk(110, 27)).doubleValue();
+        assertThat(Double.toString(sum2)).isEqualTo("4.27");
     }
 
     @Test

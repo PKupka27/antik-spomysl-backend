@@ -21,7 +21,7 @@ public class PFLSoldProductDTO {
     private Integer pofilId;
     private Integer ident;
     private String title;
-    /** Zobrazené EUR (priceCzk / kurz, nahoru na celé euro). */
+    /** Zobrazené EUR (priceCzk / kurz, nahoru na celé centy). */
     private Double price;
     /** Hlavní cena v celých Kč (fallback round(price × kurz), když v DB chybí). */
     private Long priceCzk;

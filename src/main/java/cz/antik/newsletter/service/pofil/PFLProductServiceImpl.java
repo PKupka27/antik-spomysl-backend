@@ -104,7 +104,7 @@ public class PFLProductServiceImpl implements PFLProductService {
         return dto;
     }
 
-    /** priceCzk = hlavní cena (fallback z legacy EUR), price = priceEur = zobrazené EUR nahoru na celé euro. */
+    /** priceCzk = hlavní cena (fallback z legacy EUR), price = priceEur = zobrazené EUR nahoru na celé centy. */
     static void applyPrices(PFLProductDTO dto, PFLProductDAO dao, double rate) {
         long czk = PFLPricing.effectiveCzk(dao.getPriceCzk(), dao.getPrice(), rate, dao.getPofilId());
         double eur = PFLPricing.eurFromCzkDouble(czk, rate);
