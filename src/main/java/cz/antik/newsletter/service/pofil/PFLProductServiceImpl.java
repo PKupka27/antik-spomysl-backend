@@ -92,11 +92,21 @@ public class PFLProductServiceImpl implements PFLProductService {
     /**
      * Mění jen vatIncluded na načteném dokumentu – ostatní pole (vč. priceCzk) se při save() zachovají.
      * DAO nestavět z DTO klienta (toDAO), jinak by se nevyplněná pole přepsala na null.
+     * {@code vatIncluded == null} (tělo bez pole) = beze změny, nic se nezapisuje.
+     *
+     * @deprecated legacy endpoint pro starší admin; vědomá výjimka z pravidla „bez save()“.
+     *     Nová editace jde přes {@code PATCH /pofil/admin/products/{pofilId}} ({@link PFLAdminProductService}).
      */
+    @Deprecated
     @Override
     public PFLProductDTO patchVatIncluded(Integer pofilId, Boolean vatIncluded) {
         PFLProductDAO dao = productRepository.findByPofilId(pofilId)
             .orElseThrow(() -> new PFLNotFoundException("Product not found: " + pofilId));
+        if (vatIncluded == null) {
+            PFLProductDTO unchanged = productMapper.toDTO(dao);
+            applyPrices(unchanged, dao, exchangeRateService.current());
+            return unchanged;
+        }
         dao.setVatIncluded(vatIncluded);
         productRepository.save(dao);
         PFLProductDTO dto = productMapper.toDTO(dao);

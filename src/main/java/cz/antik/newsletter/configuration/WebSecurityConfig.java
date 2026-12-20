@@ -137,6 +137,8 @@ public class WebSecurityConfig {
                                            // Prodané (nové prodeje z pflProducts) — jen admin; pozor, nesplést s antik /sold-products/**
                                            .requestMatchers("/pofil/sold-products/**").hasRole("ADMIN")
                                            .requestMatchers("/pofil/sold-products").hasRole("ADMIN")
+                                           // Pofil admin: výpis všech stavů a editace produktů
+                                           .requestMatchers("/pofil/admin/**").hasRole("ADMIN")
                                            // ─── Pofil: order detail — controller enforces token or ADMIN ───────
                                            .requestMatchers(HttpMethod.GET, "/pofil/orders/*").permitAll()
                                            // ─── Pofil: remaining catch-all → ADMIN ─────────────────────────────

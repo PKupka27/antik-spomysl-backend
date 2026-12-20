@@ -74,6 +74,11 @@ public class PFLProductController {
             .orElse(ResponseEntity.notFound().build());
     }
 
+    /**
+     * @deprecated legacy úprava jen {@code vatIncluded} pro starší admin (tělo bez {@code vatIncluded} = beze změny).
+     *     Nová editace: {@code PATCH /pofil/admin/products/{pofilId}} ({@link PFLAdminProductController}).
+     */
+    @Deprecated
     @PatchMapping("/{pofilId}")
     public ResponseEntity<PFLProductDTO> patchProduct(
         @PathVariable Integer pofilId,

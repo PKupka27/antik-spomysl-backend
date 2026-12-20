@@ -16,6 +16,7 @@ import cz.antik.newsletter.service.pofil.PFLAuthException;
 import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import cz.antik.newsletter.service.pofil.PFLOrderValidationException;
 import cz.antik.newsletter.service.pofil.PFLPaymentNotAvailableException;
+import cz.antik.newsletter.service.pofil.PFLProductConflictException;
 import cz.antik.newsletter.service.pofil.PFLShippingNotAvailableException;
 
 @RestControllerAdvice(basePackages = "cz.antik.newsletter.controller.pofil")
@@ -51,6 +52,18 @@ public class PFLRestControllerAdvice {
     @ExceptionHandler(PFLNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(PFLNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+    }
+
+    /** Admin editace produktu: aktivní objednávka / souběžná změna → 409 (lidský text v „detail“). */
+    @ExceptionHandler(PFLProductConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleProductConflict(PFLProductConflictException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", ex.getCode());
+        body.put("detail", ex.getDetail());
+        if (ex.getOrderNumbers() != null && !ex.getOrderNumbers().isEmpty()) {
+            body.put("orderNumbers", ex.getOrderNumbers());
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     @ExceptionHandler(PFLShippingNotAvailableException.class)

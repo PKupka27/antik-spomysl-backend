@@ -22,6 +22,8 @@ public interface PFLProductMapper {
 
     // priceCzk je jen pro čtení: z DTO od klienta se nikdy nepřebírá (plní ho migrace).
     @Mapping(target = "priceCzk", ignore = true)
+    // location se z DTO klienta nepřebírá (edituje se jen přes /pofil/admin/products).
+    @Mapping(target = "location", ignore = true)
     @Mapping(target = "auctionCurrentBid", source = "currentBid")
     @Mapping(target = "auctionBidCount", source = "bidCount")
     PFLProductDAO toDAO(PFLProductDTO dto);

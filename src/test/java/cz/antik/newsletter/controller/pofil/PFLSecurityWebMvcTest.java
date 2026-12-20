@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,7 +79,9 @@ class PFLSecurityWebMvcTest {
         PFLOrderController.class,
         PFLArchivedProductController.class,
         PFLSoldProductController.class,
-        PFLShippingController.class
+        PFLShippingController.class,
+        PFLAdminProductController.class,
+        PFLProductController.class
     })
     static class TestConfig {
         /** Provides the HMAC secret used by JwtUtils without loading application.yml. */
@@ -114,6 +117,8 @@ class PFLSecurityWebMvcTest {
     @MockitoBean PFLShippingConfigRepository shippingConfigRepository;
     @MockitoBean cz.antik.newsletter.repository.pofil.PFLSoldProductRepository soldRepository;
     @MockitoBean cz.antik.newsletter.service.pofil.PFLExchangeRateService exchangeRateService;
+    @MockitoBean cz.antik.newsletter.service.pofil.PFLAdminProductService adminProductService;
+    @MockitoBean cz.antik.newsletter.service.pofil.PFLProductService productService;
 
     @Autowired FilterChainProxy springSecurityFilterChain;
     @Autowired JwtUtils jwtUtils;
@@ -122,6 +127,8 @@ class PFLSecurityWebMvcTest {
     @Autowired PFLArchivedProductController archivedController;
     @Autowired PFLShippingController shippingController;
     @Autowired PFLSoldProductController soldController;
+    @Autowired PFLAdminProductController adminProductController;
+    @Autowired PFLProductController productController;
 
     MockMvc mockMvc;
 
@@ -137,7 +144,8 @@ class PFLSecurityWebMvcTest {
         // Standalone MockMvc with the real security filter chain injected.
         // All /pofil/** rules from WebSecurityConfig are enforced.
         mockMvc = MockMvcBuilders
-            .standaloneSetup(userController, orderController, archivedController, shippingController, soldController)
+            .standaloneSetup(userController, orderController, archivedController, shippingController, soldController,
+                adminProductController, productController)
             .setControllerAdvice(new PFLRestControllerAdvice())
             .addFilters(springSecurityFilterChain)
             .build();
@@ -218,6 +226,46 @@ class PFLSecurityWebMvcTest {
 
         mockMvc.perform(get("/pofil/sold-products")
                 .header("Authorization", adminBearerToken()))
+            .andExpect(status().isOk());
+    }
+
+    // ─── /pofil/admin/products — ADMIN only ───────────────────────────────────
+
+    @Test
+    void anonymous_adminProducts_returns401() throws Exception {
+        mockMvc.perform(get("/pofil/admin/products"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/pofil/admin/products/1"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/pofil/admin/products/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"x\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void admin_adminProducts_returns200() throws Exception {
+        when(adminProductService.search(any(), any(), any(), any(), anyInt(), anyInt()))
+            .thenReturn(cz.antik.newsletter.model.pofil.dto.PFLAdminProductPageDTO.builder().items(List.of()).build());
+        when(adminProductService.update(eq(1), any()))
+            .thenReturn(cz.antik.newsletter.model.pofil.dto.PFLAdminProductDTO.builder().pofilId(1).build());
+
+        mockMvc.perform(get("/pofil/admin/products")
+                .header("Authorization", adminBearerToken()))
+            .andExpect(status().isOk());
+        mockMvc.perform(patch("/pofil/admin/products/1")
+                .header("Authorization", adminBearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"x\"}"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymous_publicProducts_stillReturns200() throws Exception {
+        when(productService.search(any()))
+            .thenReturn(cz.antik.newsletter.model.pofil.dto.PFLProductPageDTO.builder().items(List.of()).build());
+
+        mockMvc.perform(get("/pofil/products"))
             .andExpect(status().isOk());
     }
 

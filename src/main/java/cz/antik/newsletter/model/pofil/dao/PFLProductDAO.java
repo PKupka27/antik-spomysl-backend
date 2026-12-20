@@ -73,6 +73,8 @@ public class PFLProductDAO {
     private String publisher;
     private String photographer;
     private String technique;
+    /** Lokalita (místo); DB ji u části produktů má – bez pole v DAO by ji save() smazal. */
+    private String location;
 
     private Boolean isAuction;
     private Long auctionStartsAt;

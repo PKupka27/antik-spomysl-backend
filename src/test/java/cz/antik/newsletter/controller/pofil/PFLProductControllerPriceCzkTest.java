@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -102,6 +103,22 @@ class PFLProductControllerPriceCzkTest {
         assertThat(saved.getValue().getPriceCzk()).isEqualTo(54L);
         assertThat(saved.getValue().getPrice()).isEqualTo(2.0);
         assertThat(saved.getValue().getVatIncluded()).isTrue();
+    }
+
+    @Test
+    void patch_withoutVatIncluded_changesNothing() throws Exception {
+        PFLProductDAO existing = PFLProductDAO.builder().pofilId(1).priceCzk(54L).vatIncluded(true).build();
+        when(productRepository.findByPofilId(1)).thenReturn(Optional.of(existing));
+
+        mockMvc.perform(patch("/pofil/products/1")
+                .contentType("application/json")
+                .content("{}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.vatIncluded").value(true))
+            .andExpect(jsonPath("$.priceCzk").value(54));
+
+        verify(productRepository, never()).save(any());
+        assertThat(existing.getVatIncluded()).isTrue();
     }
 
     private PFLProductFilterInput capturedFilter() {
