@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import cz.antik.newsletter.service.pofil.PFLAuthException;
+import cz.antik.newsletter.service.pofil.PFLCategoryConflictException;
 import cz.antik.newsletter.service.pofil.PFLNotFoundException;
 import cz.antik.newsletter.service.pofil.PFLOrderValidationException;
 import cz.antik.newsletter.service.pofil.PFLPaymentNotAvailableException;
@@ -63,6 +64,16 @@ public class PFLRestControllerAdvice {
         if (ex.getOrderNumbers() != null && !ex.getOrderNumbers().isEmpty()) {
             body.put("orderNumbers", ex.getOrderNumbers());
         }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
+    /** Admin správa kategorií: kategorie se používá / přesun vyžaduje potvrzení / … → 409 (lidský text v „detail“). */
+    @ExceptionHandler(PFLCategoryConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleCategoryConflict(PFLCategoryConflictException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", ex.getCode());
+        body.put("detail", ex.getDetail());
+        ex.getExtra().forEach(body::putIfAbsent);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 

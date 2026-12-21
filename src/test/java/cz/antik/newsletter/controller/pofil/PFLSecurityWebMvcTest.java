@@ -38,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -81,6 +82,8 @@ class PFLSecurityWebMvcTest {
         PFLSoldProductController.class,
         PFLShippingController.class,
         PFLAdminProductController.class,
+        PFLAdminCategoryController.class,
+        PFLCategoryController.class,
         PFLProductController.class
     })
     static class TestConfig {
@@ -119,6 +122,8 @@ class PFLSecurityWebMvcTest {
     @MockitoBean cz.antik.newsletter.service.pofil.PFLExchangeRateService exchangeRateService;
     @MockitoBean cz.antik.newsletter.service.pofil.PFLAdminProductService adminProductService;
     @MockitoBean cz.antik.newsletter.service.pofil.PFLProductService productService;
+    @MockitoBean cz.antik.newsletter.service.pofil.PFLAdminCategoryService adminCategoryService;
+    @MockitoBean cz.antik.newsletter.service.pofil.PFLCategoryService categoryService;
 
     @Autowired FilterChainProxy springSecurityFilterChain;
     @Autowired JwtUtils jwtUtils;
@@ -129,6 +134,8 @@ class PFLSecurityWebMvcTest {
     @Autowired PFLSoldProductController soldController;
     @Autowired PFLAdminProductController adminProductController;
     @Autowired PFLProductController productController;
+    @Autowired PFLAdminCategoryController adminCategoryController;
+    @Autowired PFLCategoryController categoryController;
 
     MockMvc mockMvc;
 
@@ -145,7 +152,7 @@ class PFLSecurityWebMvcTest {
         // All /pofil/** rules from WebSecurityConfig are enforced.
         mockMvc = MockMvcBuilders
             .standaloneSetup(userController, orderController, archivedController, shippingController, soldController,
-                adminProductController, productController)
+                adminProductController, productController, adminCategoryController, categoryController)
             .setControllerAdvice(new PFLRestControllerAdvice())
             .addFilters(springSecurityFilterChain)
             .build();
@@ -257,6 +264,47 @@ class PFLSecurityWebMvcTest {
                 .header("Authorization", adminBearerToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"x\"}"))
+            .andExpect(status().isOk());
+    }
+
+    // ─── /pofil/admin/categories — ADMIN only ─────────────────────────────────
+
+    @Test
+    void anonymous_adminCategories_returns401() throws Exception {
+        mockMvc.perform(get("/pofil/admin/categories"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/pofil/admin/categories/1"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/pofil/admin/categories")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nameCs\":\"x\"}"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/pofil/admin/categories/1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nameCs\":\"x\"}"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/pofil/admin/categories/1"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/pofil/admin/categories/1/recount"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void admin_adminCategories_returns200() throws Exception {
+        when(adminCategoryService.list())
+            .thenReturn(cz.antik.newsletter.model.pofil.dto.PFLAdminCategoryListDTO.builder().items(List.of()).build());
+
+        mockMvc.perform(get("/pofil/admin/categories")
+                .header("Authorization", adminBearerToken()))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymous_publicCategory_isNotUnauthorized() throws Exception {
+        when(categoryService.findById(1)).thenReturn(Optional.of(
+            cz.antik.newsletter.model.pofil.dto.PFLCategoryDTO.builder().id(1).nameCs("POHLEDNICE").build()));
+
+        mockMvc.perform(get("/pofil/categories/1"))
             .andExpect(status().isOk());
     }
 
