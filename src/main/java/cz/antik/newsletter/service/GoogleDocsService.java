@@ -32,11 +32,16 @@ import com.google.auth.oauth2.ServiceAccountCredentials;
 import org.apache.commons.io.IOUtils;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 import cz.antik.newsletter.model.ProductPlacement;
@@ -53,7 +58,10 @@ import static cz.antik.newsletter.model.mappers.ProductMapper.trim;
 public class GoogleDocsService {
 
     private static final String APPLICATION_NAME = "Product Catalog Generator";
-    private static final String CREDENTIALS_FILE_PATH = "/credentials.json";
+    /** Base64-encoded service-account JSON (preferred). */
+    private static final String ENV_CREDENTIALS_BASE64 = "GOOGLE_CREDENTIALS_JSON_BASE64";
+    /** Path to a service-account JSON file on disk (fallback). */
+    private static final String ENV_CREDENTIALS_FILE = "GOOGLE_APPLICATION_CREDENTIALS";
 
     public String createProductCatalog(List<Product> products, String title) throws Exception {
         GoogleCredentials credentials = loadCredentials();
@@ -229,12 +237,38 @@ public class GoogleDocsService {
     }
 
     private GoogleCredentials loadCredentials() throws Exception {
-        InputStream credentialsStream = getClass().getResourceAsStream(CREDENTIALS_FILE_PATH);
-        return ServiceAccountCredentials.fromStream(credentialsStream)
-            .createScoped(List.of(
-                "https://www.googleapis.com/auth/documents",
-                "https://www.googleapis.com/auth/drive"
-            ));
+        try (InputStream credentialsStream = openCredentialsStream()) {
+            return ServiceAccountCredentials.fromStream(credentialsStream)
+                .createScoped(List.of(
+                    "https://www.googleapis.com/auth/documents",
+                    "https://www.googleapis.com/auth/drive"
+                ));
+        }
+    }
+
+    /**
+     * Opens the Google service-account JSON. Resolved lazily (only when a catalog is generated),
+     * so a missing configuration does not prevent application startup. Never logs the content.
+     */
+    private static InputStream openCredentialsStream() throws IOException {
+        String base64 = System.getenv(ENV_CREDENTIALS_BASE64);
+        if (base64 != null && !base64.isBlank()) {
+            try {
+                return new ByteArrayInputStream(Base64.getMimeDecoder().decode(base64.strip()));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalStateException(ENV_CREDENTIALS_BASE64 + " is not valid Base64");
+            }
+        }
+        String path = System.getenv(ENV_CREDENTIALS_FILE);
+        if (path != null && !path.isBlank()) {
+            Path file = Path.of(path.strip());
+            if (!Files.isReadable(file)) {
+                throw new IllegalStateException(ENV_CREDENTIALS_FILE + " points to a file that does not exist or is not readable");
+            }
+            return Files.newInputStream(file);
+        }
+        throw new IllegalStateException("Google service account credentials are not configured: set "
+                                            + ENV_CREDENTIALS_BASE64 + " (Base64 JSON) or " + ENV_CREDENTIALS_FILE + " (file path)");
     }
 
     private static String buildRentalPlacementId(Product product) {

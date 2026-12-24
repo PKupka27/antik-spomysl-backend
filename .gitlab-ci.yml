@@ -14,19 +14,6 @@ stages:
 #    paths:
 #      - target/spomysl-0.0.1-SNAPSHOT.zip
 
-#deploy-web:
-#  stage: deploy_web
-#  only:
-#    - new_from_release_security  # Deploy only on changes to the master branch
-#  script:
-#    - apt-get update && apt-get install -y awscli
-#    - aws configure set aws_access_key_id "REMOVED_AWS_ACCESS_KEY_ID"
-#    - aws configure set aws_secret_access_key "REMOVED_AWS_SECRET_ACCESS_KEY"
-#    - aws configure set region "eu-central-1"
-#    - aws s3 cp $CI_PROJECT_DIR/target/spomysl-0.0.1-SNAPSHOT.zip s3://elasticbeanstalk-eu-central-1-204126886330/REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
-#    - aws elasticbeanstalk create-application-version --application-name antik-be.cz --version-label $CI_COMMIT_SHORT_SHA --source-bundle S3Bucket=elasticbeanstalk-eu-central-1-204126886330,S3Key=REMOVED_AWS_ACCESS_KEY_ID/spomysl-0.0.1-SNAPSHOT.zip
-#    - aws elasticbeanstalk update-environment --application-name antik-be.cz --environment-name Antik-becz-env --version-label $CI_COMMIT_SHORT_SHA --option-settings Namespace=aws:elasticbeanstalk:application:environment,OptionName=SPRING_PROFILES_ACTIVE,Value=web
-
 #
 build-prod:
   stage: build_prod
@@ -45,11 +32,9 @@ deploy-admin:
     - master
   script:
     - apt-get update && apt-get install -y awscli
-    - aws configure set aws_access_key_id "REMOVED_AWS_ACCESS_KEY_ID"
-    - aws configure set aws_secret_access_key "REMOVED_AWS_SECRET_ACCESS_KEY"
     - aws configure set region "eu-central-1"
     - export VERSION_LABEL="$CI_COMMIT_SHORT_SHA-$CI_JOB_ID"
-    - export S3_KEY="REMOVED_AWS_ACCESS_KEY_ID/spomysl-$VERSION_LABEL.jar"
+    - export S3_KEY="deploys/spomysl-$VERSION_LABEL.jar"
     - aws s3 cp $CI_PROJECT_DIR/target/spomysl-0.0.1-SNAPSHOT.jar s3://elasticbeanstalk-eu-central-1-204126886330/$S3_KEY
     - aws elasticbeanstalk create-application-version --application-name antik-be --version-label "$VERSION_LABEL" --source-bundle S3Bucket=elasticbeanstalk-eu-central-1-204126886330,S3Key=$S3_KEY
     # wait until a previous deployment has finished (env must be Ready)

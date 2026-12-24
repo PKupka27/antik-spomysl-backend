@@ -1,7 +1,9 @@
 package cz.antik.newsletter.controller;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -56,7 +58,12 @@ import jakarta.mail.MessagingException;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Dev / data-repair utilities. Available only with the {@code local} profile and only to admins.
+ */
 @RestController
+@Profile("local")
+@PreAuthorize("hasRole('ADMIN')")
 @RequestMapping("/sample")
 @RequiredArgsConstructor
 public class SampleDataController {

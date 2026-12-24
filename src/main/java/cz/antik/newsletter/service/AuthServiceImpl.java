@@ -72,6 +72,10 @@ public class AuthServiceImpl implements AuthService {
         );
 
         Set<String> strRoles = signupRequest.getRoles();
+        if (strRoles != null && strRoles.contains("admin") && !currentUserIsAdmin()) {
+            logger.warn("Refused to assign admin role during signup without admin privileges");
+            throw new ApiException(HttpStatus.FORBIDDEN, "Error: Admin role can be assigned only by an administrator.");
+        }
         Set<Role> roles = new HashSet<>();
 
         if (strRoles == null) {
@@ -100,6 +104,14 @@ public class AuthServiceImpl implements AuthService {
 
         logger.info("User registered successfully!");
         return new MessageResponse("User registered successfully!");
+    }
+
+    private static boolean currentUserIsAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null
+            && authentication.isAuthenticated()
+            && authentication.getAuthorities().stream()
+                .anyMatch(a -> ERole.ROLE_ADMIN.name().equals(a.getAuthority()));
     }
 
     @Override

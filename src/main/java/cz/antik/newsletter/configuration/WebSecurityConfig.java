@@ -78,10 +78,18 @@ public class WebSecurityConfig {
             .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth ->
-                                       auth.requestMatchers("/api/auth/**").permitAll()
+                                       // ─── Admin auth: only login / token refresh / logout are public ─────
+                                       auth.requestMatchers(HttpMethod.POST, "/api/auth/signin").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/api/auth/refreshtoken").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/api/auth/signout").permitAll()
+                                           .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
+                                           .requestMatchers(HttpMethod.POST, "/api/auth/signup").hasRole("ADMIN")
+                                           .requestMatchers(HttpMethod.PUT, "/api/auth/role/**").hasRole("ADMIN")
+                                           .requestMatchers("/api/auth/**").hasRole("ADMIN")
                                            .requestMatchers("/api/users/**").hasRole("ADMIN")
 //                                           .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
-                                           .requestMatchers(HttpMethod.PUT, "/api/auth/role/**").hasRole("ADMIN")
+                                           .requestMatchers("/ai/**").hasRole("ADMIN")
+                                           .requestMatchers("/sample/**").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/products").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/products/new").hasRole("ADMIN")
                                            .requestMatchers(HttpMethod.POST, "/text-editor").hasRole("ADMIN")
@@ -98,8 +106,11 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.POST, "/product-lists/**").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products").permitAll()
                                            .requestMatchers(HttpMethod.GET, "/artregional/products/**").permitAll()
-                                           .requestMatchers(HttpMethod.GET, "/api/auth/me").permitAll()
                                            .requestMatchers(HttpMethod.POST, "/artregional/orders").permitAll()
+                                           // GraphQL endpoint (spring.graphql.path) — veřejný katalog artregional-fe
+                                           .requestMatchers("/artregional/graphql").permitAll()
+                                           // ─── Artregional: vše ostatní (správa v antik-admin-fe) ──────────────
+                                           .requestMatchers("/artregional/**").hasAnyRole("ADMIN", "ARTREGIONAL")
                                            .requestMatchers(HttpMethod.POST, "/registrations/confirm").hasRole("ADMIN")
                                            .requestMatchers("/reservations/**").hasRole("ADMIN")
                                            .requestMatchers("/customers/**").hasRole("ADMIN")

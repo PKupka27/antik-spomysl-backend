@@ -2,7 +2,7 @@ spring:
   ai:
     google:
       genai:
-        api-key: REMOVED_GOOGLE_GEMINI_API_KEY
+        api-key: ${SPRING_AI_GOOGLE_GENAI_API_KEY}
         project-id: gen-lang-client-0657046394
         location: "us-central1"
         chat:
@@ -19,8 +19,8 @@ spring:
   jackson:
     use-jackson2-defaults: true
   mail:
-    username: REMOVED_AWS_ACCESS_KEY_ID
-    password: REMOVED_SMTP_PASSWORD
+    username: ${SPRING_MAIL_USERNAME}
+    password: ${SPRING_MAIL_PASSWORD}
     port: 587
     host: email-smtp.eu-central-1.amazonaws.com
     properties:
@@ -36,7 +36,7 @@ spring:
             trust: email-smtp.eu-central-1.amazonaws.com
             protocols: TLSv1.2
   mongodb:
-    uri: mongodb://localhost:27017/antik
+    uri: ${SPRING_MONGODB_URI}
     database: antik-spomysl
   data:
     mongodb:
@@ -45,7 +45,7 @@ spring:
     schema:
       locations: classpath:graphql/
     graphiql:
-      enabled: true
+      enabled: false
     path: /artregional/graphql
   threads:
     virtual:
@@ -58,7 +58,7 @@ bezkoder:
   app:
     jwtRefreshExpirationMs: 2592000000  # 30 dní
     jwtExpirationMs: 3600000            # 1 hodina
-    jwtSecret: REMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRETREMOVEDSECRE
+    jwtSecret: ${BEZKODER_APP_JWTSECRET}
     # Samostatný klíč pro zákaznické JWT (httpOnly cookie). V produkci nastav env POFIL_JWT_SECRET
     # na hodnotu odlišnou od jwtSecret — zabrání zaměnění admin a zákaznických tokenů.
     pfl-user-jwt-secret: ${POFIL_JWT_SECRET:}
@@ -107,7 +107,7 @@ logging:
 openai:
   api:
     url: https://api.openai.com/v1/chat/completions
-    key: REMOVED_OPENAI_API_KEY
+    key: ${OPENAI_API_KEY}
 pofil:
   mail:
     enabled: ${POFIL_MAIL_ENABLED:true}
