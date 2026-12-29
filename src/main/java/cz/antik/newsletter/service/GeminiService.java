@@ -3,6 +3,7 @@ package cz.antik.newsletter.service;
 import cz.antik.newsletter.model.ProductPlacement;
 import cz.antik.newsletter.service.antik.ConfigurationService;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,14 @@ public class GeminiService {
     public record ProductDescription(String title, String description) {}
 
     public record ProductEnrichment(String title, String description, String category, String subcategory) {}
+
+    /** Návrh pro položku výkupu z fotky. */
+    public record PhotoAnalysis(String name, String description, Integer quantity) {}
+
+    private static final String PURCHASE_PHOTO_PROMPT =
+        "Jsi expert na starožitnosti a použité zboží v antikvariátu. Podle fotky navrhni krátký výstižný "
+        + "název předmětu, popis (1–3 věty: druh, materiál, styl/období, stav, viditelné poškození) a počet "
+        + "kusů na fotce. Piš česky. Nic si nevymýšlej, co na fotce není vidět.";
 
     public GeminiService(ChatClient.Builder chatClientBuilder, ConfigurationService configurationService) {
         // Build the client from the builder
@@ -100,6 +109,18 @@ public class GeminiService {
             })
             .call()
             .entity(ProductEnrichment.class);
+    }
+
+    /** Analýza fotky výkupu (JPEG bajty); model podle spring.ai.google.genai.chat.options.model. */
+    public PhotoAnalysis analyzePurchasePhoto(byte[] jpeg) {
+        return chatClient.prompt()
+            .system(PURCHASE_PHOTO_PROMPT)
+            .user(u -> {
+                u.text("Navrhni název, popis a počet kusů předmětu na fotce.");
+                u.media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(jpeg));
+            })
+            .call()
+            .entity(PhotoAnalysis.class);
     }
 
     private void addImageResource(List<Resource> list, String url) {

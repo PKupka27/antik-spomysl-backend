@@ -67,7 +67,9 @@ public class WebSecurityConfig {
                     "https://ssrchange.d2rqxrrsmvw8fl.amplifyapp.com",
                     "https://pofil.cz",
                     "https://www.pofil.cz",
-                    "https://main.dhxx479owz20u.amplifyapp.com"
+                    "https://main.dhxx479owz20u.amplifyapp.com",
+                    // Výkupy (příjemky) – samostatná aplikace; http://localhost:4200 je výše
+                    "https://vykup.antik-spomysl.cz"
                 ));
                 config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE","PATCH", "OPTIONS"));
                 config.setAllowedHeaders(List.of("*"));
@@ -89,6 +91,8 @@ public class WebSecurityConfig {
                                            .requestMatchers("/api/users/**").hasRole("ADMIN")
                                            // Presigned S3 upload URL — jen admin (navíc @PreAuthorize v controlleru)
                                            .requestMatchers("/api/uploads/**").hasRole("ADMIN")
+                                           // Výkupy (příjemky) — jen admin (navíc @PreAuthorize v controlleru)
+                                           .requestMatchers("/api/vykup/**").hasRole("ADMIN")
 //                                           .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
                                            .requestMatchers("/ai/**").hasRole("ADMIN")
                                            .requestMatchers("/sample/**").hasRole("ADMIN")
