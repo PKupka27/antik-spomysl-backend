@@ -64,6 +64,13 @@ bezkoder:
     pfl-user-jwt-secret: ${POFIL_JWT_SECRET:}
 
 app:
+  s3:
+    # Presigned PUT URL pro upload z adminu; podepisuje role EC2 instance (DefaultCredentialsProvider)
+    region: eu-north-1
+    bucket-antik: antik-pictures-new
+    bucket-art: artregionalnew
+    public-base-antik: https://d1863of9jbuv4a.cloudfront.net
+    presign-minutes: 5
   pofil:
     web-url: http://localhost:3000
     order-seq-start: 0

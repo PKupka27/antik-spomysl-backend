@@ -87,6 +87,8 @@ public class WebSecurityConfig {
                                            .requestMatchers(HttpMethod.PUT, "/api/auth/role/**").hasRole("ADMIN")
                                            .requestMatchers("/api/auth/**").hasRole("ADMIN")
                                            .requestMatchers("/api/users/**").hasRole("ADMIN")
+                                           // Presigned S3 upload URL — jen admin (navíc @PreAuthorize v controlleru)
+                                           .requestMatchers("/api/uploads/**").hasRole("ADMIN")
 //                                           .requestMatchers("/artregional/**").hasRole("ARTREGIONAL")
                                            .requestMatchers("/ai/**").hasRole("ADMIN")
                                            .requestMatchers("/sample/**").hasRole("ADMIN")

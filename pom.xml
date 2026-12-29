@@ -42,7 +42,22 @@
         <!-- Testing -->
         <testcontainers.version>1.20.6</testcontainers.version>
         <jsoup.version>1.22.2</jsoup.version>
+
+        <!-- AWS -->
+        <awssdk.version>2.61.8</awssdk.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${awssdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Spring Boot starters -->
@@ -152,6 +167,12 @@
             <groupId>com.google.http-client</groupId>
             <artifactId>google-http-client-jackson2</artifactId>
             <version>${google.http.client.version}</version>
+        </dependency>
+
+        <!-- AWS S3 (presigned upload URLs, credentials z role EC2 instance) -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
         </dependency>
 
         <!-- Utilities -->
